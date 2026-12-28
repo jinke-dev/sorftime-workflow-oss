@@ -1,0 +1,18 @@
+node_modules/
+
+# 本地工具目录（便携版 gitleaks、临时脚本）与并行任务工作树
+.tools/
+.worktrees/
+
+# 运行产物：可随时重跑得到
+out/
+archive/
+.seller-profile.json
+
+# 原始留痕只留本机当证据，不进 git；换机从 out/backup/ 恢复
+demo_raw.jsonl
+demo_raw/
+
+# 本地 agent 记忆目录
+.workbuddy/
+.workbuddy-ai/
