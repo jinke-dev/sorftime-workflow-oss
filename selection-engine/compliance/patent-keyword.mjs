@@ -9,7 +9,7 @@
 // ⚠️ 计费：patent_search_from_keyword 60 额度/次（见 ip-check.mjs 的 PATENT_TOOL_CREDITS），
 //    所以调用方必须限次数（默认 0 = 不查），不能按候选数无脑循环。
 // ⚠️ 口径：关键词检索只覆盖标题/摘要命中，换个叫法就打不到；**0 命中不等于没有专利**。
-import {guardedCall} from '../platforms/core/budget.mjs';
+import {guardedCall, isBudgetStopError} from '../platforms/core/budget.mjs';
 import {provenance} from '../platforms/core/schema.mjs';
 
 export const OFFICIAL_PATENT_TOOL = 'patent_search_from_keyword';
@@ -72,6 +72,7 @@ export async function searchPatentsByKeyword(keyword, {pageIndex = 1, keep = 3} 
     const raw = await guardedCall(OFFICIAL_PATENT_TOOL, {keyword: kw, page_index: pageIndex});
     return fromPatentKeywordSearch(raw, {keyword: kw, keep});
   } catch (err) {
+    if (isBudgetStopError(err)) throw err;
     return {
       ok: false,
       source: `mcp:${OFFICIAL_PATENT_TOOL}`,

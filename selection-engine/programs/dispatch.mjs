@@ -1,3 +1,4 @@
+// @ts-check
 // dispatch.mjs — 环节/数据面/选品预设/程序的分发（从 run.mjs 抽出，2026-12-28）
 // 只做"参数 → 程序入口"的转发，不 import run.mjs 或 route.mjs：
 // 这样 route-cli.mjs 执行计划时可以复用它，又不会和 run.mjs ↔ route.mjs 绕成环。
@@ -45,7 +46,7 @@ export async function dispatch(argv = []) {
   const doc = loadCatalog();
   const check = validateCatalog(doc);
   if (!check.ok) throw new Error(`workflows.json 目录不合格：\n${check.errors.join('\n')}`);
-  if (first === undefined || first === '--list' || first === '--help') {
+  if (first === undefined || first === '--list' || first === '--help' || first === '-h') {
     printCatalog(doc);
     return null;
   }

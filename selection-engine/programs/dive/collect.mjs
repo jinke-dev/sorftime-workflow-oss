@@ -90,27 +90,33 @@ export async function collectCoreData(state, deps) {
   const weightKg = manual?.weightKg ?? facts?.weightKg ?? null;
   const itemsPerPackage = manual?.itemsPerPackage ?? null;
 
-  // 税号（2026-12-02）：没给 --hts 就自动联网查美国海关官网完整税表（本地模型定 4 位品目 → 拉 USITC 官表 → 挑最贴合的 8 位）；
-  // 离线 / 没开本地模型时退回本地快捷表。归类是判断题，查到的都是候选，报告里写清依据与"以报关行为准"。
+  // 税号与关税联网核实仅适用于美国站且未跳过货源算账（非美国站本地税率待核，不套用 USITC/Section 301）
   const dutyCacheDir = join(adapter.cacheRoot, 'duty');
-  const htsRes = await resolveHtsForProduct({
-    hts,
-    title: product?.title ?? '',
-    category: marketRec?.name ?? '',
-    keyword: keyword ?? '',
-    cacheDir: dutyCacheDir,
-    useLocal,
-    ...(dutyWeb ?? {}),
-    log,
-  });
+  const isUsDuty = String(site ?? 'US').toUpperCase() === 'US' && !options.noSupply;
+  const htsRes = isUsDuty
+    ? await resolveHtsForProduct({
+        hts,
+        title: product?.title ?? '',
+        category: marketRec?.name ?? '',
+        keyword: keyword ?? '',
+        cacheDir: dutyCacheDir,
+        useLocal,
+        ...(dutyWeb ?? {}),
+        log,
+      })
+    : {
+        hts: null,
+        basis: null,
+        note: null,
+        reason: options.noSupply ? '已跳过货源算账（--no-supply）' : `非美国站（${site}）不套用 USITC/301 关税表`,
+      };
   const htsUsed = htsRes.hts;
   const htsBasis = htsRes.basis;
 
-  // 税号定了就联网核实当前税率（2026-12-02 用户指出：关税一直在变，不能只靠写死的表）：
-  // 官方税表是公开接口、不花积分；查到就用最新的并记日期，查不到 dutyLayersUS 自己会退回本地快照并说明
-  const liveDuty = htsUsed
-    ? await liveDutyFor({hts: htsUsed, origin, cacheDir: dutyCacheDir, ...(dutyWeb ?? {}), log})
-    : null;
+  const liveDuty =
+    isUsDuty && htsUsed
+      ? await liveDutyFor({hts: htsUsed, origin, cacheDir: dutyCacheDir, ...(dutyWeb ?? {}), log})
+      : null;
   if (liveDuty?.ok === false)
     log?.(`关税联网核实没完成（${liveDuty.baseError ?? liveDuty.section301Error ?? liveDuty.note}）：用本地快照`);
   return {

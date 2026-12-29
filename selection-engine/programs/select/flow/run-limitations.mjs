@@ -3,6 +3,7 @@ import {sourceLabelOf} from '../adapter.mjs';
 import {AD_HEAVY_HINT, EARLY_GUARDRAILS, FEE_HEAVY_HINT, isMissing, PREMIUM_HINT} from '../rules.mjs';
 import {usdOf} from '../../../economics/config.mjs';
 import {temuAccountNotes} from '../../../economics/temu-supply-account.mjs';
+import {SELECTION_LINES} from '../../../knowledge/thresholds.mjs';
 import {stageDetails} from './market-boards.mjs';
 import {applyWeightTopup} from './stage-economics.mjs';
 
@@ -192,62 +193,64 @@ function appendPriorSkippedLimitation(limitations, allMarkets) {
   }
 }
 
-async function appendWeightTopupLimitations(limitations, {allMarkets, settings, adapter, log}) {
-  // 初筛补重量（2026-12-09 用户定调）：可做品里缺重量的，末尾批量补一次详情，再用重量重判。
-  // 由来：隐赚榜回包 25 个字段里没有重量，详情只花在"判不准"的品上——一轮 42 个可做里 34 个没重量，
-  // "只找轻小件"这个画像前提等于没验证。补一次详情比加重量硬闸省：硬闸会把 42 个压到 8 个。
-  // 只在显式开时跑（select.mjs 默认开；测试直接调 runFlow 时 undefined，不跑）。
-  const weightTopup = {requested: 0, filled: 0, downgraded: 0, calls: 0, skipped: null};
-  if (settings.weightTopup === true) {
-    const targets = [];
-    for (const m of allMarkets) {
-      for (const x of m.picks ?? []) {
-        if (String(x?.verdict) !== '可做') continue;
-        const w = x?.row?.weightKg;
-        if (w === null || w === undefined) targets.push(x);
-      }
-    }
-    weightTopup.requested = targets.length;
-    const maxN = Math.max(0, Math.floor(Number(settings.weightTopupMax ?? 60) || 0));
-    const todo = targets.slice(0, maxN);
-    if (todo.length < targets.length) {
-      weightTopup.skipped = `补重量只补了前 ${todo.length} 个（--weight-topup-max=${maxN}），其余 ${targets.length - todo.length} 个重量照旧缺`;
-    }
-    if (todo.length) {
-      log?.(`补重量：${todo.length} 个可做品缺重量，末尾批量查详情`);
-      const ids = [...new Set(todo.map((x) => String(x.row.id)))];
-      const detail = await stageDetails({adapter, ids, log});
-      weightTopup.calls = detail.calls ?? ids.length;
-      const applied = applyWeightTopup(todo, detail.found, {
-        feeShareMax: Number(settings.weightTopupFeeShare ?? 0.25),
-        weightKgMax: Number(settings.weightTopupWeightMax ?? 2),
-      });
-      weightTopup.filled = applied.filled;
-      weightTopup.downgraded = applied.downgraded;
-      // picks 与 flagged 是同一批对象引用，改一个就是改两个；这里只重算计数
-      for (const m of allMarkets) {
-        if (!m.counts) continue;
-        m.counts = {
-          可做: (m.flagged ?? []).filter((x) => x.verdict === '可做').length,
-          待核: (m.flagged ?? []).filter((x) => x.verdict === '待核').length,
-          不做: (m.flagged ?? []).filter((x) => x.verdict === '不做').length,
-        };
-      }
-      log?.(
-        `补重量：拿到 ${weightTopup.filled}/${todo.length} 个重量，改判 ${weightTopup.downgraded} 个（运费占售价超线 / 单件超 2kg / 重量过轻 降待核）`,
-      );
-      limitations.push(
-        `补重量：可做品里 ${weightTopup.requested} 个缺重量，末尾补查 ${weightTopup.calls} 次详情，补到 ${weightTopup.filled} 个` +
-          `${weightTopup.downgraded ? `，其中 ${weightTopup.downgraded} 个因运费占售价超线 / 单件超 2kg / 重量过轻改判待核` : ''}` +
-          `${weightTopup.skipped ? `；${weightTopup.skipped}` : ''}。这是初筛末尾的一次性补采，不是重量线。`,
-      );
-      if (weightTopup.filled < todo.length) {
-        limitations.push(
-          `补重量：${todo.length} 个可做品里只拿到 ${weightTopup.filled} 个的重量，其余 ${todo.length - weightTopup.filled} 个详情没返回重量——到岸成本仍算不出，行上标"重量缺"。`,
-        );
-      }
+/** 初筛补重量（2026-12-09）：放在 recordScanResults / runDeepStage 之前跑，让战绩与深挖都用补重后的判定。 */
+export async function runWeightTopup(ctx) {
+  const {allMarkets, caps = {}, settings, adapter, log} = ctx;
+  const weightTopup = {requested: 0, filled: 0, downgraded: 0, calls: 0, skipped: null, todoCount: 0, lines: []};
+  if (settings?.weightTopup !== true) return {weightTopupResult: weightTopup};
+  if (caps.productFacts === false) {
+    weightTopup.skipped = '当前平台无单品重量/尺寸事实接口，跳过补重量';
+    return {weightTopupResult: weightTopup};
+  }
+  const targets = [];
+  for (const m of allMarkets ?? []) {
+    for (const x of m.picks ?? []) {
+      if (String(x?.verdict) !== '可做') continue;
+      const w = x?.row?.weightKg;
+      if (w === null || w === undefined) targets.push(x);
     }
   }
+  weightTopup.requested = targets.length;
+  const maxN = Math.max(0, Math.floor(Number(settings.weightTopupMax ?? 60) || 0));
+  const todo = targets.slice(0, maxN);
+  weightTopup.todoCount = todo.length;
+  if (todo.length < targets.length) {
+    weightTopup.skipped = `补重量只补了前 ${todo.length} 个（--weight-topup-max=${maxN}），其余 ${targets.length - todo.length} 个重量照旧缺`;
+  }
+  if (!todo.length) return {weightTopupResult: weightTopup};
+  log?.(`补重量：${todo.length} 个可做品缺重量，批量查详情`);
+  const ids = [...new Set(todo.map((x) => String(x.row.id)))];
+  const detail = await stageDetails({adapter, ids, log});
+  weightTopup.calls = detail.calls ?? ids.length;
+  const applied = applyWeightTopup(todo, detail.found, {
+    feeShareMax: Number(settings.weightTopupFeeShare ?? SELECTION_LINES.fulfillmentShareMaxPct / 100),
+    weightKgMax: Number(settings.weightTopupWeightMax ?? 2),
+    symbol: adapter?.labels?.currency ?? '$',
+  });
+  weightTopup.filled = applied.filled;
+  weightTopup.downgraded = applied.downgraded;
+  for (const m of allMarkets ?? []) {
+    if (!m.counts) continue;
+    m.counts = {
+      可做: (m.flagged ?? []).filter((x) => x.verdict === '可做').length,
+      待核: (m.flagged ?? []).filter((x) => x.verdict === '待核').length,
+      不做: (m.flagged ?? []).filter((x) => x.verdict === '不做').length,
+    };
+  }
+  log?.(
+    `补重量：拿到 ${weightTopup.filled}/${todo.length} 个重量，改判 ${weightTopup.downgraded} 个（运费占售价超线 / 单件超 2kg / 重量过轻 降待核）`,
+  );
+  weightTopup.lines.push(
+    `补重量：可做品里 ${weightTopup.requested} 个缺重量，补查 ${weightTopup.calls} 次详情，补到 ${weightTopup.filled} 个` +
+      `${weightTopup.downgraded ? `，其中 ${weightTopup.downgraded} 个因运费占售价超线 / 单件超 2kg / 重量过轻改判待核` : ''}` +
+      `${weightTopup.skipped ? `；${weightTopup.skipped}` : ''}。这是初筛的一次性补采，不是重量线。`,
+  );
+  if (weightTopup.filled < todo.length) {
+    weightTopup.lines.push(
+      `补重量：${todo.length} 个可做品里只拿到 ${weightTopup.filled} 个的重量，其余 ${todo.length - weightTopup.filled} 个详情没返回重量——到岸成本仍算不出，行上标"重量缺"。`,
+    );
+  }
+  return {weightTopupResult: weightTopup};
 }
 
 export async function buildFlowLimitations(ctx) {
@@ -300,6 +303,8 @@ export async function buildFlowLimitations(ctx) {
   ].filter(Boolean);
   appendDeepTemuLimitations(limitations, settings, adapter);
   appendPriorSkippedLimitation(limitations, allMarkets);
-  await appendWeightTopupLimitations(limitations, {allMarkets, settings, adapter, log});
+  const topupOut =
+    ctx.weightTopupResult ?? (await runWeightTopup({allMarkets, caps, settings, adapter, log})).weightTopupResult;
+  if (topupOut?.lines?.length) limitations.push(...topupOut.lines);
   return {limitations, sourceLabel};
 }

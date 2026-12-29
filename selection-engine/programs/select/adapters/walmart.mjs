@@ -10,9 +10,8 @@
 //   走势     walmart_product_trend_by_product_id 是日度点（裸扁平数组），按月汇总；
 //   没有    上架日期（first_reviews_date 是首评日，不是上架日）、退货率、中国卖家占比、机会榜。
 import {join} from 'node:path';
-import {BudgetExceeded, guardedCall} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../../platforms/core/budget.mjs';
 import {num} from '../../../platforms/core/schema.mjs';
-import {slug} from '../../../platforms/core/response-cache.mjs';
 import {fetchCreditLeft} from '../../../platforms/core/usage.mjs';
 import {fromTop100} from '../../../platforms/walmart/market.mjs';
 import {fromProductSearch} from '../../../platforms/walmart/product.mjs';
@@ -30,7 +29,7 @@ import {
   fetchVariationSales,
 } from '../../../platforms/walmart/index.mjs';
 import {joinSupply, parseAttrPairs, parseWeightKg} from '../../../economics/supply-join.mjs';
-import {adapterCaps, adapterHeader, checkKeywordPatent, completeMarketWithReport} from './common.mjs';
+import {adapterCaps, adapterHeader, caseKey, checkKeywordPatent, completeMarketWithReport} from './common.mjs';
 import {CURRENCY_SYMBOL, isNoData, mainImageOf, makeCache, monthly, positive, withNode} from './common.mjs';
 
 export const BOARD_NOTE =
@@ -147,7 +146,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     }),
     async findMarkets({word}) {
       const seeds = await cache(
-        join(root, 'directions', `${slug(word, 40)}.json`),
+        join(root, 'directions', `${caseKey(word)}.json`),
         async () => {
           try {
             return await fetchSeeds(word);
@@ -169,7 +168,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     // 平台直报的类目统计（walmart_category_report，2026-12-15 接入）：Top100 窗口，不含商品排名；
     // 与 getMarket 的 Top100 商品数组聚合是两套口径，供深挖里单独展示
     async getCategoryReport(nodeId) {
-      return cache(join(root, 'markets', day, 'category-report', `${slug(String(nodeId), 40)}.json`), () =>
+      return cache(join(root, 'markets', day, 'category-report', `${nodeFile(nodeId)}.json`), () =>
         fetchCategoryReport({nodeId: String(nodeId), name: names.get(String(nodeId)) ?? null}),
       );
     },
@@ -184,8 +183,8 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
       return {products: withNode(res.products, {nodeId}), pageCount: 1};
     },
     // 按类目名搜关键词（20 条/页）：只有搜索量与首页统计
-    async listKeywords(nodeId) {
-      const name = names.get(String(nodeId));
+    async listKeywords(nodeId, nameFallback = null) {
+      const name = nameFallback ?? names.get(String(nodeId));
       if (!name) return [];
       const res = await cache(
         join(root, 'keywords', `${nodeFile(nodeId)}.json`),
@@ -241,7 +240,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
         try {
           content = await this.getListingContent(id);
         } catch (err) {
-          if (err instanceof BudgetExceeded) throw err;
+          if (isBudgetStopError(err)) throw err;
           content = null;
         }
         const w = weightKgFromContent(content);
@@ -260,7 +259,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     // 盘同款用：按节点只有 Top100（一次回全部），按词搜每页 20 条
     async searchProducts({nodeId, keyword, page = 1}) {
       if (nodeId) return (await this.listBestSellers({nodeId, page})).products;
-      const raw = await cache(join(root, 'search', day, 'kw', `${slug(String(keyword), 40)}-p${page}.json`), () =>
+      const raw = await cache(join(root, 'search', day, 'kw', `${caseKey(String(keyword))}-p${page}.json`), () =>
         guardedCall('walmart_product_search_from_name', {name: String(keyword), page}),
       );
       return fromProductSearch(raw).products;
@@ -268,9 +267,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     // 流量词反查（2026-12-02 补）：walmart_product_traffic_terms 给"这个 listing 最近在哪些词下曝光"。
     // 沃尔玛没有 ABA，反向曝光词是判断"词覆盖"的唯一入口。
     async getTrafficTerms(id) {
-      const raw = await cache(join(root, 'traffic', day, `${slug(String(id), 24)}.json`), () =>
-        fetchProductTrafficTerms(String(id)),
-      );
+      const raw = await deep(day, 'traffic', String(id), () => fetchProductTrafficTerms(String(id)));
       return raw?.data ?? raw ?? null;
     },
     async getTrend(id) {
@@ -316,7 +313,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     },
     // 搜索结果页（2026-12-01）：`walmart_keyword_search_results` 同样早就封装了，从没被调用过。
     async getSerpSlots(keyword) {
-      return deep(day, 'serp', slug(String(keyword), 40), () => fetchKeywordSearchResults(String(keyword), {page: 1}));
+      return deep(day, 'serp', String(keyword), () => fetchKeywordSearchResults(String(keyword), {page: 1}));
     },
     async quoteSupply(opts) {
       return joinSupply({platform: 'walmart', site, ...opts, duty: opts.duty ?? (hts ? {hts, origin} : null)});

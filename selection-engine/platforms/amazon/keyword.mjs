@@ -2,7 +2,17 @@
 // 这是利润侧的第二个锚点：CPC / 点击转化 / 理论 ACOS / 首页广告预算 / 坑位竞争。
 // 没有这层，"这个品能不能打得起广告"就只能靠猜。
 
-import {marketRecord, num, int, pct, provenance, defaultKeywords, money} from '../core/schema.mjs';
+import {
+  marketRecord,
+  num,
+  int,
+  pct,
+  provenance,
+  defaultKeywords,
+  money,
+  amazonSiteMeta,
+  dataArrayOrThrow,
+} from '../core/schema.mjs';
 import {guardedCall as callTool} from '../core/budget.mjs';
 
 /** "0.34-0.56" → {min:0.34,max:0.56}；"0-0" 视为无范围（返回 null） */
@@ -98,7 +108,7 @@ export function deriveAcos({cpc, cvrPct, price}) {
 }
 /** keyword_detail → marketRecord(kind='keyword') */ export function fromKeywordDetail(
   raw,
-  {platform = 'amazon', keyword} = {},
+  {platform = 'amazon', keyword, site = 'US'} = {},
 ) {
   const d = raw?.data ?? raw;
   if (!d || !d.keyword) throw new Error('keyword_detail 响应缺少 data.keyword');
@@ -115,8 +125,8 @@ export function deriveAcos({cpc, cvrPct, price}) {
     kind: 'keyword',
     id: keyword ?? d.keyword,
     name: d.keyword,
-    currency: 'USD',
-    locale: 'US',
+    currency: amazonSiteMeta(site).currency,
+    locale: site,
     demand: {
       monthlySalesVolume: serp.sales_volume_of_month,
       monthlySalesAmount: serp.sales_of_month,
@@ -359,8 +369,7 @@ export function normalizeKeywordRow(row, {platform = 'amazon', site = 'US', sour
 }
 /** keyword_list / keyword_list_from_history 整页 → 关键词数组 */
 export function fromKeywordList(raw, {platform = 'amazon', site = 'US', source = 'keyword_list'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error(`${source} 响应的 data 不是数组`);
+  const items = dataArrayOrThrow(raw, source);
   return {
     keywords: items.map((r) => normalizeKeywordRow(r, {platform, site, source})),
     page: raw?.page ?? null,
@@ -393,8 +402,7 @@ export function fromKeywordExtendsRow(row, {platform = 'amazon', site = 'US'} = 
   };
 }
 export function fromKeywordExtends(raw, {platform = 'amazon', site = 'US'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('keyword_extends 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'keyword_extends');
   return {
     keywords: items.map((r) => fromKeywordExtendsRow(r, {platform, site})),
     page: raw?.page ?? null,
@@ -403,8 +411,7 @@ export function fromKeywordExtends(raw, {platform = 'amazon', site = 'US'} = {})
 }
 /** keyword_search_from_name：把 20 个匹配词返回成一页关键词记录（行结构比 keyword_list 更杂，靠别名表） */
 export function fromKeywordSearchFromName(raw, {platform = 'amazon', site = 'US', name} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('keyword_search_from_name 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'keyword_search_from_name');
   return {
     name: name ?? null,
     keywords: items.map((r) => normalizeKeywordRow(r, {platform, site, source: 'keyword_search_from_name'})),
@@ -417,8 +424,7 @@ export function fromKeywordSearchFromName(raw, {platform = 'amazon', site = 'US'
  * 注意：monthly_sales_volume_share_in_top100 实测是**百分数字符串** "24.32%"（pct 才能解析）。
  */
 export function fromKeywordSearchResults(raw, {platform = 'amazon', site = 'US', keyword} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('keyword_search_results 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'keyword_search_results');
   const products = items.map((r) => ({
     platform,
     asin: String(r.asin ?? ''),

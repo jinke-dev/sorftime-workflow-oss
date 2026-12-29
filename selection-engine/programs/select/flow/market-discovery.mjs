@@ -1,5 +1,5 @@
 // 从 flow.mjs 拆出的子模块（F-008 文件规模治理）：market-discovery.mjs
-import {BudgetExceeded, stats as budgetStats} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError, stats as budgetStats} from '../../../platforms/core/budget.mjs';
 import {
   blockedCategories,
   categoryInput,
@@ -71,7 +71,7 @@ export async function stageMarkets({
     try {
       hits = await adapter.findMarkets({word});
     } catch (err) {
-      if (err instanceof BudgetExceeded) {
+      if (isBudgetStopError(err)) {
         stoppedBy = '调用上限';
         return false;
       }

@@ -15,7 +15,7 @@ import {createHash} from 'node:crypto';
 import {appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync, renameSync} from 'node:fs';
 import {recordEvent} from '../../runtime/trace.mjs';
 import {WORKBUDDY_DEFAULT_CLOUD_WAIT_MS, isWorkBuddyEnv} from './workbuddy-env.mjs';
-import {askCloudApi, cloudAiConfig, cloudApiStats} from './cloud-ai.mjs';
+import {askCloudApi, cloudAiConfig, cloudApiStats, parseModelJson} from './cloud-ai.mjs';
 import {runBoundedLoop} from '../../runtime/bounded-loop.mjs';
 
 // 本地模型服务：llama.cpp 的 llama-server（OpenAI 兼容接口 /v1/models、/v1/chat/completions，默认 127.0.0.1:8081）
@@ -23,8 +23,11 @@ export const LOCAL_DEFAULT_ENDPOINT = 'http://127.0.0.1:8081';
 export const LOCAL_DEFAULT_MODEL = 'qwen4';
 export const LOCAL_ENDPOINT = (process.env.SORFTIME_LOCAL_URL ?? LOCAL_DEFAULT_ENDPOINT).replace(/\/+$/, '');
 export const LOCAL_MODEL = process.env.SORFTIME_LOCAL_MODEL ?? LOCAL_DEFAULT_MODEL;
-export const LOCAL_LEDGER = process.env.SORFTIME_LOCAL_LEDGER ?? join(repoRoot, 'out/audit/local-ledger.jsonl');
-export const LOCAL_CACHE_DIR = process.env.SORFTIME_LOCAL_CACHE_DIR ?? join(repoRoot, 'out/local-cache');
+export const localLedgerPath = () =>
+  process.env.SORFTIME_LOCAL_LEDGER ?? join(repoRoot, 'out/audit/local-ledger.jsonl');
+export const localCacheDir = () => process.env.SORFTIME_LOCAL_CACHE_DIR ?? join(repoRoot, 'out/local-cache');
+export const LOCAL_LEDGER = localLedgerPath();
+export const LOCAL_CACHE_DIR = localCacheDir();
 // ── 云端补做（2026-12-09）──────────────────────────────────────────────────
 // 客户在 harness 里跑这个项目，云端模型就是跑项目的那个 AI：不需要另外的 key。
 // 本机没装本地模型时，程序不跳过这些任务，而是把"任务名 + 输入 + 提示词 + 答案格式"写进
@@ -286,7 +289,12 @@ export let cloudAnsweredRunId = null;
 export const cloudAnsweredThisRun = () => cloudAnsweredRunId === budgetStats().runId;
 /** 本次运行由云端补做了多少任务（token 没法实报，只报条数） */
 export function cloudStats() {
-  return {...cloudTally, down: cloudDown?.reason ?? null};
+  const startedAt = budgetStats().startedAt;
+  const base =
+    cloudTally.startedAt === startedAt
+      ? cloudTally
+      : {startedAt, requests: 0, answered: 0, rejected: 0, declined: 0, timeouts: 0};
+  return {...base, down: cloudDownReason()};
 }
 export const cloudDownReason = () => (cloudDown && cloudDown.runId === budgetStats().runId ? cloudDown.reason : null);
 /**
@@ -313,8 +321,17 @@ export async function askCloud(task, input, {why, ledger, label, base, cacheDir}
   // 上一轮已经补做过：直接读缓存，不再等
   if (existsSync(cacheFile)) {
     try {
-      const hit = JSON.parse(readFileSync(cacheFile, 'utf8'));
-      if (hit?.ok) return finish(ledger, label, {...hit, cached: true, transport: 'cloud-bridge'});
+      const hit = JSON.parse(readFileSync(cacheFile, 'utf8').replace(/^\uFEFF/, ''));
+      if (hit?.ok)
+        return finish(ledger, label, {
+          ...hit,
+          cached: true,
+          promptTokens: 0,
+          evalTokens: 0,
+          ms: 0,
+          attempts: 0,
+          transport: 'cloud-bridge',
+        });
     } catch {
       // 坏缓存当没有
     }
@@ -374,6 +391,16 @@ export async function askCloud(task, input, {why, ledger, label, base, cacheDir}
     `[cloud-bridge] 本地模型不可用，等云端作答：${relative(repoRoot, reqFile)}（${task.name}，${base.items ?? '?'} 条）`,
   );
 
+  const parseAnswerText = (text) => {
+    const clean = String(text ?? '').replace(/^\uFEFF/, '');
+    try {
+      return {ok: true, body: JSON.parse(clean)};
+    } catch (err) {
+      const fenced = parseModelJson(clean);
+      if (fenced !== null) return {ok: true, body: fenced};
+      return {ok: false, err};
+    }
+  };
   const t0 = Date.now();
   let rejections = 0;
   while (Date.now() - t0 <= waitMs) {
@@ -381,9 +408,15 @@ export async function askCloud(task, input, {why, ledger, label, base, cacheDir}
       let body = null;
       let bad = null;
       try {
-        body = JSON.parse(readFileSync(ansFile, 'utf8'));
+        let parsed = parseAnswerText(readFileSync(ansFile, 'utf8'));
+        if (!parsed.ok && parsed.err instanceof SyntaxError) {
+          await new Promise((r) => setTimeout(r, 200));
+          if (existsSync(ansFile)) parsed = parseAnswerText(readFileSync(ansFile, 'utf8'));
+        }
+        if (parsed.ok) body = parsed.body;
+        else bad = `答案不是合法 JSON：${String(parsed.err?.message ?? parsed.err).slice(0, 80)}`;
       } catch (err) {
-        bad = `答案不是合法 JSON：${String(err?.message ?? err).slice(0, 80)}`;
+        bad = `答案读取失败：${String(err?.message ?? err).slice(0, 80)}`;
       }
       if (body?.decline) {
         cloudAccount('declined');
@@ -453,7 +486,22 @@ export async function askCloud(task, input, {why, ledger, label, base, cacheDir}
 export let cliHinted = false;
 /** 本次运行（自最近一次 startRun 起）本地模型的实测用量，给结论最后一行的 token 报告用 */
 export function localStats() {
-  return {...tally, tokens: tally.promptTokens + tally.evalTokens, cloud: cloudStats(), cloudApi: cloudApiStats()};
+  const startedAt = budgetStats().startedAt;
+  const base =
+    tally.startedAt === startedAt
+      ? tally
+      : {
+          startedAt,
+          calls: 0,
+          ok: 0,
+          cached: 0,
+          failed: 0,
+          unavailable: 0,
+          promptTokens: 0,
+          evalTokens: 0,
+          byTask: {},
+        };
+  return {...base, tokens: base.promptTokens + base.evalTokens, cloud: cloudStats(), cloudApi: cloudApiStats()};
 }
 /**
  * 跑一个本地任务。
@@ -471,8 +519,8 @@ export async function askLocal(task, input, opts = {}) {
     timeoutMs = 180000,
     useCache = true,
     fetchImpl = fetch,
-    ledger = LOCAL_LEDGER,
-    cacheDir = LOCAL_CACHE_DIR,
+    ledger = localLedgerPath(),
+    cacheDir = localCacheDir(),
     label = budgetStats().label,
     maxTokens = budgetStats().maxLocalTokens ?? null,
     maxRepeatedErrors = null,
@@ -520,8 +568,14 @@ export async function askLocal(task, input, opts = {}) {
   // 第二遍沿用第一遍的结果：同样的模型、任务版本、输入，直接读缓存，不再推理
   const cacheFile = join(cacheDir, `${task.name}.${cacheKey(task, input)}.json`);
   if (useCache && existsSync(cacheFile)) {
-    const hit = readJson(cacheFile);
-    if (hit?.ok) return finish(ledger, label, {...hit, cached: true});
+    let hit;
+    try {
+      hit = readJson(cacheFile);
+    } catch {
+      hit = null;
+    }
+    if (hit?.ok)
+      return finish(ledger, label, {...hit, cached: true, promptTokens: 0, evalTokens: 0, ms: 0, attempts: 0});
   }
 
   const status = await probeLocal(fetchImpl, 2000);
@@ -532,8 +586,44 @@ export async function askLocal(task, input, opts = {}) {
     // ① 配了云端 AI：直接调（纯命令行也不用等人，2026-12-09）
     const ai = cloudAiConfig();
     if (ai.configured && cloudFallbackEnabled()) {
-      const api = await askCloudApi(task, input, {fetchImpl});
-      if (api.ok) return finish(ledger, label, {...base, ...api, available: true});
+      const apiCacheKey = createHash('sha256')
+        .update(`cloud-api|${ai.model}|${task.name}@${task.version ?? 0}|${JSON.stringify(input)}`)
+        .digest('hex')
+        .slice(0, 32);
+      const apiCacheFile = join(cacheDir, `${task.name}.cloud-api-${apiCacheKey}.json`);
+      if (useCache && existsSync(apiCacheFile)) {
+        let hit;
+        try {
+          hit = readJson(apiCacheFile);
+        } catch {
+          hit = null;
+        }
+        if (hit?.ok)
+          return finish(ledger, label, {
+            ...base,
+            ...hit,
+            cached: true,
+            promptTokens: 0,
+            evalTokens: 0,
+            ms: 0,
+            attempts: 0,
+            available: true,
+            transport: 'cloud-api',
+            model: ai.model,
+          });
+      }
+      const api = await askCloudApi(task, input, {fetchImpl, timeoutMs, retries});
+      if (api.ok) {
+        const apiOut = {...base, ...api, cached: false, available: true};
+        if (useCache) {
+          try {
+            writeJson(apiCacheFile, apiOut);
+          } catch {
+            // 缓存写不进去不影响这一轮
+          }
+        }
+        return finish(ledger, label, apiOut);
+      }
       why += `；云端 AI 没成：${api.reason ?? api.errors?.[0] ?? '未知'}`;
     }
     // ② 纯命令行又没配 AI：明说要求接入，别让人以为"跑完了就是全的"
@@ -638,10 +728,13 @@ export async function askLocal(task, input, opts = {}) {
       return evaluation;
     },
     reduceState: (prev, step) => {
-      if (step.evaluation?.passed) return prev;
+      if (step.evaluation?.passed || step.observation?.error) return prev;
       const errors = step.evaluation?.reasons ?? ['没有拿到本地模型的输出'];
       const feedback = `上一次的输出没有通过校验：\n${errors.map((e) => `- ${e}`).join('\n')}\n请只输出修正后的 JSON，不要解释。`;
-      return {...prev, messages: [...prev.messages, {role: 'user', content: feedback}]};
+      const next = step.observation?.text
+        ? [...prev.messages, {role: 'assistant', content: String(step.observation.text)}]
+        : [...prev.messages];
+      return {...prev, messages: [...next, {role: 'user', content: feedback}]};
     },
   });
   if (loop.passed) {

@@ -15,6 +15,7 @@
 //    **空的分类是 Name=""/NodeId=""/SaleCount=0 的占位**（不是"卖了 0 件"）→ 必须整块丢成 null；
 //    top500_products 实测是空数组（该店只有 1 个商品，不进 Top500）。
 import {int, money, num, provenance} from '../core/schema.mjs';
+import {TEMU_CURRENCY} from './market.mjs';
 import {fromProductSearchItem, productSignals} from './product.mjs';
 import {parseCategoryTreeLevels} from '../core/category-tree.mjs';
 import {EMPTY_SENTINEL, nonEmpty, requireSingleRecord} from '../core/records.mjs';
@@ -98,6 +99,7 @@ export function fromShopRequest(raw, {site = 'US', shopId = null} = {}) {
     id: String(d.shop_id),
     name: nonEmpty(d.shop_name),
     site,
+    currency: TEMU_CURRENCY[site] ?? null,
     shopType: nonEmpty(d.shop_type),
     // 0 在样例里表示未提供 → null
     shopStar: star !== null && star > 0 ? star : null,

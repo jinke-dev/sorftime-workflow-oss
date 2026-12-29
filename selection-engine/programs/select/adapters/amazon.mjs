@@ -51,7 +51,7 @@ import {screenIpRisk} from '../../../compliance/ip-check.mjs';
 import {slug, readFresh} from '../../../platforms/core/response-cache.mjs';
 import {dropCachedDetail, fileSafe, makeCache} from './common.mjs';
 import {fromCategoryTrend} from '../../../platforms/amazon/catalog.mjs';
-import {CURRENCY_SYMBOL} from '../../../platforms/core/schema.mjs';
+import {CURRENCY_SYMBOL, amazonSiteMeta} from '../../../platforms/core/schema.mjs';
 import {
   ORDER_NOTE,
   RANK_NOTE,
@@ -111,12 +111,14 @@ export function createAmazonAdapter({
   origin = 'CN',
 } = {}) {
   if (!cacheRoot || !day) throw new Error('createAmazonAdapter 需要 cacheRoot 与 day');
-  // 亚马逊是第一个平台，缓存直接落在 cacheRoot 根下（directions / keywords / markets / boards / detail / deep / supply）；
-  // 别的平台落在 <cacheRoot>/<platform>/<site>/ 下，互不覆盖
-  const {cache, cachedTask, deep} = makeCache(cacheRoot);
+  // 亚马逊 US 保持在 cacheRoot 根下以兼容既有缓存；其余站点落在 <cacheRoot>/amazon/<SITE>/ 下，互不覆盖
+  const siteKey = String(site || 'US').toUpperCase();
+  const effectiveCacheRoot = siteKey === 'US' ? cacheRoot : join(cacheRoot, 'amazon', siteKey);
+  const {currency} = amazonSiteMeta(siteKey);
+  const {cache, cachedTask, deep} = makeCache(effectiveCacheRoot);
   const env = {
     site,
-    cacheRoot,
+    cacheRoot: effectiveCacheRoot,
     day,
     salesFloor,
     salesCeiling,
@@ -185,21 +187,26 @@ export function createAmazonAdapter({
   return {
     platform: 'amazon',
     site,
-    currency: 'USD',
+    currency,
     // 程序级的缓存落点（算账结果按天分桶）
-    cacheRoot,
+    cacheRoot: effectiveCacheRoot,
     day,
     pageSize: PAGE_SIZE,
-    labels: {id: 'ASIN', product: 'listing', fulfillment: 'FBA', currency: CURRENCY_SYMBOL.USD},
+    labels: {
+      id: 'ASIN',
+      product: 'listing',
+      fulfillment: 'FBA',
+      currency: CURRENCY_SYMBOL[currency] ?? currency,
+    },
     boardNote: ORDER_NOTE,
     rankNote: RANK_NOTE,
     sourceNote: SOURCE_NOTE,
     caps: {
-      opportunityBoard: true,
+      opportunityBoard: ['US', 'GB', 'DE'].includes(siteKey),
       bestSellers: true,
       keywords: true,
       keywordCpc: true,
-      adData: true,
+      adData: siteKey === 'US',
       fulfillmentShare: true,
       // 2026-12-01：能不能取到单品事实（重量/尺寸），和用不用它做判据是两件事——见 adapter.mjs 的 productFacts
       productFacts: true,
@@ -220,7 +227,7 @@ export function createAmazonAdapter({
       patentImage: true,
       // 侦察（2026-12-01）：SERP 前两页 / 低价商城类目带；默认关闭，--recon=N 才跑
       serpSlots: true,
-      lowPriceBand: true,
+      lowPriceBand: siteKey === 'US',
     },
     safeTopNodes: SAFE_AMAZON_TOP_NODES,
     ...amazonDiscoveryMethods({...env, deps}),

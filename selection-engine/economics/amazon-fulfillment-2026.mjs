@@ -110,7 +110,7 @@ export function shippingWeight({actualWeightLb = null, dimsIn = null, dimsCm = n
       missing: [...missing, 'dimsIn'],
     };
   }
-  const [l, w, hRaw] = dims;
+  const [l, w, hRaw] = [...dims].sort((a, b) => b - a);
   const h = Math.max(hRaw, 2);
   const dimWeight = (l * w * h) / 139;
   const shipping = Math.max(actual || 0, dimWeight);
@@ -266,13 +266,9 @@ export function amazonFulfillment2026(p = {}) {
   }
 
   const window = windowOverride ?? (isPeakWindow(date ?? new Date()) ? 'peak' : 'non-peak');
-  const shippingLb = ship.shippingWeightLb ?? actualWeightLb;
-  // 小号标准的价目只到 16 盎司。体积重把它顶过 1 磅时，按大号标准收费（不能用小号表硬套）。
-  if (tier === 'small-standard' && shippingLb > 1) {
-    warnings.push(`体积重 ${round3(shippingLb)} 磅超过小号标准 1 磅，按大号标准计费`);
-    tier = 'large-standard';
-    tierBasis = `${tierBasis}；但发货重量 ${round3(shippingLb)} 磅 > 1 磅，改按大号标准`;
-  }
+  // 亚马逊美国站官方规则：Small Standard（≤15×12×0.75 in, ≤1 lb）仅按实重计费（不套 2 英寸底高与体积重）；
+  // Large Standard 才取实重与体积重大者。
+  const shippingLb = tier === 'small-standard' ? actualWeightLb : (ship.shippingWeightLb ?? actualWeightLb);
   let baseFee = null;
   if (tier === 'large-standard') baseFee = largeStandardFee(shippingLb, window);
   else if (tier === 'small-standard') baseFee = smallStandardFee(shippingLb, window);

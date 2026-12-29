@@ -1,5 +1,5 @@
 // 从 flow.mjs 的 runFlow 拆出的阶段子模块（F-008 文件规模治理）：scanMarketKeywords
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {categoryTrend} from '../trends.mjs';
 import {
   AD_EXCLUDE_STATUS,
@@ -92,7 +92,7 @@ export async function scanMarketKeywords(ctx) {
         m.market.reason = `类目近 ${t.months} 个月 ${t.pct}%（${t.fromPeriod} → ${t.toPeriod}），腰斩级下滑——降级沉底，不排除`;
       }
     } catch (err) {
-      if (!(err instanceof BudgetExceeded)) throw err;
+      if (!isBudgetStopError(err)) throw err;
       m.market.categoryTrend = {ok: false, note: '调用上限'};
       m.stoppedBy = '调用上限';
     }
@@ -112,7 +112,7 @@ export async function scanMarketKeywords(ctx) {
       const kwRows = await adapter.listKeywords(nodeId, m.rec.name ?? null);
       m.keywords = kwRows.filter((k) => !isMissing(volumeOf(k))).sort((a, b) => volumeOf(b) - volumeOf(a));
     } catch (err) {
-      if (!(err instanceof BudgetExceeded)) throw err;
+      if (!isBudgetStopError(err)) throw err;
       m.stoppedBy = '调用上限';
     }
     const vetoWord =

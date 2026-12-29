@@ -1,5 +1,5 @@
 // economics/supply-join/search.mjs — 1688 按词/图搜与报价搜索循环（同 supply-join.mjs 原逻辑抽出）
-import {guardedCall} from '../../platforms/core/budget.mjs';
+import {guardedCall, isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {createQuoteFrom} from './quote-detail.mjs';
 import {createScreenCandidates} from './screen.mjs';
 
@@ -64,7 +64,7 @@ export async function findSupplyQuote(ctx) {
         if (quote) break;
       } catch (err) {
         log.push({step: 'ali1688.keyword_search', ok: false, keyword: kw, error: String(err.message ?? err)});
-        if (err?.name === 'BudgetExceeded') break;
+        if (isBudgetStopError(err)) throw err;
       }
     }
   }
@@ -89,7 +89,7 @@ export async function findSupplyQuote(ctx) {
           error: String(err.message ?? err),
           image: imageCandidates.indexOf(img) + 1,
         });
-        if (err?.name === 'BudgetExceeded') break;
+        if (isBudgetStopError(err)) break;
       }
     }
   } else if (!quote) {

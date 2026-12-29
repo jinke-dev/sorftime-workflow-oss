@@ -13,7 +13,7 @@
 //    必须走 schema.num()，**不能**走 schema.pct() —— pct() 会把 0.43 当成比例放大成 43。
 // ⚠️ schema 的 competition 只有 top3* 字段，Temu 只给 top10*：不许把 top10 塞进 top3（会虚高集中度）。
 //    top10 值旁挂在 competition.top10* 上 + raw 里，等 lead 决定是否给 schema 加字段。
-import {marketRecord, num, int, money, provenance} from '../core/schema.mjs';
+import {marketRecord, num, int, money, provenance, dataArrayOrThrow} from '../core/schema.mjs';
 import {fromPlatformCategoryReport} from '../core/category-report.mjs';
 import {starOf} from '../../knowledge/data-caliber.mjs';
 import {MARKET_COMPETITION_OMITTED, MARKET_DEMAND_OMITTED} from '../core/market-defaults.mjs';
@@ -86,9 +86,7 @@ export function fromCategorySearch(raw, {platform = 'temu', nodeId = null, site 
 
 /** 种子发现：类目名 → node_id。⚠️ 实测大小写敏感（"kitchen" 无结果，"Kitchen" 有） */
 export function parseCategorySeeds(raw) {
-  const rows = raw?.data ?? raw;
-  if (typeof rows === 'string') return [];
-  if (!Array.isArray(rows)) throw new Error('temu_category_search_from_name 的 data 不是数组');
+  const rows = dataArrayOrThrow(raw, 'temu_category_search_from_name');
   return rows.map((r) => ({nodeId: String(r.node_id), name: r.category_name ?? null}));
 }
 

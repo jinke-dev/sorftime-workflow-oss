@@ -75,7 +75,9 @@ export function filterByManaged(products, managed = 'all') {
   const list = Array.isArray(products) ? products : [];
   if (m === 'all') return list;
   return list.filter((p) => {
-    const type = String(p?.signals?.managedType ?? p?.managedType ?? '');
+    const type = String(
+      p?.signals?.managedType ?? p?.channel?.managedType ?? p?.managedType ?? p?.raw?.managed_type ?? '',
+    );
     if (!type) return true;
     if (m === 'full') return type.includes('全托管');
     if (m === 'semi') return type.includes('半托管');
@@ -145,7 +147,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
           fetchCategoryRequest({nodeId, site, page}),
         );
       } catch (err) {
-        if (isNoData(err)) return null;
+        if (isNoData(err)) return {products: [], pageCount: null};
         throw err;
       }
       // boards/ 缓存里存的是**映射后**的记录（2026-12-08 加哨兵之前落的盘，月销哨兵被存成了真 0）。
@@ -165,8 +167,8 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     })),
     // 盘同款用：有节点翻类目畅销榜，没节点按词搜（每页 20 条）
     async searchProducts({nodeId, keyword, page = 1}) {
-      if (nodeId) return (await this.listBestSellers({nodeId, page})).products;
-      const raw = await cache(join(root, 'search', day, 'kw', `${slug(String(keyword), 40)}-p${page}.json`), () =>
+      if (nodeId) return (await this.listBestSellers({nodeId, page}))?.products ?? [];
+      const raw = await cache(join(root, 'search', day, 'kw', `${caseKey(String(keyword))}-p${page}.json`), () =>
         guardedCall('temu_product_search_from_name', {name: String(keyword), site, page}),
       );
       return fromProductSearch(raw, {site}).products.filter(managedKeep);
@@ -188,7 +190,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     // 两者的定价权与成本结构完全不同。接口实测可直接传店铺展示名（商品行的 store_name）。
     async getShopProfile(name) {
       if (!name) return null;
-      return deep(day, 'shop', slug(String(name), 40), () => fetchShopRequest(String(name)));
+      return deep(day, 'shop', String(name), () => fetchShopRequest(String(name), {site}));
     },
     async credits() {
       return fetchCreditLeft();

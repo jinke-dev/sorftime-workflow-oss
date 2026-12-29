@@ -25,7 +25,7 @@ import {
   SUGGESTED_METRICS,
 } from './market.mjs';
 import {fromProductSearch, fromKeywordSearch, fromProductContent, shopSignals} from './product.mjs';
-import {parseShopeeSeries, seriesSummary, formatShopeeDate} from './trend.mjs';
+import {monthlySalesFromTrend, parseShopeeSeries, seriesSummary, formatShopeeDate} from './trend.mjs';
 import {parseCategoryTree, fromProductRequest, fromKeywordRelationResults} from './catalog.mjs';
 import {fromShopRequest} from './shop.mjs';
 
@@ -107,13 +107,17 @@ export async function fetchProductsFiltered({nodeId, site = 'SG', page = 1, ...f
   return fromProductSearch(raw, {site});
 }
 
-/** 单维趋势（类目或商品同格式） */
+/** 单维趋势（类目走扁平交错数组；商品走 sale_count_trend 对象） */
 export async function fetchTrend({nodeId, productId, site = 'SG', index = 'MonthlySalesVolume'} = {}) {
-  const raw = nodeId
-    ? await callTool('shopee_category_trend', {node_id: String(nodeId), site, trend_index: index})
-    : await callTool('shopee_product_trend', {product_id: String(productId), site});
-  const points = parseShopeeSeries(raw);
-  return {index, points, summary: seriesSummary(points)};
+  if (nodeId) {
+    const raw = await callTool('shopee_category_trend', {node_id: String(nodeId), site, trend_index: index});
+    const points = parseShopeeSeries(raw);
+    return {index, points, summary: seriesSummary(points)};
+  }
+  const raw = await callTool('shopee_product_trend', {product_id: String(productId), site});
+  const monthly = monthlySalesFromTrend(raw);
+  const points = monthly.points ?? [];
+  return {index: 'MonthlySalesVolume', points, summary: seriesSummary(points), basis: monthly.basis};
 }
 
 // ---------- 本轮补齐：类目树 / 商品详情 / 店铺 / 关键词相关商品 ----------

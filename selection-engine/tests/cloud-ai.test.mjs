@@ -1,9 +1,9 @@
 // cloud-ai.test.mjs — 纯命令行接云端 AI（OpenAI 兼容）：配置读取、成功、重试、鉴权失败不泄 key
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 
 process.env.SORFTIME_AI_BASE_URL = 'https://ai.example.test/v1';
 process.env.SORFTIME_AI_KEY = 'sk-test-secret-do-not-leak';
@@ -37,7 +37,7 @@ test('配置：环境变量优先；缺一项就不算配好；文件兜底', ()
   const env = {SORFTIME_AI_BASE_URL: 'https://x.test/v1', SORFTIME_AI_KEY: 'k', SORFTIME_AI_MODEL: 'm'};
   assert.equal(cloudAiConfig({env, file: 'nope.json'}).configured, true);
   assert.equal(cloudAiConfig({env: {SORFTIME_AI_BASE_URL: 'https://x.test/v1'}, file: 'nope.json'}).configured, false);
-  const dir = mkdtempSync(join(tmpdir(), 'cloud-ai-'));
+  const dir = tempDir('cloud-ai-');
   const file = join(dir, 'ai.json');
   writeFileSync(file, JSON.stringify({base_url: 'https://y.test/v1', api_key: 'fk', model: 'fm'}));
   const fromFile = cloudAiConfig({env: {}, file});

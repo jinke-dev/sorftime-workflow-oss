@@ -15,7 +15,7 @@
 //
 // ⚠️ 实测坑 3：同一卖家在 seller_search 里 nationality 是 "US"，在 seller_detail 里是 "美国"。
 //   两个接口的国别是两套编码，统一用 normalizeNationality() 归一，并保留 raw。
-import {int, num, pctPoints, money, provenance} from '../core/schema.mjs';
+import {int, num, pctPoints, money, provenance, dataArrayOrThrow} from '../core/schema.mjs';
 import {guardedCall as callTool} from '../core/budget.mjs';
 
 /** 国别编码：seller_detail 回中文，seller_search 回两位码；未知原样保留，不猜。 */
@@ -119,8 +119,7 @@ export function fromSellerRow(row, {platform = 'amazon', site = 'US', source = '
 
 /** seller_search / seller_search_from_name 整页 → 卖家数组 */
 export function fromSellerSearch(raw, {platform = 'amazon', site = 'US', source = 'seller_search'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error(`${source} 响应的 data 不是数组`);
+  const items = dataArrayOrThrow(raw, source);
   return {
     sellers: items.map((r) => fromSellerRow(r, {platform, site, source})),
     page: raw?.page ?? null,

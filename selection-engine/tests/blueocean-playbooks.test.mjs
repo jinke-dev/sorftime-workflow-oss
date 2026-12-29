@@ -16,7 +16,7 @@ const {gateProduct} = await import('../programs/blueocean/rules.mjs');
 
 const NOW = new Date('2026-12-10T00:00:00Z');
 
-// ① 锁死：这就是"今天的蓝海线"。改任何一个数字，测试先红，逼人先想清楚。
+// ① 锁死：这就是"今天的蓝海线"（2026-12-30 与画像默认对齐）。改任何一个数字，测试先红，逼人先想清楚。
 test('默认线锁死：不加档时每一个数字都等于今天的蓝海线', () => {
   assert.deepEqual(
     {...BASE_LINES},
@@ -25,19 +25,19 @@ test('默认线锁死：不加档时每一个数字都等于今天的蓝海线',
       top3Max: 50,
       avgReviewMax: 1000,
       headroomMin: 10,
-      reviewMax: 300,
+      reviewMax: 1000,
       salesMin: 100,
-      salesMax: 3000,
-      priceMin: 15,
-      priceMax: 50,
+      salesMax: null,
+      priceMin: 25,
+      priceMax: 60,
       ageMaxMonths: 24,
-      feeShareMax: 30,
+      feeShareMax: 35,
       adShareMax: 35,
       patentDenseMax: 50,
       patentImageGate: 100,
       blockSeasonal: true,
       blockFestival: true,
-      ratingMin: 4,
+      ratingMin: 3.8,
     },
   );
 });
@@ -184,9 +184,9 @@ test('describeLines：中文名 + 值，布尔写开 / 关', () => {
 });
 
 // ⑥ 评分线真的进了品闸（以前写死 4，精品 4.3 调不动）
-test('品闸评分线：默认仍是 4；精品 4.3 时 4.2 的品被拦、4.3 的放行', () => {
+test('品闸评分线：按传入 ratingMin 生效；精品 4.3 时 4.2 的品被拦、4.3 的放行', () => {
   const p = {reviews: 50, sales: 500, star: 4.2, price: 25, brand: 'X', onlineDate: '2025-06-01'};
-  assert.equal(gateProduct({...p, star: 4.0}, {now: NOW}).pass, true, '默认线 4，4.0 算过');
+  assert.equal(gateProduct({...p, star: 4.0}, {now: NOW}).pass, true, '4.0 算过');
   assert.equal(gateProduct({...p, star: 3.9}, {now: NOW}).pass, false);
   assert.equal(gateProduct(p, {now: NOW, ratingMin: 4.3}).pass, false, '精品档要 4.3，4.2 不够');
   assert.equal(gateProduct({...p, star: 4.3}, {now: NOW, ratingMin: 4.3}).pass, true);

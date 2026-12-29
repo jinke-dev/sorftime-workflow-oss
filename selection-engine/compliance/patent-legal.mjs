@@ -42,7 +42,9 @@
 //     `nearestExpiry`、`oldestPriority`、`reasons`；未核命中看 `unqueried`，额度看 `creditEstimate`。
 //   - 与 patentScreen 定位一致：**不改 decision / 排序 / complianceFlag**，命中只标重点，不自动砍品。
 
+import {isBudgetStopError} from '../platforms/core/budget.mjs';
 import {detectPatentType, PATENT_TOOL_CREDITS} from './ip-check.mjs';
+import {readPatentDetailCache, writePatentDetailCache} from './patent-cache.mjs';
 import {
   TYPE_FIELDS,
   STATUS_FIELDS,
@@ -318,11 +320,14 @@ export function normalizeDetail(publicationNo, raw) {
  * 铁律 7：自动跑的代码不许裸调 callTool，所以这里动态 import，保证离线测试不加载不触发。
  */
 export async function defaultStatusOf(publicationNo) {
+  const hit = readPatentDetailCache(publicationNo);
+  if (hit !== null) return hit;
   const {guardedCall} = await import('../platforms/core/budget.mjs');
   // 2026-12-01 实测：不传 refresh 时服务端一律回 "An error occurred invoking 'patent_request'."，
   // 传 refresh:true 就返回完整详情（仓库 docs/接口覆盖结果.md 里 11-27 就记过这条）。
-  // 所以默认带 refresh:true，真机上就能拿到法律状态，不必等"工具修好"。
-  return guardedCall(LEGAL_SOURCE, {publication_no: publicationNo, refresh: true});
+  // 所以默认带 refresh:true，并共享本地磁盘缓存防止重复扣 150 积分。
+  const raw = await guardedCall(LEGAL_SOURCE, {publication_no: publicationNo, refresh: true});
+  return writePatentDetailCache(publicationNo, raw);
 }
 /**
  * 取一件专利的法律状态（默认 patent_request 带 refresh:true；工具报错时 ok:false + note，不猜状态）。
@@ -359,7 +364,11 @@ export async function legalStatusOf(publicationNo, options = {}) {
     try {
       raw = await statusOf(pubNo);
     } catch (err) {
-      // 额度超限 / 网络异常 / 工具报错都收敛成"状态未核"，不许打断整轮选品
+      if (isBudgetStopError(err)) {
+        cache.delete(pubNo);
+        throw err;
+      }
+      // 网络异常 / 工具报错收敛成"状态未核"，不许打断整轮选品
       raw = err instanceof Error ? err : new Error(String(err));
     }
     return normalizeDetail(pubNo, raw);
@@ -601,7 +610,8 @@ export async function screenLegal(hits, options = {}) {
     try {
       detail = await lookup(pubNo, {statusOf, cache});
     } catch (err) {
-      // lookup 自己抛了（预算超限/注入函数报错）：也收敛成一条"状态未核"，整轮不停
+      if (isBudgetStopError(err)) throw err;
+      // lookup 自己抛了（非预算/额度错误）：收敛成一条"状态未核"，整轮不停
       detail = {
         ok: false,
         publicationNo: pubNo,

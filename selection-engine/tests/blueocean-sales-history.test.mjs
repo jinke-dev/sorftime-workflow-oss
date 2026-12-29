@@ -366,7 +366,7 @@ test('阻断 1 + 重要 5 + 接线：源码顺序断言（attach 早于 pre-cand
   const md = dictionaryMarkdown();
   assert.equal(
     md,
-    readFileSync(REPO + '/docs/蓝海数据字典.md', 'utf8'),
+    readFileSync(REPO + '/docs/蓝海数据字典.md', 'utf8').replace(/\r\n/g, '\n'),
     'docs/蓝海数据字典.md 必须由代码重新生成、保持一致',
   );
   const line = md.split('\n').find((l) => l.includes('sales.window30_90_180'));

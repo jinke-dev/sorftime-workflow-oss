@@ -1,8 +1,9 @@
 // 从 flow.mjs 拆出的子模块（F-008 文件规模治理）：seller-sense.mjs
 import {appendFileSync, mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {REPO_ROOT} from '../../../audit/raw-log-store.mjs';
 import {stats as budgetStats} from '../../../platforms/core/budget.mjs';
+import {squeeze} from '../../../local/tasks-helpers.mjs';
 import {
   runTask,
   SELLER_SENSE_ALWAYS,
@@ -13,15 +14,15 @@ import {
 import {productVetoReasons} from '../product-rules.mjs';
 
 /** 中国卖家常识闸的台账：每一行的判定都落一笔，供 audit/seller-lens-gaps.mjs 找"模型拦了、关键词没覆盖"的词 */
-export const SELLER_SENSE_LEDGER =
-  process.env.SORFTIME_SELLER_LEDGER ??
-  fileURLToPath(new URL('../../../out/audit/seller-lens-ledger.jsonl', import.meta.url));
+export const sellerSenseLedgerPath = () =>
+  process.env.SORFTIME_SELLER_LEDGER ?? join(REPO_ROOT, 'out', 'audit', 'seller-lens-ledger.jsonl');
+export const SELLER_SENSE_LEDGER = sellerSenseLedgerPath();
 export async function sellerSenseGateCore(
   rows,
   {category = null, size = 20, review = true, run = runTask, log = null, ledger = null, note = null} = {},
   recordSenseCall,
 ) {
-  const list = (Array.isArray(rows) ? rows : []).filter((r) => r?.title && r?.id);
+  const list = (Array.isArray(rows) ? rows : []).filter((r) => squeeze(r?.title) && r?.id);
   const stats = {
     judged: 0,
     n: list.length,

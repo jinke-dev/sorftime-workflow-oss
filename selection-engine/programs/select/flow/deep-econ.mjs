@@ -1,5 +1,5 @@
 // 从 flow.mjs 的 runFlow 拆出的阶段子模块（F-008 文件规模治理）：diveMarketPicks
-import {BudgetExceeded, stats as budgetStats} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError, stats as budgetStats} from '../../../platforms/core/budget.mjs';
 import {runTask} from '../../../local/tasks.mjs';
 import {headNouns, round, singular} from '../rules.mjs';
 import {assessSupplyFit} from '../../../economics/supply-fit.mjs';
@@ -43,7 +43,7 @@ export async function diveMarketPicks(ctx) {
         buildStageEconomicsOptions({adapter, settings, useLocal, log}),
       );
     } catch (err) {
-      if (!(err instanceof BudgetExceeded)) throw err;
+      if (!isBudgetStopError(err)) throw err;
       econ = {...econ, stoppedBy: '调用上限'};
     }
     // 算账被调用上限掐断：记下来给回答契约用——"开了深挖"不等于"算了账"，没算成要照实写
@@ -92,7 +92,7 @@ async function selectTrendEligible({adapter, log, m, picks, now, strictTrend}) {
       try {
         item.row.trendPre = trendSummary(await adapter.getTrend(item.row.id), now);
       } catch (err) {
-        if (err instanceof BudgetExceeded) {
+        if (isBudgetStopError(err)) {
           item.row.trendPre = {points: 0, growthPct: null, note: '调用上限'};
         } else {
           item.row.trendPre = {

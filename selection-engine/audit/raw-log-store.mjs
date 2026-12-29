@@ -1,3 +1,4 @@
+// @ts-check
 // raw-log-store.mjs — 原始留痕的落点、读写与"按日 / 按 run 切分"（2026-12-14）
 //
 // 背景：留痕原来是一个 demo_raw.jsonl（2026-12-14 已 177MB），所有写入往同一份文件追加，
@@ -59,7 +60,9 @@ export const splitDirFor = (rawPath = DEFAULT_RAW_LOG) => join(dirname(resolve(r
 /** 默认切分目录；SORFTIME_RAW_LOG_DIR 可以整个换掉（离线测试、想把留痕放别处时用） */
 export const defaultSplitDir = () => process.env.SORFTIME_RAW_LOG_DIR ?? splitDirFor(DEFAULT_RAW_LOG);
 
-/** 落点解析：显式给了就照给；默认落点用 defaultSplitDir()，其它路径（测试注入）按它旁边的同名目录算 */
+/** 落点解析：显式给了就照给；默认落点用 defaultSplitDir()，其它路径（测试注入）按它旁边的同名目录算
+ * @param {{rawPath?:string, splitDir?:string}} [opts]
+ */
 function resolveDirs({rawPath = DEFAULT_RAW_LOG, splitDir} = {}) {
   const raw = resolve(rawPath);
   const isDefault = raw.toLowerCase() === resolve(DEFAULT_RAW_LOG).toLowerCase();
@@ -121,7 +124,7 @@ export function rawLogSources(opts = {}) {
   const manifest = readManifest(splitDir);
   const files = orderedSplitFiles(splitDir)
     .map((f) => ({
-      kind: 'split',
+      kind: /** @type {'split'} */ ('split'),
       file: f.file,
       start: 0,
       bytes: statSync(f.file).size,
@@ -130,6 +133,7 @@ export function rawLogSources(opts = {}) {
     }))
     .filter((f) => f.bytes > 0);
 
+  /** @type {{kind:'legacy', file:string, start:number, bytes:number}|null} */
   let legacy = null;
   if (existsSync(rawPath)) {
     const size = statSync(rawPath).size;
@@ -276,6 +280,7 @@ export function resetWriteTargets() {
 /**
  * 这次写入落在哪：遗留单文件（设了 SORFTIME_RAW_LOG / 显式给了 rawPath / MODE=legacy）
  * 或切分目录（默认）。base 是 rawRef 这类相对路径该以谁为基准（见 core/cli.mjs）。
+ * @param {{rawPath?:string, splitDir?:string, runId?:string|null, at?:string}} [opts]
  */
 export function resolveWriteTarget({rawPath, splitDir, runId, at} = {}) {
   const envPath = process.env.SORFTIME_RAW_LOG;

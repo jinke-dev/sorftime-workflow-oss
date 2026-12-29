@@ -1,4 +1,5 @@
 // programs/select/select-inputs.mjs — 选品输入准备：词库加载、方向词种子、词库抽样与启动日志
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {intArg} from '../shared.mjs';
 import {NONAMAZON_BANK_FILE, loadNonAmazonWordBank, seedWordsFor} from './direction-words.mjs';
 import {demandSeeds} from './demand-seeds.mjs';
@@ -120,7 +121,7 @@ export async function beginSelectLogging(state) {
     try {
       creditBefore = (await adapter.credits())?.creditLeft ?? null;
     } catch (err) {
-      if (!(err instanceof BudgetExceeded)) throw err;
+      if (!(err instanceof BudgetExceeded) && !isBudgetStopError(err)) throw err;
     }
   }
   const platformName = `${platform === 'amazon' ? 'Amazon' : platform} ${site}`;

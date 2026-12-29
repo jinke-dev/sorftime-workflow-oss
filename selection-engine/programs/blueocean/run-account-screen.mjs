@@ -1,6 +1,7 @@
 // run-account-screen.mjs — 蓝海：算账闭环（拿货价/关税/头程/毛利/货源/首单/商业预算/扣广告后硬门）
 // （2026-12-18 从 blueocean.mjs 拆出；2026-12-25 独立子步骤拆到 run-account-screen-helpers.mjs，行为不变）
 import {join} from 'node:path';
+import {dayOf} from './discovery-cache.mjs';
 import {
   accountStrictTailResult,
   applyAdBillToAccount,
@@ -40,7 +41,7 @@ export function createAccountStages(ctx) {
   const account = {limit: ACCOUNT_N, accounted: 0, dropped: [], stopped: null, minMarginPct: MIN_MARGIN_PCT};
   let accountAdapter = null;
   let accountAdapterTried = false;
-  const accountDay = new Date().toISOString().slice(0, 10);
+  const accountDay = dayOf();
 
   /** 算账阶段：ok=passed、bad=rejected、watch/unknown=pending（最终按待人工） */
   async function accountScreen(p, state, {beforeAds = false} = {}) {
@@ -85,7 +86,13 @@ export function createAccountStages(ctx) {
       const r = await accountPick({pick: p, adapter: accountAdapter, site: SITE, log});
       const v = accountVerdict(r.account, {minMarginPct: MIN_MARGIN_PCT});
       const q = r.account.quote;
-      applyQuoteGradeGates(v, q, P_MOQ_MAX);
+      applyQuoteGradeGates(v, q, P_MOQ_MAX, {
+        hasSupplyChain: Boolean(PROFILE?.capabilities?.supplyChain),
+        price: num(p.price),
+        feePct: num(p.costPct),
+        freightUsd: num(r.account?.freight?.usd),
+        minMarginPct: MIN_MARGIN_PCT,
+      });
       // 首单占用只算要先垫的到岸成本（货款 + 关税 + 头程）；佣金/履约/退货是成交后扣费，不混进来。
       const landedCost = landedUnitCost(r.account);
       const cashLocal = landedCost !== null ? Math.round(landedCost * POLICY.testUnits * 100) / 100 : null;
@@ -121,6 +128,7 @@ export function createAccountStages(ctx) {
         minMarginPct: MIN_MARGIN_PCT,
         failureCodes: [...new Set(v.failureCodes ?? [])],
         missingCodes: [...new Set(v.missingCodes ?? [])],
+        ...(v.targetFobUsd !== undefined ? {targetFobUsd: v.targetFobUsd} : {}),
         // 2026-12-25：1688 库存 0 的提醒（不计入等级，只展示）
         reminders: [...new Set(v.reminders ?? [])],
       };

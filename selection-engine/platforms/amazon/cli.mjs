@@ -95,10 +95,22 @@ export async function fetchImageSimilar({
     const row = taskRowOf(dataOf(call('SimilarProductRealtimeRequestStatusQuery', {update: 2}, opts)), taskId);
     const status = row ? Number(row.Status) : null;
     const statusLabel = row ? (REALTIME_STATUS[status]?.label ?? null) : null;
-    const rows = parseImageSimilar(
-      dataOf(call('SimilarProductRealtimeRequestCollection', {taskId: String(taskId)}, opts)),
-      {site: siteKey},
-    );
+    let rawRows;
+    try {
+      rawRows = dataOf(call('SimilarProductRealtimeRequestCollection', {taskId: String(taskId)}, opts));
+    } catch (err) {
+      if (
+        err?.name === 'BudgetExceeded' ||
+        err?.name === 'QuotaExceeded' ||
+        err?.name === 'CircuitOpenError' ||
+        err?.quota
+      )
+        throw err;
+      // 任务仍在采集中（status===99），Collection 会抛 code=99/10；继续轮询而不是把已付费任务直接中断
+      if (status === 99) continue;
+      throw err;
+    }
+    const rows = parseImageSimilar(rawRows, {site: siteKey});
     if (rows.length) return {ok: true, taskId, status, statusLabel, rows, reason: null, polls};
     if (row && status !== 99)
       return {ok: false, taskId, status, statusLabel, rows, reason: emptyReason(status, '搜完了，没有相似品'), polls};
@@ -579,6 +591,13 @@ export async function waitAiReport({
     try {
       parsed = parseAiReport(dataOf(call('AIResult', {taskId: task}, opts)));
     } catch (err) {
+      if (
+        err?.name === 'BudgetExceeded' ||
+        err?.name === 'QuotaExceeded' ||
+        err?.name === 'CircuitOpenError' ||
+        err?.quota
+      )
+        throw err;
       last = String(err?.message ?? err);
     }
     if (parsed.done) {

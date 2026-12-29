@@ -7,7 +7,7 @@ import * as tiktok from '../../platforms/tiktok/index.mjs';
 import * as amazon from '../../platforms/amazon/index.mjs';
 import {fetchCategoryTree} from '../../platforms/amazon/catalog.mjs';
 
-import {guardedCall} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../platforms/core/budget.mjs';
 
 import {summarizeVideos} from '../../platforms/tiktok/content.mjs';
 import {getAdapter} from '../../platforms/index.mjs';
@@ -73,13 +73,16 @@ export async function historyReport(ctx, {term, month, pages = 2}) {
     if ((res?.products ?? []).length < ctx.adapter.pageSize) break;
   }
   const all = [...byId.values()];
-  out.then = all.filter((x) => x.salesThen !== undefined).length;
-  out.now = all.filter((x) => x.salesNow !== undefined).length;
+  out.then = all.filter((x) => x.salesThen !== undefined && x.salesThen !== null).length;
+  out.now = all.filter((x) => x.salesNow !== undefined && x.salesNow !== null).length;
   out.kept = all
     .filter((x) => x.salesThen !== undefined && x.salesNow !== undefined)
     .map((x) => ({
       ...x,
-      salesChangePct: x.salesThen ? Math.round(((x.salesNow - x.salesThen) / x.salesThen) * 1000) / 10 : null,
+      salesChangePct:
+        x.salesThen !== null && x.salesThen > 0 && x.salesNow !== null
+          ? Math.round(((x.salesNow - x.salesThen) / x.salesThen) * 1000) / 10
+          : null,
     }));
   out.entered = all.filter((x) => x.salesThen === undefined);
   out.left = all.filter((x) => x.salesNow === undefined);
@@ -115,6 +118,7 @@ export async function creatorReport(ctx, {name}) {
         tiktok.authorRequest(String(top.id), {site: ctx.site}),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'author_request', error: String(err?.message ?? err)});
     }
     // query_type=5 按达人查视频（工具文档：name 传 creator ID，例 diegolinkk）
@@ -129,13 +133,19 @@ export async function creatorReport(ctx, {name}) {
     // 视频详情（tiktok_video_request）：取互动最高的 3 条点开，播放/点赞/挂车商品
     const pick = [...(vids.videos ?? [])]
       .filter((v) => v?.id)
-      .sort((a, b) => (b.plays ?? 0) + (b.likes ?? 0) - ((a.plays ?? 0) + (a.likes ?? 0)))
+      .sort(
+        (a, b) =>
+          (b.metrics?.views ?? b.plays ?? 0) +
+          (b.metrics?.likes ?? b.likes ?? 0) -
+          ((a.metrics?.views ?? a.plays ?? 0) + (a.metrics?.likes ?? a.likes ?? 0)),
+      )
       .slice(0, 3);
     for (const v of pick) {
       try {
         const d = await ctx.cache(`video-detail-${v.id}`, () => tiktok.videoRequest(String(v.id), {site: ctx.site}));
         out.videoDetails.push({id: String(v.id), video: d?.video ?? null, error: d?.error?.detail ?? null});
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: `video_request:${v.id}`, error: String(err?.message ?? err)});
       }
     }
@@ -152,6 +162,7 @@ export async function creatorReport(ctx, {name}) {
           )),
         };
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: 'video_tag_search', error: String(err?.message ?? err)});
       }
     } else {
@@ -179,6 +190,7 @@ export async function treeReport(ctx, {node = null} = {}) {
         '亚马逊 category_tree 只回一级+二级；一级 node_id 可能是纯数字，也可能是 amazon-devices 这类标识，往下取数前要确认节点类型',
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'category_tree', error: String(err?.message ?? err)});
     }
   } else if (ctx.platform === 'ali1688') {
@@ -195,6 +207,7 @@ export async function treeReport(ctx, {node = null} = {}) {
       out.categories = res.categories;
       out.notes.push('1688 的 node_id 是纯数字串；这是采购侧分类，不等于亚马逊类目，不能直接对齐');
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'ali1688_category_tree', error: String(err?.message ?? err)});
     }
   } else if (ctx.platform === 'shopee') {
@@ -205,6 +218,7 @@ export async function treeReport(ctx, {node = null} = {}) {
       out.source = 'shopee_category_tree';
       out.categories = (res.levels ?? []).map((x) => ({id: x.nodeId, name: x.name, children: x.children ?? []}));
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'shopee_category_tree', error: String(err?.message ?? err)});
     }
   } else {

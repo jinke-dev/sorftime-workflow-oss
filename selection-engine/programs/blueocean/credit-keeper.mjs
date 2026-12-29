@@ -1,6 +1,7 @@
 // credit-keeper.mjs — 蓝海本轮积分余额/基线闭包（2026-12-18 从 run-setup.mjs 拆出，便于行为测试）
 // 预算按实际扣费算：余额差为口径；余额查不到/刷新失败时退回内部估算（保守），并只在有新计费调用时重试，避免空耗 --max 调用次数。
 import {setCreditBudgetCalibration} from '../../platforms/core/budget.mjs';
+import {fromCreditUsage} from '../../platforms/core/usage.mjs';
 
 export function createCreditKeeper({guardedCall, stats}) {
   let BALANCE_START = null;
@@ -15,8 +16,8 @@ export function createCreditKeeper({guardedCall, stats}) {
     LAST_ATTEMPT_CREDIT_USED = attemptedAt;
     try {
       const r = await guardedCall('common_usage_query', {});
-      const v = Number(r?.data?.credit_left ?? r?.credit_left);
-      if (Number.isFinite(v)) {
+      const v = fromCreditUsage(r).creditLeft;
+      if (v !== null && Number.isFinite(v) && v >= 0) {
         // 首次成功查余额若已花掉一些，用“余额 + 当时内部估算”当基线：
         // 之后用余额差算增量，避免前一次查余额失败、后来成功时把之前的花费抹成 0。
         if (BALANCE_START === null) {

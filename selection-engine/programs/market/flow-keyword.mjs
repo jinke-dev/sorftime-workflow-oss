@@ -7,7 +7,8 @@ import * as tiktok from '../../platforms/tiktok/index.mjs';
 import * as amazon from '../../platforms/amazon/index.mjs';
 
 import {analyzeRedditPosts} from '../../analyzers/demand-evidence.mjs';
-import {guardedCall} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../platforms/core/budget.mjs';
+import {domainFor} from '../../platforms/core/cli.mjs';
 
 import * as amazonCli from '../../platforms/amazon/cli.mjs';
 import {fetchSellers} from '../../platforms/amazon/seller.mjs';
@@ -38,6 +39,7 @@ export async function keywordReport(ctx, {keyword, asin = null, realtime = false
     try {
       out.trend = await c(`kw-trend-${keyword}`, () => amazon.fetchKeywordTrend(keyword, {site: ctx.site}));
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'keyword_trend', error: String(err?.message ?? err)});
     }
     out.extends =
@@ -61,6 +63,7 @@ export async function keywordReport(ctx, {keyword, asin = null, realtime = false
           pollMs,
         });
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: 'realtime-serp', error: String(err?.message ?? err)});
         out.notes.push(
           `实时 SERP 没取到：${String(err?.message ?? err).slice(0, 120)}（需要本机装 sorftime-cli 并配好 profile）`,
@@ -78,6 +81,7 @@ export async function keywordReport(ctx, {keyword, asin = null, realtime = false
       const kw = await c(`kw-index-${keyword}`, () => shopee.fetchKeywordSearch(keyword, {site: ctx.site}));
       out.shopeeKeywords = kw.keywords ?? [];
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'shopee_keyword_search', error: String(err?.message ?? err)});
     }
     const rel = await c(`kw-rel-${keyword}`, () => shopee.fetchKeywordRelationResults(keyword, {site: ctx.site}));
@@ -111,6 +115,7 @@ export async function sellerReport(ctx, {seller = null, shopId = null, node = nu
             .sellers ?? [];
         if (!out.byNode.length) out.notes.push('这个节点下没有卖家记录（可能节点太深或没有第三方卖家）');
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: 'seller_search', error: String(err?.message ?? err)});
       }
     }
@@ -149,6 +154,7 @@ export async function sellerReport(ctx, {seller = null, shopId = null, node = nu
       try {
         out.detail = await c(`shop-detail-${shopRef}`, () => tiktok.shopRequest(String(shopRef), {site: ctx.site}));
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: 'tiktok_shop_request', error: String(err?.message ?? err)});
       }
     } else {
@@ -165,11 +171,14 @@ export async function sellerReport(ctx, {seller = null, shopId = null, node = nu
  */
 export async function monitoringReport(
   ctx,
-  {family = 'keyword', taskId = null, nodeId = null, listType = 5, queryDate = null, cli = cliCall, domain = 1} = {},
+  {family = 'keyword', taskId = null, nodeId = null, listType = 5, queryDate = null, cli = cliCall, domain = null} = {},
 ) {
+  const resolvedDomain = domain ?? domainFor('amazon', ctx?.site ?? 'US') ?? 1;
   const out = {
     view: 'monitoring',
     platform: 'amazon',
+    site: ctx?.site ?? 'US',
+    domain: resolvedDomain,
     family,
     taskId: taskId == null ? null : Number(taskId),
     nodeId,
@@ -181,7 +190,7 @@ export async function monitoringReport(
   };
   const call = async (endpoint, params) => {
     try {
-      const r = await cli(endpoint, params, {domain});
+      const r = await cli(endpoint, params, {domain: resolvedDomain});
       const code = r?.Code ?? 0;
       // 真实 cliCall 在 Code!==0 时抛错；注入的假 cli 可能直接回对象，这里兜住非 0
       if (code !== 0) return {ok: false, code, message: String(r?.Message ?? `Code ${code}`).slice(0, 160), data: null};
@@ -255,6 +264,7 @@ export async function socialReport(ctx, {term, quora = true, deep = false}) {
     posts = await social.redditSearch(term, {page: 1});
     out.reddit = analyzeRedditPosts(posts, {keyword: term});
   } catch (err) {
+    if (isBudgetStopError(err)) throw err;
     out.reddit = {
       ok: false,
       keyword: term,
@@ -279,6 +289,7 @@ export async function socialReport(ctx, {term, quora = true, deep = false}) {
           commentsCount: comments.itemCount ?? 0,
         });
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: `reddit-detail:${p.id}`, error: String(err?.message ?? err)});
       }
     }
@@ -299,24 +310,47 @@ export async function socialReport(ctx, {term, quora = true, deep = false}) {
               answers: answers.items ?? [],
             });
           } catch (err) {
+            if (isBudgetStopError(err)) throw err;
             ctx.errors.push({step: `quora-detail:${q.quora_id}`, error: String(err?.message ?? err)});
           }
         }
       }
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'quora', error: String(err?.message ?? err)});
     }
   }
   return out;
 }
 export async function complianceReport(ctx, {term = null, imageUrl = null, maxStatusLookups = 0}) {
-  const out = {view: 'compliance', term, imageUrl, patent: null, categoryBlacklist: [], regulated: [], notes: []};
+  const siteCode = String(ctx?.site ?? 'US').toUpperCase();
+  const countries =
+    siteCode === 'GB' || siteCode === 'UK'
+      ? ['GB', 'EP']
+      : siteCode === 'DE'
+        ? ['DE', 'EP']
+        : siteCode === 'JP'
+          ? ['JP']
+          : siteCode === 'AU'
+            ? ['AU']
+            : ['US'];
+  const out = {
+    view: 'compliance',
+    site: siteCode,
+    countries,
+    term,
+    imageUrl,
+    patent: null,
+    categoryBlacklist: [],
+    regulated: [],
+    notes: [],
+  };
   if (term || imageUrl) {
     // 专利检索可能有多次调用（检索 + 法律状态），不缓存：额度按次守卫
     out.patent = await screenIpRisk({
       keyword: term,
       imageUrl,
-      country: ['US'],
+      country: countries,
       maxStatusLookups,
       query: (tool, args) => guardedCall(tool, args),
     });

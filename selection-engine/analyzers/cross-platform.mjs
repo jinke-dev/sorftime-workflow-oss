@@ -33,7 +33,7 @@ import {SHOPEE_CURRENCY} from '../platforms/shopee/market.mjs';
 import {fromProductSearch as fromShopeeProducts} from '../platforms/shopee/product.mjs';
 import {TIKTOK_CURRENCY} from '../platforms/tiktok/market.mjs';
 import {fromProductSearch as fromTiktokProducts} from '../platforms/tiktok/product.mjs';
-import {guardedCall} from '../platforms/core/budget.mjs';
+import {guardedCall, isBudgetStopError} from '../platforms/core/budget.mjs';
 
 // ---------------------------------------------------------------------------
 // 判定线（写死；要改只改这两个常量，别在调用处再写一遍数字）
@@ -349,6 +349,7 @@ export async function fetchPlatform(def, query, {call, maxPages, timeoutMs, page
       // 没满页 = 没有下一页；满页才继续翻（每多翻一页就多一次真实调用）
       if (items.length < pageSize) break;
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       error = shortError(err);
       break;
     }

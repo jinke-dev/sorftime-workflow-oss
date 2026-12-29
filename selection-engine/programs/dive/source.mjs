@@ -2,7 +2,7 @@
 //
 // 只做"货源侧"：1688 不给重量，所以这里不算头程、关税、到岸成本（那是单品深挖里 joinSupply 的事）。
 // 报价口径：每个 offer 自己的挂牌阶梯价，不等于与你的目标款同款——拿样比对前只能当成本数量级。
-import {guardedCall} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../platforms/core/budget.mjs';
 import {fromImageSearch, fromSimilarProduct} from '../../platforms/ali1688/product.mjs';
 import {parseWholesaleTiers, unitPriceAtQty} from '../../platforms/ali1688/price-tiers.mjs';
 import {num} from '../../platforms/core/schema.mjs';
@@ -97,6 +97,7 @@ export async function sourceSearch({
         serviceScore: num(d.service_score),
       });
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       out.notes.push(`offer ${c.id} 的报价没取到：${String(err?.message ?? err).slice(0, 80)}`);
     }
   }

@@ -1,6 +1,7 @@
 // run-result.mjs — 蓝海：最终 result 分块、报告入参组装（2026-12-18 从 blueocean.mjs 拆出，行为不变）
 import {buildEvidenceIndex} from './evidence-index.mjs';
 import {buildCompletionSummary} from './completion-closure.mjs';
+import {localStats} from '../../platforms/core/local.mjs';
 
 export async function buildResultData(ctx, {scoreboard}) {
   const {
@@ -140,6 +141,7 @@ export async function buildResultData(ctx, {scoreboard}) {
     ...(budgetStop ? {budgetStop} : {}),
     calls: s.calls,
     credits: actualCredits(),
+    local: localStats(),
     drops: DROP_LOG,
     candidates: candidateData,
     evidenceIndex: {

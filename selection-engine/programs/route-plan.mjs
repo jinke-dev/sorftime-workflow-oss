@@ -158,9 +158,11 @@ export function plan(utterance = '', flags = {}) {
       const budgetArg =
         flags['budget-cny'] !== undefined
           ? {}
-          : capitalMention.cny
+          : capitalMention?.cny
             ? {'budget-cny': String(capitalMention.cny)}
-            : {'capital-cap': String(capitalMention.usd)};
+            : capitalMention?.usd
+              ? {'capital-cap': String(capitalMention.usd)}
+              : {};
       const base = {
         mode: playbook.picked,
         num: steps[si].stage?.num ?? 1,
@@ -237,7 +239,10 @@ export function buildStepArgs(step) {
           : prog === 'blueocean'
             ? ['blueocean']
             : [String(step?.stage?.num)];
-  for (const [k, v] of Object.entries(step?.args ?? {})) head.push(`--${k}=${v}`);
+  for (const [k, v] of Object.entries(step?.args ?? {})) {
+    if (v === false || v === undefined || v === null || v === '') continue;
+    head.push(`--${k}=${v}`);
+  }
   return head;
 }
 /** 这一步能不能执行：环节需要商品（id/keyword），数据面不需要 */

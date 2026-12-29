@@ -9,10 +9,10 @@
 //   - 原始工件：out/boards/、out/dive/、out/stage/ 产出的报告文件（这里只存路径引用）。
 import {existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {newRunId, newTraceId, recordEvent, redactSensitive} from './trace.mjs';
+import {newRunId, newTraceId, recordEvent, redactSensitive, SENSITIVE_KEY_RE, SENSITIVE_VAL_RE} from './trace.mjs';
+import {REPO_ROOT} from '../audit/raw-log-store.mjs';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const repoRoot = REPO_ROOT;
 
 export const STATE_VERSION = 1;
 
@@ -236,13 +236,26 @@ function checkpointFile(runId, dir = defaultStateDir()) {
   return join(dir, `${safeId}.json`);
 }
 
+/** 检查点持久化专用：只遮蔽密钥/令牌，不做长度、条数和深度截断，避免续跑丢状态 */
+function redactSecretsOnly(value) {
+  if (value === null || value === undefined) return value;
+  if (typeof value === 'string') return value.replace(SENSITIVE_VAL_RE, '[REDACTED]');
+  if (typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map((item) => redactSecretsOnly(item));
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    out[k] = SENSITIVE_KEY_RE.test(k) ? '[REDACTED]' : redactSecretsOnly(v);
+  }
+  return out;
+}
+
 /** 持久化运行态检查点（自动脱敏，写入校验） */
 export function saveCheckpoint(state, {dir = defaultStateDir()} = {}) {
   const v = validateRunState(state);
   if (!v.ok) throw new Error(`拒绝保存不合格的运行态：${v.errors.join('；')}`);
   const file = checkpointFile(state.runId, dir);
   mkdirSync(dirname(file), {recursive: true});
-  const safe = redactSensitive(state);
+  const safe = redactSecretsOnly(state);
   writeFileSync(file, `${JSON.stringify(safe, null, 2)}\n`);
   recordEvent('memory_written', {kind: 'checkpoint', runId: state.runId, status: state.status, file});
   return file;

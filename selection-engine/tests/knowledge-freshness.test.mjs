@@ -13,12 +13,14 @@ import assert from 'node:assert/strict';
 
 import {SHELF_LIFE_DAYS, checkKnowledgeFreshness, renderFreshnessWarning} from '../knowledge/freshness.mjs';
 import {CERT_MATRIX_AS_OF} from '../knowledge/certification-matrix.mjs';
+import {RETURN_RATE_AS_OF} from '../knowledge/return-rate-benchmarks.mjs';
 
-const daysAfterCertAsOf = (days) => {
-  const d = new Date(`${CERT_MATRIX_AS_OF}T00:00:00`);
+const daysAfter = (iso, days) => {
+  const d = new Date(`${iso}T00:00:00`);
   d.setDate(d.getDate() + days);
   return d;
 };
+const daysAfterCertAsOf = (days) => daysAfter(CERT_MATRIX_AS_OF, days);
 
 test('四个知识文件都要在检查表里，漏一个就挂', () => {
   const r = checkKnowledgeFreshness({today: daysAfterCertAsOf(0)});
@@ -82,7 +84,7 @@ test('过了保活期要判 due，超 1.5 倍要判 stale', () => {
 test('只有一个文件刚过 due、其余全新鲜时，全局 ok 仍为 true（due 不阻塞）', () => {
   // returnRate 保活 120 天：+130 天 → due；其余（certification 180、failure 365）都还新鲜；
   // planning 保活只有 90 天，+130 天也是 due（不是 stale），所以全局应仍 ok
-  const r = checkKnowledgeFreshness({today: new Date('2027-04-06T00:00:00')}); // +130 天
+  const r = checkKnowledgeFreshness({today: daysAfter(RETURN_RATE_AS_OF, 130)}); // +130 天
   assert.equal(r.items.find((x) => x.key === 'returnRate').status, 'due');
   assert.equal(r.items.find((x) => x.key === 'certification').status, 'fresh');
   assert.equal(r.items.find((x) => x.key === 'failurePatterns').status, 'fresh');

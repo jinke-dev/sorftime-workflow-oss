@@ -1,3 +1,4 @@
+// @ts-check
 // rawlog-guard.mjs — 原始留痕的高水位线：被外部清空后能立刻发现。
 //
 // 背景：2026-11-25 一天内 demo_raw.jsonl 被外部动作清过两次，2026-11-26 早上又被清了一次——
@@ -42,7 +43,9 @@ export function readHighWater() {
   return JSON.parse(readFileSync(HIGH_WATER, 'utf8'));
 }
 
-/** 抬高水位：当前行数比记录的大才写；返回是否更新 */
+/** 抬高水位：当前行数比记录的大才写；返回是否更新
+ * @param {{note?:string|null}} [opts]
+ */
 export function bump({note} = {}) {
   const now = totalLines();
   const prev = readHighWater();
@@ -65,6 +68,7 @@ export function check() {
  * 开跑前自检（2026-12-01 加）：留痕被外部清掉时，先把剩下的那点拷进 out/backup 再告警。
  * 不阻断跑批（外部清理不该让业务停摆），但绝不让它无声无息地少掉几万行。
  * 参数可注入，测试用临时文件。切分之后会把每个还在的来源都备份一份。
+ * @param {{rawPath?:string, highWaterPath?:string, backupDir?:string, stamp?:string, sources?:Array<any>}} [opts]
  */
 export function backupIfShrunk({
   rawPath = RAW_LOG,
@@ -108,7 +112,7 @@ if (isMain) {
     console.log(
       r.ok
         ? `留痕 ${r.lines} 条 ≥ 高水位 ${r.highWater} 条`
-        : `留痕被截断：当前 ${r.lines} 条 < 高水位 ${r.highWater} 条（少 ${r.missing} 条）——用 git 历史或 out/cache 恢复`,
+        : `留痕被截断：当前 ${r.lines} 条 < 高水位 ${r.highWater} 条（少 ${r.missing} 条）——请从 out/backup/snapshots/ 恢复`,
     );
     process.exitCode = r.ok ? 0 : 1;
   }

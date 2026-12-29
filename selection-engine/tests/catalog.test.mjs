@@ -30,7 +30,7 @@ test('目录合格：环节连续、写全、预设真实、数据面参数真�
   assert.deepEqual(check.errors, []);
 });
 
-test('环节 1..13：编号连续、level 都是「一整套」、状态只有已上线/计划', () => {
+test('环节 1..14：编号连续、level 都是「一整套」、状态只有已上线/计划', () => {
   const nums = doc.stages.map((s) => s.num).sort((a, b) => a - b);
   assert.deepEqual(
     nums,
@@ -69,8 +69,8 @@ test('数据面 57 条：视角存在、必填参数齐、程序是 dive/market/
   }
 });
 
-test('别名 93 条：老编号指向存在的预设或数据面', () => {
-  assert.equal(Object.keys(doc.aliases).length, 93);
+test('别名 95 条：老编号指向存在的预设或数据面', () => {
+  assert.equal(Object.keys(doc.aliases).length, 95);
   for (const [num, target] of Object.entries(doc.aliases)) {
     if (target.type === 'preset') {
       assert.ok(SELECT_PRESETS[target.preset], `别名 ${num} 的预设不存在`);
@@ -113,8 +113,8 @@ test('老编号仍能跑：1–22 指回选品预设，23–93 指回数据面',
   assert.equal(findAlias(doc, '93').type, 'surface');
 });
 
-test('计划中的环节：解析出来有说明（用合成目录测；真实目录 13 个环节已全部上线）', () => {
-  assert.equal(doc.stages.filter((s) => s.status === '计划').length, 0, '13 个环节应该全部已上线');
+test('计划中的环节：解析出来有说明（用合成目录测；真实目录 14 个环节已全部上线）', () => {
+  assert.equal(doc.stages.filter((s) => s.status === '计划').length, 0, '14 个环节应该全部已上线');
   const synthetic = {
     stages: [
       {

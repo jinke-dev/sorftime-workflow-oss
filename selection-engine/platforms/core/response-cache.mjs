@@ -1,3 +1,4 @@
+// @ts-check
 // response-cache.mjs — 取数缓存的薄封装（全局、按天分桶）
 //
 // 全局缓存的理由：
@@ -32,7 +33,7 @@ import {join} from 'node:path';
  * 3 → 4（2026-12-03）：pct() 对 (0,1) 裸数字不再 ×100（修 amazonOwnedShare / returnRate <1% 被放大 100 倍 bug），
  *   marketRecord 增加 platformPeakSeason 透传字段。
  */
-export const CACHE_SCHEMA = 4;
+export const CACHE_SCHEMA = 6;
 
 /**
  * 只有这些目录存的是**我们自己映射出来的记录**（形状由代码决定），才做结构校验。
@@ -46,7 +47,16 @@ export const CACHE_SCHEMA = 4;
  * directions/ 的"方向词→类目"缓存 TTL 30 天，一次作废会白烧 30 次调用，一个品都拉不到。
  * 那类映射几个月才变一次，跟记录字段结构毫无关系。改别的目录的内容形状时，把目录名加进来。
  */
-const VERSIONED_DIRS = Object.freeze(['markets', 'keywords', 'deep']);
+const VERSIONED_DIRS = Object.freeze([
+  'markets',
+  'keywords',
+  'deep',
+  'sellers',
+  'category-trend',
+  'kwdetail',
+  'hot',
+  'traffic',
+]);
 
 /** 这个路径存的是不是我们要校验结构的派生记录 */
 const isDerivedRecord = (file) => {

@@ -1,5 +1,5 @@
 // 从 flow.mjs 的 runFlow 拆出的阶段子模块（F-008 文件规模治理）：evaluateMarketCandidates
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {BudgetExceeded, isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {detailUnfixable, flagProduct, isMissing, orderViable, round, viabilityOf, viabilityScore} from '../rules.mjs';
 import {allowedForm} from '../product-rules.mjs';
 import {isKnownBrand} from '../../../knowledge/known-brands.mjs';
@@ -36,7 +36,7 @@ export async function evaluateMarketCandidates(ctx) {
     try {
       m.market.sellerProfile = await adapter.sellerProfile(m.rec.id);
     } catch (err) {
-      if (!(err instanceof BudgetExceeded)) throw err;
+      if (!(err instanceof BudgetExceeded) && !isBudgetStopError(err)) throw err;
       m.market.sellerProfile = null;
     }
   }
@@ -72,14 +72,18 @@ export async function evaluateMarketCandidates(ctx) {
     list
       .map((row, index) => {
         // 广告闸按"更贵的那个词"算（2026-12-10 用户定调：宁可错杀，不能错放）。
-        // 本品自己的主词算一遍、类目代表词（验类目时那个大词）再算一遍，取大的那个当闸。
-        // 由头：毛线收纳包用 "crochet bag organizer" 算 35%（过关）、用大词 "crochet bag" 算 65%（死），
-        // 同一个品两个结论——挡人的应该是贵的那一边。
-        const adShareOwn = caps.adData ? adShareOf(row.price) : null;
-        const adShareWide =
-          caps.adData && Number(adCostPerOrder) > 0 && Number(row.price) > 0
-            ? Number(adCostPerOrder) / Number(row.price)
-            : null;
+        // adShareOwn 只认本品自己单独测得的广告数据（row.cpc/row.purchaseCvr 或 row.adShare），
+        // adShareWide 才是类目代表词（验类目时的大词 adCostPerOrder ÷ row.price）；两者不再重复同算一个数。
+        const ownCpc = !isMissing(row.cpc) ? Number(row.cpc) : null;
+        const ownCvr = !isMissing(row.purchaseCvr) ? Number(row.purchaseCvr) : null;
+        const adShareOwn = !caps.adData
+          ? null
+          : !isMissing(row.adShare)
+            ? Number(row.adShare)
+            : ownCpc !== null && ownCvr !== null && ownCvr > 0 && Number(row.price) > 0
+              ? ownCpc / (ownCvr / 100) / Number(row.price)
+              : null;
+        const adShareWide = caps.adData ? adShareOf(row.price) : null;
         const adShareForGate =
           adShareOwn === null ? adShareWide : adShareWide === null ? adShareOwn : Math.max(adShareOwn, adShareWide);
         const v = viabilityOf(row, {

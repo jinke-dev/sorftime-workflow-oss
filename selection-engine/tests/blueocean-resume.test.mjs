@@ -2,11 +2,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import {join} from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 import {resumeRun, writeResumeReport} from '../programs/blueocean/resume.mjs';
 
-const tmp = () => fs.mkdtempSync(join(os.tmpdir(), 'dsh-resume-'));
+const tmp = () => tempDir('dsh-resume-');
 
 function setup() {
   const dir = tmp();

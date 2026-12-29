@@ -31,9 +31,9 @@
 //   - 玩具强制标准是 **ASTM F963-23**（已并入 16 CFR part 1250），不是 -24。
 //     网上不少文章写 F963-24，是错的。
 
-export const CERT_MATRIX_VERSION = '2026-12-21.2';
+export const CERT_MATRIX_VERSION = '2026-12-30.1';
 /** 上次核对外部来源的日期。程序据此判断是否过期（见 knowledge/freshness.mjs），复核后必须改。 */
-export const CERT_MATRIX_AS_OF = '2026-12-21';
+export const CERT_MATRIX_AS_OF = '2026-12-30';
 
 /**
  * @typedef {object} CertRequirement
@@ -74,6 +74,54 @@ function isPlantLabelOnly(title, category) {
   if (CHILD_EVIDENCE.test(t)) return false;
   if (/\b(?:paint(?:ing)?|crayons?|art\s+(?:supply|supplies|kits?|set)|craft\s+kits?|diy)\b/i.test(t)) return false;
   return true;
+}
+function isNurseryOrKeepsakeFalsePositive(title, category) {
+  const t = `${title ?? ''} ${category ?? ''}`.trim();
+  // 园艺育苗盆/育苗袋/植物苗圃不是婴童产品
+  if (
+    /\bnursery\s+(?:pots?|bags?|trays?|planters?|containers?|flats?|cells?|seed|plant|garden|plugs?|sleeves?)\b/i.test(
+      t,
+    ) ||
+    /\b(?:plant|flower|seed|garden|succulent|seedling)\s+nursery\b/i.test(t)
+  ) {
+    if (!/\b(?:baby\s+(?:crib|nursery\s+decor|room)|infant|toddler|stroller|teether|pacifier)\b/i.test(t)) return true;
+  }
+  // 相册/纪念册/相框/留言簿/派对横幅等以 baby/kids 作赠送/场合标签的成人用品，不含真实婴童器物/玩具
+  if (
+    /\b(?:photo\s+albums?|scrapbooks?|memory\s+books?|picture\s+frames?|guest\s+books?|keepsake\s+boxes?|gift\s+bags?|banners?|cake\s+toppers?)\b/i.test(
+      t,
+    ) &&
+    !/\b(?:toy|toys|teether|pacifier|stroller|crib|bib|sippy|playpen|bouncer|high\s+chair|rattle|onesie)\b/i.test(t)
+  ) {
+    return true;
+  }
+  return false;
+}
+function isCosmeticToolOrIceCream(title, category) {
+  const t = `${title ?? ''} ${category ?? ''}`.trim();
+  const hasRealFormulation =
+    /\b(?:serum|lotion|shampoo|conditioner|sunscreen|perfume|deodorant|lipstick|mascara|foundation|concealer|cleanser|moisturizer|nail\s+polish|essential\s+oil|body\s+wash|face\s+cream|hand\s+cream|eye\s+cream)\b/i.test(
+      t,
+    );
+  if (/\bice\s+cream\b/i.test(t) && !hasRealFormulation) return true;
+  const isToolOrHolder =
+    /\b(?:organi[sz]ers?|holders?|trays?|dispensers?|dishes?|bags?|cases?|boxes?|stands?|racks?|mirrors?|brushes?|sponges?|puffs?|caddies?|caddy|pouches?|sleeves?|scoops?|molds?|bowls?)\b/i.test(
+      t,
+    );
+  if (isToolOrHolder && !hasRealFormulation) return true;
+  return false;
+}
+function isFinishedClayPot(title, category) {
+  const t = `${title ?? ''} ${category ?? ''}`.trim();
+  if (
+    /\b(?:diy|to\s+paint|paint\s+your\s+own|air[\s-]?dry\s+clay|modeling\s+clay|polymer\s+clay|paint\s+set|paint\s+kit)\b/i.test(
+      t,
+    )
+  )
+    return false;
+  return /\b(?:terracotta|ceramic|plant|flower|succulent|garden|indoor|outdoor)\s+(?:clay\s+)?(?:pots?|planters?|saucers?|vessels?)\b|\bclay\s+(?:pots?|planters?|saucers?)\b/i.test(
+    t,
+  );
 }
 
 const TEXTILE_TRIGGER =
@@ -130,7 +178,10 @@ export const US_CERT_RULES = Object.freeze([
     label: '儿童产品（12 岁及以下为主要使用者）',
     trigger:
       /\b(kids?|children|child|baby|babies|infant|toddler|toy|toys|nursery|teether|pacifier|stroller|crib|bib|sippy cup|high chair|playpen|swing|bouncer)\b/i,
-    exclude: (title, category) => isPetContext(title, category) || isPlantLabelOnly(title, category),
+    exclude: (title, category) =>
+      isPetContext(title, category) ||
+      isPlantLabelOnly(title, category) ||
+      isNurseryOrKeepsakeFalsePositive(title, category),
     requires: [
       "CPC（Children's Product Certificate，儿童产品证书）",
       'CPSC 认可实验室出具的第三方检测报告',
@@ -148,7 +199,10 @@ export const US_CERT_RULES = Object.freeze([
     label: '玩具（14 岁以下）',
     trigger:
       /\b(toy|toys|puzzle|blocks?|doll|dolls|figurine|playset|play set|board game|craft kit|slime|kinetic sand|stuffed animal|plush)\b/i,
-    exclude: (title, category) => isPetContext(title, category) || isPlantLabelOnly(title, category),
+    exclude: (title, category) =>
+      isPetContext(title, category) ||
+      isPlantLabelOnly(title, category) ||
+      isNurseryOrKeepsakeFalsePositive(title, category),
     requires: ['ASTM F963-23 玩具安全测试', 'CPSIA 铅/邻苯二甲酸盐测试', '（如适用）小零件警示标签'],
     standards: [
       'ASTM F963-23',
@@ -183,6 +237,7 @@ export const US_CERT_RULES = Object.freeze([
     label: '化妆品/个护（外用）',
     trigger:
       /\b(serum|lotion|cream|shampoo|conditioner|sunscreen|perfume|deodorant|lipstick|mascara|foundation|concealer|cleanser|moisturizer|nail polish|essential oil|body wash|soap|makeup|cosmetic)\b/i,
+    exclude: (title, category) => isCosmeticToolOrIceCream(title, category),
     requires: ['FDA MoCRA 合规（设施注册 + 产品列名）', '成分清单与标签合规', '（加州）Prop 65 警示'],
     standards: ['FD&C Act as amended by MoCRA (2022)', '21 CFR parts 700–740', 'California Prop 65'],
     level: 'official',
@@ -254,7 +309,7 @@ export const US_CERT_RULES = Object.freeze([
     id: 'art_materials',
     label: '艺术/手工材料',
     trigger: /\b(crayon|paint|pigment|marker|chalk|clay|glitter|craft supply|modeling dough|finger paint)\b/i,
-    exclude: (title, category) => isPlantLabelOnly(title, category),
+    exclude: (title, category) => isPlantLabelOnly(title, category) || isFinishedClayPot(title, category),
     requires: ['LHAMA 合规标签（可能致慢性健康危害的警示）', '（儿童用）CPSIA + ASTM F963'],
     standards: ['LHAMA', '16 CFR §1500.14(b)(8)'],
     level: 'official',

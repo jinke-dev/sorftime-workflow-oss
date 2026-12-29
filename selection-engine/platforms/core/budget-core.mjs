@@ -89,6 +89,7 @@ export const CREDIT_PER_CALL_BY_PLATFORM = Object.freeze({
   tiktok: 2,
   shopee: 2,
   ali1688: 2,
+  social: 2,
   default: 5,
 });
 /** 这个平台的单次调用按多少积分估（不知道是哪个工具时用：保守） */
@@ -102,10 +103,27 @@ export function creditPerCallFor(platform = null) {
   力大飞砖卡在次数上，不是卡在积分上。表里没有的工具（新接口、站外情报线、没列进来的 CLI 端点）按平台的保守单价估。
  * 单价会变：怀疑变了就免费查余额对一次账，再更新这里和 CREDIT_PER_TOOL_AS_OF。
  */
-export const CREDIT_PER_TOOL_AS_OF = '2026-12-23';
+export const CREDIT_PER_TOOL_AS_OF = '2026-12-30';
 export const CREDIT_PER_TOOL = Object.freeze({
   common_usage_query: 0,
   product_detail: 1,
+  product_content: 1,
+  product_traffic_terms: 5,
+  product_search_from_name: 2,
+  product_trend: 2,
+  product_variations: 6,
+  product_sp_ad_structure: 6,
+  keyword_detail: 2,
+  keyword_search_results: 2,
+  keyword_trend: 2,
+  product_ranking_trend_by_keyword: 2,
+  seller_search: 2,
+  seller_detail: 2,
+  ali1688_product_request: 6,
+  ali1688_product_search: 2,
+  ali1688_product_search_from_image: 6,
+  ali1688_similar_product: 6,
+  ali1688_product_variations: 6,
   category_keywords: 1,
   potential_product: 2,
   category_report: 2,
@@ -117,6 +135,9 @@ export const CREDIT_PER_TOOL = Object.freeze({
   category_search_from_top_node: 1,
   // 2026-12-09 补：命令行通道里“状态查询 / 取结果”这几步，接口说明写的是不计、留痕里每次也是 0。
   // 不记成 0 的话一次图搜要按保守单价虚记三次（提交 + 查状态 + 取结果）
+  'cli:CoinQuery': 0,
+  'cli:KeywordSearchRealtimeRequestStatusQuery': 0,
+  'cli:KeywordSearchRealtimeRequestCollection': 0,
   'cli:SimilarProductRealtimeRequestStatusQuery': 0,
   'cli:SimilarProductRealtimeRequestCollection': 0,
   'cli:AlexaQuestionsCollectionStatusQuery': 0,
@@ -154,6 +175,11 @@ export const CREDIT_PER_TOOL = Object.freeze({
   // 实测并发新建 3 个任务，提交前余额 35535、首轮查询起变为 35520，随后 12 分钟纯轮询（StatusQuery/ResultQuery）余额纹丝不动 →
   // 3 个任务共扣 15（5 积分/个任务），轮询两步确认 0 积分。重跑复用已有任务（reuseExisting）不新建则不扣。
   'cli:AlexaQuestionsCollection': 5,
+  // 非亚马逊平台已知较高单价工具（避免默认按 2 积分严重低估预算消耗）
+  tiktok_product_trend: 5,
+  temu_product_trend: 5,
+  shopee_category_request: 10,
+  ali1688_category_tree: 5,
 });
 /** 逐次累计时在实测单价上留的余量（防涨价、防个别调用偏贵）；实际花费以跑前跑后的余额差为准 */
 export const CREDIT_TOOL_MARGIN = 1.5;
@@ -371,8 +397,8 @@ export function isBudgetStopError(err) {
   return /积分硬线|调用上限/.test(String(err.message ?? ''));
 }
 export function checkGuards(tool = null) {
-  // 免费余额查询（0 积分）不占调用名额、也不吃分段线：它只用来对账，不消耗任何额度（2026-12-26 校准）。
-  const freeQuery = tool === 'common_usage_query';
+  // 免费余额查询与 0 积分轮询端点不占调用名额、也不吃分段线（2026-12-26 / 2026-12-30 校准）。
+  const freeQuery = tool === 'common_usage_query' || (tool !== null && listedUnitOf(tool) === 0);
   if (!freeQuery && state.maxCalls !== null && state.calls >= state.maxCalls) {
     state.stopReason = 'max_calls';
     setTraceStopReason(state.stopReason);
@@ -424,7 +450,7 @@ export function checkGuards(tool = null) {
 }
 /** 网络抖动（连接被重置、超时、网关 5xx）：重试能救；业务错误（参数非法、没数据）不重试 */
 export const TRANSIENT =
-  /fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|EAI_AGAIN|socket hang up|disconnected before secure TLS|HTTP 5\d\d|MCP 请求超时|TimeoutError|AbortError/i;
+  /fetch failed|terminated|other side closed|UND_ERR_|BodyTimeoutError|HeadersTimeoutError|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|EAI_AGAIN|socket hang up|disconnected before secure TLS|HTTP 5\d\d|MCP 请求超时|TimeoutError|AbortError/i;
 /** 抖动最多重试几次；重试不占调用上限（没连上服务端就不会扣额度），但每次都记账（retry 字段） */
 export const NETWORK_RETRIES = 2;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -468,10 +494,11 @@ export function chargeCli(endpoint) {
   // 不计费的命令行端点（异步任务的查状态 / 取结果，单价表里实测是 0）不占调用上限（2026-12-09 真跑实测：买家问答一轮轮询 2 次调用，
   // 等了 12 轮；图搜加买家问答光轮询就能吃掉五六十次——深挖默认上限才 40 次，占的话后面的步骤全被"调用上限用完"跳掉）。
   // 轮询的次数由取数封装自己的 maxPolls 兜着，不会无限打
-  if (creditMeasuredForTool(tool, {platform: state.platform}) === 0) return Date.now();
+  const measured = creditMeasuredForTool(tool, {platform: state.platform});
+  if (measured === 0) return Date.now();
   state.calls += 1;
   state.creditUsed += cost;
-  state.creditUsedMeasured += cost;
+  state.creditUsedMeasured += measured;
   recordEvent('tool_requested', {tool, transport: 'cli', seq: state.calls});
   return Date.now();
 }
@@ -497,9 +524,18 @@ export function recordCliFailure(endpoint, {ms = null, error = null} = {}) {
   log({tool: `cli:${endpoint}`, args: {}, transport: 'cli', ms, ok: false, error: text.slice(0, 300)});
   recordEvent('tool_completed', {tool: `cli:${endpoint}`, transport: 'cli', ok: false, ms, error: text.slice(0, 160)});
 }
-/** 回包里带 RequestConsumed 时记实际消耗，供对账；没带就不记，不猜 */
-export function recordCliConsumed(endpoint, consumed, {ms = null, ok = true} = {}) {
-  const n = Number(consumed);
+/** 回包里带 RequestConsumed 时记实际消耗，供对账；-9999 为不计费哨兵，null/空串/负数不覆盖预估 */
+export function recordCliConsumed(
+  endpoint,
+  consumed,
+  {ms = null, ok = true, code = null, skipProvisionalAdjust = false, fallbackFromTool = null} = {},
+) {
+  const rawNum =
+    consumed === null || consumed === undefined || consumed === '' || typeof consumed === 'boolean'
+      ? NaN
+      : Number(consumed);
+  // sorftime-cli _common.md: -9999 表示“不计费”哨兵，绝不能当 -9999 分减掉预算上限
+  const actual = rawNum === -9999 ? 0 : Number.isFinite(rawNum) && rawNum >= 0 ? rawNum : null;
   if (ok) {
     state.consecutiveFailures = 0;
     state.lastErrorSig = null;
@@ -509,12 +545,14 @@ export function recordCliConsumed(endpoint, consumed, {ms = null, ok = true} = {
     state.lastErrorSig = `cli:${endpoint}`;
   }
   // 标价表里的命令行端点除外（2026-12-09 真跑实测：图搜实扣 5 分，提交回包的 RequestConsumed 却写 0——扣分发生在任务完成时）。
-  // 拿这个 0 换掉按标价记的那笔，守卫对图搜就是瞎的
-  if (Number.isFinite(n) && CREDIT_PER_TOOL_MANIFEST[`cli:${endpoint}`] === undefined) {
-    // 把 chargeCli 记的保守那笔换成实际值
-    const provisional = creditForTool(`cli:${endpoint}`, {platform: state.platform});
-    state.creditUsed += n - provisional;
-    state.creditUsedMeasured += n - provisional;
+  // 拿这个 0 换掉按标价记的那笔，守卫对图搜就是瞎的；skipProvisionalAdjust 用于 MCP→CLI 兜底；
+  // fallbackFromTool 则把原 MCP 工具预记差额补齐到 CLI 实扣值（例如 2 分 MCP 回退到 25 分 CLI）。
+  if (actual !== null && !skipProvisionalAdjust && CREDIT_PER_TOOL_MANIFEST[`cli:${endpoint}`] === undefined) {
+    const toolKey = fallbackFromTool ?? `cli:${endpoint}`;
+    const provisionalCost = creditForTool(toolKey, {platform: state.platform});
+    const provisionalMeasured = creditMeasuredForTool(toolKey, {platform: state.platform});
+    state.creditUsed += actual - provisionalCost;
+    state.creditUsedMeasured += actual - provisionalMeasured;
   }
   log({
     tool: `cli:${endpoint}`,
@@ -522,13 +560,14 @@ export function recordCliConsumed(endpoint, consumed, {ms = null, ok = true} = {
     transport: 'cli',
     ms,
     ok,
-    ...(Number.isFinite(n) ? {consumed: n} : {}),
+    ...(code !== null ? {code} : {}),
+    ...(actual !== null ? {consumed: actual} : {}),
   });
   recordEvent('tool_completed', {
     tool: `cli:${endpoint}`,
     transport: 'cli',
     ok,
     ms,
-    ...(Number.isFinite(n) ? {consumed: n} : {}),
+    ...(actual !== null ? {consumed: actual} : {}),
   });
 }

@@ -1,5 +1,5 @@
 // 从 flow.mjs 的 runFlow 拆出的阶段子模块（F-008 文件规模治理）：runPostAdmissionChecks
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {reconStage} from '../recon.mjs';
 import {keywordDeep} from '../../../analyzers/keyword-deep.mjs';
 import {checkCrossPlatform} from '../../../analyzers/cross-platform.mjs';
@@ -38,7 +38,7 @@ async function runDeepChecks({adapter, finalists, settings, log}) {
           });
         }
       } catch (err) {
-        if (err instanceof BudgetExceeded || err?.quota) {
+        if (isBudgetStopError(err)) {
           c.deepCheckError = '调用上限/额度';
           break;
         }
@@ -63,7 +63,7 @@ async function runReviewChecks({adapter, finalists, candidates, settings}) {
       try {
         c.reviews = await adapter.getReviews(c.id);
       } catch (err) {
-        if (!(err instanceof BudgetExceeded)) throw err;
+        if (!isBudgetStopError(err)) throw err;
         c.reviewCheckError = '调用上限';
         break;
       }
@@ -106,7 +106,7 @@ async function runFinalChecks({adapter, finalists, settings, log}) {
           }
         }
       } catch (err) {
-        if (!(err instanceof BudgetExceeded)) throw err;
+        if (!isBudgetStopError(err)) throw err;
         c.finalCheckError = '调用上限';
         break;
       }
@@ -139,7 +139,7 @@ async function runContentEvidence({adapter, allMarkets, settings, log}) {
           if (sg.content) got += 1;
         }
       } catch (err) {
-        if (err instanceof BudgetExceeded || err?.quota) break;
+        if (isBudgetStopError(err)) break;
         row.signals = {error: String(err?.message ?? err).slice(0, 80)};
       }
     }

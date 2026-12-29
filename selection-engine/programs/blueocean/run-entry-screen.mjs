@@ -121,6 +121,8 @@ export async function runEntryScreen(ctx) {
     {list: mainMarkets, cap: poolTarget},
   ];
   const visitedMarkets = new Set();
+  const capHitMarkets = [];
+  const checkedAsins = new Set();
   if (reserve > 0) log(`逆势类目小配额：${contrarianMarkets.length} 个，预留最多 ${reserve} 个候选位（入口扫描）`);
   outer: for (const phase of phases) {
     for (const m of phase.list) {
@@ -176,12 +178,20 @@ export async function runEntryScreen(ctx) {
         items = prep.items;
         st.dropped = prep.dropped;
         for (const p of items) {
+          const expBefore = st.expensive;
+          const capBefore = st.capHit;
           const outcome = await evaluateEntryCandidate(ctx, es, m, p, st, {
             perMarketCap,
             expensiveCap: prep.expensiveCap,
             senseById: prep.senseById,
           });
+          if (st.expensive > expBefore || (!capBefore && !st.capHit)) {
+            checkedAsins.add(String(p.asin ?? ''));
+          }
           if (outcome === 'stop') break;
+        }
+        if (st.capHit && st.kept < perMarketCap && !es.budgetStop && !es.scanStopped) {
+          capHitMarkets.push({m, items, senseById: prep.senseById, baseCap: prep.expensiveCap, st});
         }
         const {dropped, senseStats} = prep;
         // 硬不变量（2026-12-17 事故）：没过品级线的行绝不能凭排序/名额进候选。
@@ -200,6 +210,48 @@ export async function runEntryScreen(ctx) {
         if (senseStats) es.senseBlocks.push({market: m.name, ...senseStats});
       } finally {
         endSpan(categorySpan, {data: {candidates: st.kept, deepChecked: st.expensive}});
+      }
+    }
+  }
+  // 候选池没填满且仍有类目撞上 expensiveCap 时，在扫描预算余量内放宽到最多 2×（封顶 16），只补未核过的行
+  if (
+    !LEGACY_SINGLE_SHOT &&
+    !es.budgetStop &&
+    !es.scanStopped &&
+    es.picks.length < poolTarget &&
+    capHitMarkets.length
+  ) {
+    for (const entry of capHitMarkets) {
+      if (es.picks.length >= poolTarget || es.budgetStop || es.scanStopped) break;
+      if (CREDIT_BUDGET > 0) {
+        await refreshBalanceIfSpent();
+        const scanUsed =
+          scanStartFresh && actualCreditsFresh()
+            ? Math.max(0, actualCredits() - scanStartCredits)
+            : Math.max(0, Number(stats().creditUsed ?? 0) - scanStartCreditUsed);
+        if (scanUsed >= CREDIT_BUDGET * SCAN_CREDIT_SHARE) {
+          es.scanStopped = `扩额补扫停止：扫描阶段自身已用 ${Math.round(scanUsed)} 积分（预算 ${CREDIT_BUDGET} 的 ${Math.round(SCAN_CREDIT_SHARE * 100)}%）`;
+          break;
+        }
+      }
+      const expandedCap = Math.min(16, entry.baseCap * 2);
+      if (expandedCap <= entry.baseCap) continue;
+      const beforeDeep = entry.st.expensive;
+      for (const p of entry.items) {
+        if (entry.st.expensive >= expandedCap || es.picks.length >= poolTarget) break;
+        if (checkedAsins.has(String(p.asin ?? ''))) continue;
+        checkedAsins.add(String(p.asin ?? ''));
+        const outcome = await evaluateEntryCandidate(ctx, es, entry.m, p, entry.st, {
+          perMarketCap,
+          expensiveCap: expandedCap,
+          senseById: entry.senseById,
+        });
+        if (outcome === 'stop') break;
+      }
+      if (entry.st.expensive > beforeDeep) {
+        log(
+          `   扩额补扫：${entry.m.name} 深查上限 ${entry.baseCap} → ${expandedCap}（补查 ${entry.st.expensive - beforeDeep} 条，当前池 ${es.picks.length}/${poolTarget}）`,
+        );
       }
     }
   }

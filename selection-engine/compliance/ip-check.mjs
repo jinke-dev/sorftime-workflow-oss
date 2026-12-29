@@ -22,9 +22,15 @@
 //   4. 专利工具按次计费：patent_search_from_image 450 / patent_search_from_keyword 60 /
 //      patent_request 150（额度）。因此状态核实必须限次数（默认最多 3 件），失败一次就停。
 
-import {CREDIT_PER_TOOL_MANIFEST} from '../platforms/core/budget.mjs';
+import {CREDIT_PER_TOOL_MANIFEST, isBudgetStopError} from '../platforms/core/budget.mjs';
 import {num, provenance} from '../platforms/core/schema.mjs';
-import {countRiskBuckets} from './legal-bucket.mjs';
+import {countRiskBuckets, riskBucketOf} from './legal-bucket.mjs';
+import {
+  readPatentDetailCache,
+  readPatentSearchCache,
+  writePatentDetailCache,
+  writePatentSearchCache,
+} from './patent-cache.mjs';
 
 // 图搜候选排序用的标题词重合（2026-12-11）：图搜相似度最高的常是货架/展示架，
 // 标题和本品对不上的先核，会把真正同类的"Hanging storage bag"漏掉。
@@ -201,7 +207,7 @@ export function judgeRisk(hits, {dataAvailable = true} = {}) {
     };
   }
 
-  const blocking = list.filter((h) => h.legalStatus?.bucket === 'blocking');
+  const blocking = list.filter((h) => riskBucketOf(h?.legalStatus) === 'blocking');
   if (blocking.length) {
     const ids = blocking
       .slice(0, 3)
@@ -244,14 +250,20 @@ export function legalStatusFromDetailResponse(res) {
 /** 默认检索调用：走 core/budget.mjs 的 guardedCall（额度上限 + 逐次记账 + 留痕）
  *  2026-11-27 改：原来直接调 mcp.mjs 的 callTool，属裸调——铁律 7 明确禁止。 */
 export async function defaultQuery(tool, args) {
+  const hit = readPatentSearchCache(tool, args);
+  if (hit !== null) return hit;
   const {guardedCall} = await import('../platforms/core/budget.mjs');
-  return guardedCall(tool, args);
+  const raw = await guardedCall(tool, args);
+  return writePatentSearchCache(tool, args, raw);
 }
 /** 默认状态核实调用：patent_request **必须带 refresh:true**（2026-12-10 实测：不带一律回
- *  "An error occurred invoking 'patent_request'."，带上立刻回完整详情；代价是每次都计费、没有同号免费复用） */
+ *  "An error occurred invoking 'patent_request'."，带上立刻回完整详情；共享本地磁盘缓存防止重复扣 150 积分） */
 export async function defaultStatusOf(publicationNo) {
+  const hit = readPatentDetailCache(publicationNo);
+  if (hit !== null) return hit;
   const {guardedCall} = await import('../platforms/core/budget.mjs');
-  return guardedCall('patent_request', {publication_no: publicationNo, refresh: true});
+  const raw = await guardedCall('patent_request', {publication_no: publicationNo, refresh: true});
+  return writePatentDetailCache(publicationNo, raw);
 }
 
 /**
@@ -388,6 +400,7 @@ async function lookupPatentStatuses({
       try {
         res = await statusOf(h.publicationNo);
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         res = String(err?.message ?? err);
       }
       const status = legalStatusFromDetailResponse(res);
@@ -446,21 +459,23 @@ export async function screenIpRisk(input = {}) {
     relevanceOf = null,
   } = input;
 
-  const mode = input.mode ?? (imageUrl ? 'image' : keyword ? 'keyword' : null);
+  const cleanKeyword = keyword === null || keyword === undefined ? null : String(keyword).trim();
+  const mode = input.mode ?? (imageUrl ? 'image' : cleanKeyword ? 'keyword' : null);
   if (mode !== 'image' && mode !== 'keyword') {
     throw new Error('screenIpRisk 需要 imageUrl 或 keyword 之一：没有检索目标就不该给出任何风险结论');
   }
   if (mode === 'image' && !imageUrl) throw new Error('image 模式需要 imageUrl');
-  if (mode === 'keyword' && !keyword) throw new Error('keyword 模式需要 keyword');
+  if (mode === 'keyword' && !cleanKeyword) throw new Error('keyword 模式需要 keyword');
 
   const tool = mode === 'image' ? 'patent_search_from_image' : 'patent_search_from_keyword';
-  const args = mode === 'image' ? {image: imageUrl, query_mode: queryMode, country} : {keyword, country};
+  const args = mode === 'image' ? {image: imageUrl, query_mode: queryMode, country} : {keyword: cleanKeyword, country};
 
   const prov = [];
   let raw;
   try {
     raw = await query(tool, args);
   } catch (err) {
+    if (isBudgetStopError(err)) throw err;
     raw = String(err?.message ?? err);
   }
 

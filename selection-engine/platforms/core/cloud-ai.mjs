@@ -55,7 +55,10 @@ function bump(field, n = 1) {
 
 /** 本次运行云端 AI 的用量（token 是接口回包里 usage 的实报数；没回就是 0，不估） */
 export function cloudApiStats() {
-  return {...tally, tokens: tally.promptTokens + tally.evalTokens};
+  const startedAt = budgetStats().startedAt;
+  const base =
+    tally.startedAt === startedAt ? tally : {startedAt, calls: 0, ok: 0, failed: 0, promptTokens: 0, evalTokens: 0};
+  return {...base, tokens: base.promptTokens + base.evalTokens};
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -196,6 +199,7 @@ export async function askCloudApi(
       errors = verdict.errors ?? ['输出没有通过校验'];
     }
     if (attempts > retries) break;
+    messages.push({role: 'assistant', content: String(res.content ?? '')});
     messages.push({
       role: 'user',
       content: `上一次的输出没有通过校验：\n${errors.map((e) => `- ${e}`).join('\n')}\n请只输出修正后的 JSON，不要解释。`,

@@ -128,7 +128,7 @@ function platformDetail(day, {top = DETAIL_TOP} = {}) {
       monthlySalesVolume: m.demand.monthlySalesVolume,
       monthlyMomPct: view.monthlyMomPct,
       avgPrice: m.demand.avgPrice,
-      share: day.platform === 'tiktok' ? view.top10ProductShare : view.top3ProductShare,
+      share: day.platform === 'tiktok' || day.platform === 'temu' ? view.top10ProductShare : view.top3ProductShare,
       marginPct: m.profit.marginPct,
     }));
   }
@@ -309,13 +309,20 @@ export function buildOverview(all, {asOf, limit = 10} = {}) {
       if (tops.length > 1) {
         push(
           mdTable(
-            ['类目', '月销件', '月环比', '均价', d.platform === 'tiktok' ? 'top10 商品' : 'top3 商品', '利润率'],
+            [
+              '类目',
+              '月销件',
+              '月环比',
+              '均价',
+              d.platform === 'tiktok' || d.platform === 'temu' ? 'top10 商品' : 'top3 商品',
+              '利润率',
+            ],
             tops.map(({metrics: m, view}) => [
               m.displayName ?? m.id,
               fmtInt(m.demand.monthlySalesVolume),
               fmtSignedPct(view.monthlyMomPct),
               fmtMoney(m.demand.avgPrice, {currency: m.currency}),
-              fmtPct(d.platform === 'tiktok' ? view.top10ProductShare : view.top3ProductShare),
+              fmtPct(d.platform === 'tiktok' || d.platform === 'temu' ? view.top10ProductShare : view.top3ProductShare),
               isNum(m.profit.marginPct) ? fmtPct(m.profit.marginPct) : MISSING,
             ]),
           ),

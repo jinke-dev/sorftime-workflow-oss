@@ -12,14 +12,13 @@ const fileSafe = (v) => String(v).replace(/[^0-9A-Za-z_-]/g, '-');
 const dayOf = (now = new Date()) => new Date(now.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
 export function reportCacheFile(REPO, day, site, nodeId, name = '') {
-  return join(
-    REPO,
-    'out',
-    'cache',
-    'markets',
-    String(day),
-    `${slug(String(nodeId), 24)}-${slug(String(name), 24)}.json`,
-  );
+  const siteTag = String(site || 'US').toUpperCase();
+  const dir =
+    siteTag === 'US'
+      ? join(REPO, 'out', 'cache', 'markets', String(day))
+      : join(REPO, 'out', 'cache', 'markets', siteTag, String(day));
+  void name; // 仅按 nodeId 落键，避免有/无类目名调用方互相漏缓存
+  return join(dir, `${slug(String(nodeId), 24)}.json`);
 }
 
 export function trendCacheFile(REPO, site, nodeId) {
@@ -137,6 +136,7 @@ export async function loadCategoryReport({
   fetchReport,
   fetchSeeds,
   cacheStats,
+  skipComplete = false,
 }) {
   let market;
   let from;
@@ -151,13 +151,15 @@ export async function loadCategoryReport({
       cacheStats.reportHits += 1;
     } else {
       const fetched = await fetchReport();
-      market = {...(fetched ?? {}), __searchMerged: true};
+      market = {...(fetched ?? {})};
+      if (!skipComplete) market.__searchMerged = true;
       const wired = checkpoint.set(reportKey, market, {tool: 'category_report', nodeId});
       writeReportCache(REPO, day, site, nodeId, name, wired);
       cacheStats.reportMisses += 1;
       return wired;
     }
   }
+  if (skipComplete) return market;
   const done = await completeReport(market, {nodeId, fetchSeeds});
   market = done.market;
   const wired = checkpoint.set(
@@ -166,6 +168,25 @@ export async function loadCategoryReport({
     from === 'cache' ? {tool: 'category_report', cached: true} : {tool: 'category_report', nodeId},
   );
   if (from === 'cache' || done.completed) writeReportCache(REPO, day, site, nodeId, name, wired);
+  return wired;
+}
+
+/** 类目粗筛通过后再补 category_search 派生字段（避免被前三/余量淘汰的类目白花 2 积分 seeds） */
+export async function completeCategoryReport({
+  REPO,
+  day,
+  site,
+  nodeId,
+  name,
+  market,
+  checkpoint,
+  reportKey,
+  fetchSeeds,
+}) {
+  const done = await completeReport(market, {nodeId, fetchSeeds});
+  if (!done.completed) return done.market;
+  const wired = checkpoint.set(reportKey, done.market, {tool: 'category_report', nodeId});
+  writeReportCache(REPO, day, site, nodeId, name, wired);
   return wired;
 }
 

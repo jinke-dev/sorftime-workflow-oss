@@ -1,4 +1,5 @@
 // programs/dive/analyze.mjs — 深挖证据汇总 + 广告费 + 拼档案（从 dive/flow.mjs 拆出，行为不变）
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {buildDemandEvidence} from '../../analyzers/demand-evidence.mjs';
 import {analyzeTrafficTerms, scanCompetitors} from '../../analyzers/competitor-scan.mjs';
 import {
@@ -91,15 +92,20 @@ export async function analyzeEvidence(state, evJoined) {
   let rivalMonthly = null;
   if (platform === 'amazon' && !options.noRivalMonthly) {
     try {
-      rivalMonthly = await compareRivalMonthly({
-        asin: String(id),
-        selfSeries: selfTrendPoints,
-        rows,
-        node: nodeId ?? null,
-        asOf,
-        log,
-      });
+      const invokeRival = () =>
+        compareRivalMonthly({
+          asin: String(id),
+          selfSeries: selfTrendPoints,
+          rows,
+          node: nodeId ?? null,
+          site: state.site ?? 'US',
+          asOf,
+          log,
+        });
+      rivalMonthly =
+        typeof state.call === 'function' ? await state.call('rivalMonthly', invokeRival, null) : await invokeRival();
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       log?.(`同月对比没跑成：${String(err?.message ?? err).slice(0, 80)}`);
     }
   }
@@ -162,7 +168,7 @@ export async function analyzeEvidence(state, evJoined) {
       title: product.title ?? null,
       // Temu 全托管供货价账：这一栏是供货价（折美元），不是榜上的零售价
       price: temuLines?.priceUsd ?? product.price ?? null,
-      currency: adapter.currency,
+      currency: temuLines?.lines ? 'USD' : adapter.currency,
       url: product.url ?? null,
       seller: product.buyboxSeller ?? facts?.sellerName ?? null,
       launchedAt: product.onlineDate ?? null,

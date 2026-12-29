@@ -2,6 +2,7 @@
 import {buildPlaybook, pricingNext} from '../../economics/dossier-playbook.mjs';
 import {planRestock} from '../../economics/restock-plan.mjs';
 import {assessCertification} from '../../knowledge/certification-matrix.mjs';
+import {nonUsChecks} from '../../knowledge/certification-non-us.mjs';
 import {diagnoseReturnCauses} from '../../knowledge/return-reasons.mjs';
 import {num} from './helpers.mjs';
 
@@ -59,7 +60,15 @@ export function finalizeDossier(state, analysis) {
     listingClaimEvidence,
   });
   applyEvidenceChecks(dossier, {salesAttribution, listingClaimEvidence});
-  applyCertificationAndBaselineCaveats(dossier, {product, options, reviewThemes, platform, officialSales});
+  applyCertificationAndBaselineCaveats(dossier, {
+    product,
+    options,
+    reviewThemes,
+    platform,
+    site: adapter.site ?? 'US',
+    marketRec,
+    officialSales,
+  });
   // 图找同款 / 买家会问什么（2026-12-09）：要了却没出结果的，原因写进口径，别让人把空着的一节读成"没有"
   pushImageSimilarCaveat(dossier, {options, platform, errors, imageSimilar});
   pushBuyerQuestionsCaveat(dossier, {options, platform, errors, buyerQuestions});
@@ -70,7 +79,7 @@ export function finalizeDossier(state, analysis) {
   // 高溢价 / 网红品牌早筛提醒（2026-12-02）：跳过选品直接跑深挖时，同样在档案里亮红灯
   const marketAvgPrice = num(marketRec?.demand?.avgPrice);
   const prodPrice = num(product?.price);
-  pushHighPremiumWarning(dossier, {product, marketAvgPrice, prodPrice});
+  pushHighPremiumWarning(dossier, {product, marketAvgPrice, prodPrice, sym: adapter.labels?.currency ?? '$'});
   pushSupplyMatchCaveat(dossier, supply);
   pushDutyCaveat(dossier, {canQuote, lines, htsUsed, htsBasis, htsRes, liveDuty});
   const demandSeason = demand?.seasonality?.ok ? demand.seasonality : null;
@@ -196,10 +205,41 @@ function applyEvidenceChecks(dossier, {salesAttribution, listingClaimEvidence}) 
   }
 }
 
-function applyCertificationAndBaselineCaveats(dossier, {product, options, reviewThemes, platform, officialSales}) {
-  // 合规提示（2026-11-27 接 knowledge 层）：认证是成本不是禁区，命中只提示要办什么、卡在哪。
-  // 单品档案拿不到类目名，只按标题判——判不出来的渲染时会明说"没认出不等于不需要"。
-  dossier.certification = assessCertification({title: product.title ?? ''});
+function applyCertificationAndBaselineCaveats(
+  dossier,
+  {product, options, reviewThemes, platform, site = 'US', marketRec = null, officialSales},
+) {
+  // 合规提示：美国站走 US 认证矩阵（含 Prop 65）；非美国站走对应地区合规规则，不混套美国 Prop 65。
+  const siteCode = String(site ?? 'US').toUpperCase();
+  const title = product.title ?? '';
+  const category = options.category ?? marketRec?.name ?? '';
+  if (siteCode === 'US') {
+    dossier.certification = assessCertification({title, category});
+  } else {
+    const nonUs = nonUsChecks({sites: [siteCode], title, category});
+    dossier.certification = {
+      region: nonUs.regions[0] ?? siteCode,
+      hits: nonUs.hard.map((h) => ({
+        id: h.id,
+        label: h.name,
+        level: 'official',
+        certGate: true,
+        requires: h.what,
+        leadsWith: h.consequence,
+      })),
+      opsObligations: (nonUs.opsObligations ?? []).map((h) => ({
+        id: h.id,
+        label: h.name,
+        level: 'official',
+        certGate: false,
+        requires: h.what,
+        leadsWith: h.consequence,
+      })),
+      pending: nonUs.soft.map((s) => s.name),
+      prop65: false,
+      notes: [nonUs.note],
+    };
+  }
   // 明确说了不查专利：档案里如实写"这次没查"，别让人把空着的一节读成"没风险"
   if (options.noPatent) dossier.caveats.push('专利这次没查（--no-patent）：专利一节空着是"没查"，不是"没风险"');
   // 退货/差评归因（2026-11-27 接）：dive 拿不到类目退货率，但拿得到差评主题——
@@ -278,12 +318,12 @@ function pushFinancialInstructionsCaveat(dossier, {options, platform, errors, fi
   }
 }
 
-function pushHighPremiumWarning(dossier, {product, marketAvgPrice, prodPrice}) {
+function pushHighPremiumWarning(dossier, {product, marketAvgPrice, prodPrice, sym = '$'}) {
   if (marketAvgPrice && prodPrice && prodPrice / marketAvgPrice >= 1.6) {
     const ratio = Math.round((prodPrice / marketAvgPrice) * 10) / 10;
     const brandName = String(product?.brand ?? product?.buyboxSeller ?? '').trim();
     dossier.caveats.push(
-      `⚠️ 高溢价预警：售价 $${prodPrice} 是类目均价 $${marketAvgPrice} 的 ${ratio} 倍${brandName ? `（品牌/卖家「${brandName}」）` : ''}——先核是不是网红/站外品牌或高配套装，白牌未必卖得到这个价`,
+      `⚠️ 高溢价预警：售价 ${sym}${prodPrice} 是类目均价 ${sym}${marketAvgPrice} 的 ${ratio} 倍${brandName ? `（品牌/卖家「${brandName}」）` : ''}——先核是不是网红/站外品牌或高配套装，白牌未必卖得到这个价`,
     );
   }
 }
@@ -351,13 +391,21 @@ function buildDossierRestock({
   seasonal,
   marketRec,
 }) {
+  const costLinesArr = Array.isArray(dossier.costLines) ? dossier.costLines : [];
+  const manualLandedSum = (() => {
+    const goods = num(costLinesArr.find((x) => x.key === 'goods')?.usd);
+    const duty = num(costLinesArr.find((x) => x.key === 'duty')?.usd) ?? 0;
+    const freight = num(costLinesArr.find((x) => x.key === 'freight')?.usd) ?? 0;
+    return goods !== null ? Math.round((goods + duty + freight) * 100) / 100 : null;
+  })();
   return planRestock({
     currency: adapter.currency,
     monthlySales: salesAttribution?.blocked
       ? null
       : (demand?.recommendedMonthlySales ?? demand?.latestFullMonth?.sales ?? null),
     targetDailySales: options.targetDailySales ?? null,
-    unitLandedCost: supply?.landed?.landedCostPerPackage?.lowUsd ?? num(options.manualCost?.unitLandedCost) ?? null,
+    unitLandedCost:
+      supply?.landed?.landedCostPerPackage?.lowUsd ?? num(options.manualCost?.unitLandedCost) ?? manualLandedSum,
     budget: options.budget ?? null,
     // 成本行不全时没有"单件毛利"可言：不给，备货的三情景就不算
     // 三情景里"每件挣多少"：广告费算出来了就用"扣广告后"（保守：假设每单都靠广告带来），没算出来才退回毛利；

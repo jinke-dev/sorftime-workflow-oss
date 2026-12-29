@@ -1,5 +1,5 @@
 // 从 flow.mjs 的 runFlow 拆出的阶段子模块（F-008 文件规模治理）：scanMarketPrior
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {EARLY_GUARDRAILS, givenNumber, isMissing, marketScore, narrowMarket, round} from '../rules.mjs';
 import {assessReturnRate} from '../../../knowledge/return-rate-benchmarks.mjs';
 import {mergeMarketSeed} from './market-rules.mjs';
@@ -30,7 +30,7 @@ export async function scanMarketPrior(ctx) {
   try {
     m.recFull = mergeMarketSeed(await adapter.getMarket(m.rec, canDeferSearch ? {search: false} : undefined), m.rec);
   } catch (err) {
-    if (err instanceof BudgetExceeded) {
+    if (isBudgetStopError(err)) {
       m.recFull = null;
       m.stoppedBy = '调用上限';
     } else if (err?.quota) {
@@ -145,7 +145,7 @@ export async function scanMarketPrior(ctx) {
         judgeMarket();
       }
     } catch (err) {
-      if (err instanceof BudgetExceeded) m.stoppedBy = '调用上限';
+      if (isBudgetStopError(err)) m.stoppedBy = '调用上限';
       else if (err?.quota) throw err;
       else
         log?.(`细分类目 ${m.rec.name}：占比没补到（${String(err?.message ?? err).slice(0, 60)}），这几项按缺数据继续`);

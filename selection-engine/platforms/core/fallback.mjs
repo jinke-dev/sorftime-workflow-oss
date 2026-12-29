@@ -1,3 +1,4 @@
+// @ts-check
 // core/fallback.mjs — MCP 不可用时的 CLI 兜底（只覆盖字段能一一对上的接口）
 //
 // CLI 和 MCP 同源但字段名不同（CLI 是 PascalCase，MCP 是 snake_case），
@@ -7,6 +8,8 @@
 // 兜底结果会转换成 MCP 的形状，再走原来的解析器；来源会写进 demo_raw（tool: cli-fallback:*）。
 // 分层（2026-12-28）：budget-core ← cli ← fallback ← mcp ← budget 单向下行；cli 不再反向依赖 mcp，
 // 这里仍按需动态加载 cli，避免加载期副作用。
+
+import {NULLISH} from './schema.mjs';
 
 const rename = (row, table) => {
   const out = {};
@@ -80,6 +83,25 @@ const KEYWORD_FIELDS = {
 };
 
 /** MCP 参数 → CLI 参数（CLI 用 PascalCase） */
+/** CLI 金额字段（非日本站为分）→ 主币种单位 */
+const minorToMajor = (v, site = 'US') => {
+  if (v === null || v === undefined || v === '') return v;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return v;
+  if (NULLISH.has(n) || n < 0) return null;
+  if (String(site).toUpperCase() === 'JP') return n;
+  return Math.round(n) / 100;
+};
+/** CLI CpcRange 逗号分值 "34,56" → MCP 短横线美元串 "0.34-0.56" */
+const minorRangeToMajor = (v, site = 'US') => {
+  if (typeof v !== 'string') return v;
+  const parts = v.split(/[,-]/).map((s) => s.trim());
+  if (parts.length !== 2) return v;
+  const a = minorToMajor(parts[0], site);
+  const b = minorToMajor(parts[1], site);
+  if (typeof a !== 'number' || typeof b !== 'number') return v;
+  return `${a}-${b}`;
+};
 const PRODUCT_SEARCH_ARGS = {
   keyword: 'Keyword',
   node_id: 'NodeId',
@@ -87,7 +109,7 @@ const PRODUCT_SEARCH_ARGS = {
   brand: 'Brand',
   seller_name: 'SellerName',
   seller_id: 'SellerId',
-  page: 'PageIndex',
+  page: 'Page',
   price_range_min: 'PriceRangeMin',
   price_range_max: 'PriceRangeMax',
   month_sale_volume_range_min: 'MonthSaleVolumeRangeMin',
@@ -118,10 +140,22 @@ export const FALLBACKS = {
     endpoint: 'ProductSearch',
     siteOf: (args) => args.amz_site ?? 'US',
     args: (args) => toCliArgs(args, PRODUCT_SEARCH_ARGS),
-    from: (data) => {
+    from: (data, args = {}) => {
+      const site = args.amz_site ?? 'US';
       const products = Array.isArray(data?.Products) ? data.Products : [];
       return {
-        data: products.map((p) => rename(p, PRODUCT_SEARCH_FIELDS)),
+        data: products.map((p) => {
+          const row = rename(p, PRODUCT_SEARCH_FIELDS);
+          if (row.price !== undefined) row.price = minorToMajor(row.price, site);
+          if (row.list_price !== undefined) row.list_price = minorToMajor(row.list_price, site);
+          if (row.monthly_sales_amount !== undefined)
+            row.monthly_sales_amount = minorToMajor(row.monthly_sales_amount, site);
+          if (typeof row.coupon === 'number' && row.coupon > 0) row.coupon = minorToMajor(row.coupon, site);
+          // CLI Rank 是大类目 BSR；细分类目排名在 BsrCategory[0][2]
+          const subRank = Array.isArray(p?.BsrCategory?.[0]) ? p.BsrCategory[0][2] : undefined;
+          if (subRank !== undefined) row.subcategory_rank = subRank;
+          return row;
+        }),
         page: data?.Page ?? null,
         page_count: data?.PageCount ?? null,
       };
@@ -130,12 +164,14 @@ export const FALLBACKS = {
   keyword_detail: {
     endpoint: 'KeywordRequest',
     siteOf: (args) => args.keyword_support_site ?? 'US',
-    args: (args) => ({
-      Keyword: args.keyword,
-      ...(args.page ? {PageIndex: args.page} : {}),
-      ...(args.keyword_category ? {KeywordCategory: args.keyword_category} : {}),
-    }),
-    from: (data) => ({data: rename(Array.isArray(data) ? data[0] : data, KEYWORD_FIELDS)}),
+    args: (args) => ({Keyword: args.keyword}),
+    from: (data, args = {}) => {
+      const site = args.keyword_support_site ?? 'US';
+      const row = rename(Array.isArray(data) ? data[0] : data, KEYWORD_FIELDS);
+      if (row.cpc !== undefined) row.cpc = minorToMajor(row.cpc, site);
+      if (row.cpc_range !== undefined) row.cpc_range = minorRangeToMajor(row.cpc_range, site);
+      return {data: row};
+    },
   },
 };
 
@@ -155,8 +191,15 @@ export async function runFallback(tool, args, {call = null} = {}) {
   const {cliCall, domainFor} = await import('./cli.mjs');
   const site = fb.siteOf(args);
   const domain = domainFor('amazon', site);
-  const body = (call ?? cliCall)(fb.endpoint, fb.args(args), {domain, platform: 'amazon', site, timeoutMs: 240000});
+  const body = (call ?? cliCall)(fb.endpoint, fb.args(args), {
+    domain,
+    platform: 'amazon',
+    site,
+    timeoutMs: 240000,
+    skipCharge: true,
+    fallbackFromTool: tool,
+  });
   const data = body?.Data ?? body?.data;
   if (data === undefined || data === null) throw new Error(`CLI 兜底 ${fb.endpoint} 没有返回 Data`);
-  return fb.from(data);
+  return fb.from(data, args);
 }

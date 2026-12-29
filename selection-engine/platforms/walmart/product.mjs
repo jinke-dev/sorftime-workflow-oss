@@ -35,6 +35,7 @@ export function fromProductSearchItem(p, {platform = 'walmart'} = {}) {
     brand: p.brand ? String(p.brand) : null,
     price: money(p.price),
     listPrice: null, // 实测没有 list_price 字段；reduced_price 只是布尔位
+    currency: 'USD',
     salesMonthly: int(p.listing_sales_volume_of_month),
     salesMonthlyAmount: money(p.listing_sales_of_month),
     salesYearly: null, // 无年度字段
@@ -84,7 +85,10 @@ export function productSignals(p) {
  * variants 每项 {variant_id, url, property}，property 是键值对对象。
  */
 export function fromProductContent(raw) {
-  const d = raw?.data ?? raw ?? {};
+  const d = raw?.data ?? raw;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) {
+    throw new Error(`walmart_product_content 响应不是对象：${String(d).slice(0, 80)}`);
+  }
   const attr = Array.isArray(d.attribute) ? d.attribute : [];
   const attributes = [];
   for (let i = 0; i + 1 < attr.length; i += 2)

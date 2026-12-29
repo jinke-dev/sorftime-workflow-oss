@@ -177,15 +177,16 @@ export function walmartFulfillment({
   else if (shipping <= 3) base = 5.45;
   else if (shipping <= 4) base = 5.75;
   else if (shipping <= 20) base = 5.75 + 0.4 * (shipping - 4);
-  else if (shipping <= 30) base = 15.55 + 0.4 * (shipping - 21);
-  else if (shipping <= 50) base = 14.55 + 0.4 * (shipping - 31);
-  else if (shipping <= 150) base = 17.55 + 0.4 * (shipping - 51);
   if (base === null) {
     return {
       ok: false,
       feeUsd: null,
       shippingLb: shipping,
-      missing: ['超出标准件 150 lb，走 Big & Bulky'],
+      missing: [
+        shipping > 150
+          ? '超出标准件 150 lb，走 Big & Bulky'
+          : '超过 20 lb 的 WFS 阶梯价待官方核验（原表 31/51 lb 存在倒挂，暂不给失真价）',
+      ],
       source,
       verified: 'secondary',
     };

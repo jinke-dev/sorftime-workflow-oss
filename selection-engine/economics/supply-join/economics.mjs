@@ -30,6 +30,8 @@ export function computeEconomics(ctx, {quote, bGrade, landed, itemsPerPackage, p
   ) {
     try {
       // 先让 buildOfferInputs 合并平台费率（佣金/FBA 用整包重量挑档），再用 1688 实测头程覆盖
+      const isPkgPrice = ctx.quoteBasis === 'package' || Number(quote.packMultiplier) > 1;
+      const pkgUnitCny = isPkgPrice ? quote.unitPriceCny : quote.unitPriceCny * itemsPerPackage;
       const built = buildOfferInputs({
         platform, // 不传平台会拿不到佣金/履约费，毛利全 null
         site: site ?? null,
@@ -37,12 +39,12 @@ export function computeEconomics(ctx, {quote, bGrade, landed, itemsPerPackage, p
         keyword: keywordRec,
         product: productForEcon, // 整包售价；非美元站已折成美元（priceUsd），折算说明写在 log 里
         cogs: {
-          value: quote.unitPriceCny * itemsPerPackage,
+          value: pkgUnitCny,
           currency: 'CNY',
           source: bGrade ? 'derived' : 'mcp',
           basis: bGrade
-            ? `1688 B 级相似商品挂牌价参考：${bGrade.samples} 条过筛同类挂牌价中位 ¥${bGrade.midCny}（最低 ¥${bGrade.minCny ?? '?'} / 最高 ¥${bGrade.maxCny ?? '?'}；四分位 ¥${bGrade.rangeCny[0]}–¥${bGrade.rangeCny[1]}，未验证同款）× 每包 ${itemsPerPackage} 件${quote.title ? `（代表：${quote.title.slice(0, 28)}${quote.title.length > 28 ? '…' : ''}；offer ${quote.productId}）` : ''}`
-            : `1688 实测单件 ${quote.unitPriceCny} 元 × 每包 ${itemsPerPackage} 件（${quote.title ? `${quote.title.slice(0, 28)}${quote.title.length > 28 ? '…' : ''}；` : ''}offer ${quote.productId}${quote.matchReason ? `；本地模型判同款：${quote.matchReason}` : ''}）`,
+            ? `1688 B 级相似商品挂牌价参考：${bGrade.samples} 条过筛同类挂牌价中位 ¥${bGrade.midCny}（最低 ¥${bGrade.minCny ?? '?'} / 最高 ¥${bGrade.maxCny ?? '?'}；四分位 ¥${bGrade.rangeCny[0]}–¥${bGrade.rangeCny[1]}，未验证同款）${isPkgPrice ? '（已按整包口径计价）' : `× 每包 ${itemsPerPackage} 件`}${quote.title ? `（代表：${quote.title.slice(0, 28)}${quote.title.length > 28 ? '…' : ''}；offer ${quote.productId}）` : ''}`
+            : `1688 实测${isPkgPrice ? `整包 ¥${quote.unitPriceCny}（不再重复乘 ${itemsPerPackage} 件）` : `单件 ${quote.unitPriceCny} 元 × 每包 ${itemsPerPackage} 件`}（${quote.title ? `${quote.title.slice(0, 28)}${quote.title.length > 28 ? '…' : ''}；` : ''}offer ${quote.productId}${quote.matchReason ? `；本地模型判同款：${quote.matchReason}` : ''}）`,
           evidence: {
             productId: quote.productId,
             title: quote.title ?? null,

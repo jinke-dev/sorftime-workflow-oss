@@ -12,7 +12,9 @@
 //   品牌     tiktok_brand_search_from_name 同样是 rawResult，候选行里没有 brand_name，本轮不接；
 //   没有    CPC/点击/搜索转化（算不了广告费）、退货率、中国卖家占比、机会榜。
 import {join} from 'node:path';
-import {guardedCall} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../../platforms/core/budget.mjs';
+import {int, num} from '../../../platforms/core/schema.mjs';
+import {starOf} from '../../../knowledge/data-caliber.mjs';
 import {slug} from '../../../platforms/core/response-cache.mjs';
 import {fetchCreditLeft} from '../../../platforms/core/usage.mjs';
 import {TIKTOK_CURRENCY, assertSite} from '../../../platforms/tiktok/market.mjs';
@@ -31,7 +33,7 @@ import {
 import {summarizeVideos} from '../../../platforms/tiktok/content.mjs';
 import {fromProductSearch} from '../../../platforms/tiktok/product.mjs';
 import {joinSupply} from '../../../economics/supply-join.mjs';
-import {adapterCaps, adapterHeader, checkKeywordPatent, completeMarketWithReport} from './common.mjs';
+import {adapterCaps, adapterHeader, caseKey, checkKeywordPatent, completeMarketWithReport} from './common.mjs';
 import {isNoData, mainImageOf, makeCache, monthly, withNode} from './common.mjs';
 
 export const BOARD_NOTE =
@@ -53,8 +55,8 @@ const firstShopOf = (res) => {
   return null;
 };
 
-/** 百分比/计数：0 是有效值（店铺 0 粉是"采到了 0"），空串与非数才归 null */
-const numOf = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+/** 百分比/计数：0 是有效值（店铺 0 粉是"采到了 0"），空串、哨兵与非数归 null */
+const numOf = (v) => int(v);
 
 /**
  * @param {object} o
@@ -84,7 +86,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     }),
     async findMarkets({word}) {
       const seeds = await cache(
-        join(root, 'directions', `${slug(word, 40)}.json`),
+        join(root, 'directions', `${caseKey(word)}.json`),
         async () => {
           try {
             return await fetchSeeds(word, {site});
@@ -151,6 +153,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
           error: authors?.error ?? videos?.error ?? null,
         };
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         return {...empty, error: String(err?.message ?? err).slice(0, 80)};
       }
     },
@@ -160,7 +163,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     // TikTok 没有 Temu 的托管模式，managedType 恒 null（模式轴是内容与渠道，不硬塞）。
     async getShopProfile(shopName) {
       if (!shopName) return null;
-      return deep(day, 'shop', slug(String(shopName), 40), async () => {
+      return deep(day, 'shop', String(shopName), async () => {
         const res = await shopSearchFromName({name: String(shopName), page: 1, site});
         const first = firstShopOf(res);
         if (!first) return null;
@@ -176,11 +179,11 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
           // 星级是 seller_star、在售数是 seller_product_count、月销额是 monthly_sale_amount。
           // 以前先取 shop_star / product_count，前者不存在（恒 null）、后者是"当前类目商品数"（2），
           // 会把官方店 77 个在售商品读成 2 个。
-          shopStar: numOf(pick('seller_star', 'shop_star', 'shop_rating', 'star', 'rating', 'score')),
+          shopStar: starOf('tiktok', pick('seller_star', 'shop_star', 'shop_rating', 'star', 'rating', 'score')),
           productCount: numOf(pick('seller_product_count', 'total_product_count', 'product_count', 'item_count')),
           fansCount: numOf(pick('fans_count', 'follower_count', 'followers')),
           shopType: pick('shop_type', 'type'),
-          monthlySaleAmount: numOf(pick('monthly_sale_amount')),
+          monthlySaleAmount: num(pick('monthly_sale_amount')),
           reviewCount: numOf(pick('seller_review_count')),
           // TikTok 没有 Temu 那种托管模式：模式轴是"内容与渠道"，不硬塞 managedType
           managedType: null,
@@ -194,7 +197,7 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
     // 折出来的月点不足 6 个时，flow 的 categoryTrend() 自己判「判断不了」，这里不补数不猜。
     async getCategoryTrend(nodeId) {
       return cache(
-        join(root, 'category-trend', day, `${slug(String(nodeId), 24)}.json`),
+        join(root, 'category-trend', `${caseKey(String(nodeId))}.json`),
         async () => {
           const res = await categoryTrend(nodeId, {trendIndex: 0, site});
           const byMonth = new Map();
@@ -235,15 +238,15 @@ export function createAdapter({site = 'US', cacheRoot, day, hts = null, origin =
         sellerName: p?.buyboxSeller ?? null,
         // TikTok 独有：发货来源（海外/本土）、带货达人数、推广视频数
         shippingOrigin: raw.location ? String(raw.location) : null,
-        authorCount: Number.isFinite(Number(raw.author_count)) ? Number(raw.author_count) : null,
-        videoCount: Number.isFinite(Number(raw.video_count)) ? Number(raw.video_count) : null,
+        authorCount: int(raw.author_count),
+        videoCount: int(raw.video_count),
         imageUrl: mainImageOf(p),
       };
     },
     // 盘同款用：有节点翻类目畅销榜，没节点按词搜（每页 20 条）
     async searchProducts({nodeId, keyword, page = 1}) {
       if (nodeId) return (await this.listBestSellers({nodeId, page})).products;
-      const raw = await cache(join(root, 'search', day, 'kw', `${slug(String(keyword), 40)}-p${page}.json`), () =>
+      const raw = await cache(join(root, 'search', day, 'kw', `${caseKey(String(keyword))}-p${page}.json`), () =>
         guardedCall('tiktok_product_search_from_name', {name: String(keyword), page, site}),
       );
       return fromProductSearch(raw, {site, tool: 'tiktok_product_search_from_name'}).products;

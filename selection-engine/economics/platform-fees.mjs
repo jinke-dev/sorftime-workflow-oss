@@ -155,6 +155,19 @@ function buildProfile(platform, {pricingBasis, fields, notes = [], missing = []}
 }
 
 function amazonFeeProfile(input, salePrice, w) {
+  const site = String(input.site ?? 'US').toUpperCase();
+  if (site !== 'US') {
+    return buildProfile('amazon', {
+      pricingBasis: 'retail',
+      notes: [`美国站佣金/FBA 费率表不适用于 ${site} 站：本地佣金、FBA 与 VAT 待核（不混算美元费率）`],
+      fields: {
+        referralPct: null,
+        fulfillment: null,
+        extraVariablePct: null,
+        freight: estimateFreight(input),
+      },
+    });
+  }
   const ref = referralFor({category: input.category, salePrice});
   const hasDims = Boolean(input.dimsCm ?? input.dimsIn);
   const official = w
@@ -324,6 +337,19 @@ function shopeeFeeProfile(input, salePrice) {
 }
 
 function tiktokFeeProfile(input, salePrice, w) {
+  const site = String(input.site ?? 'US').toUpperCase();
+  if (site !== 'US') {
+    return buildProfile('tiktok', {
+      pricingBasis: 'retail',
+      notes: [`TikTok 美国站佣金/FBT 费率表不适用于 ${site} 站：本地佣金与履约费待核（不混算美元费率）`],
+      fields: {
+        referralPct: null,
+        fulfillment: null,
+        extraVariablePct: A(TIKTOK_AFFILIATE_PCT.value, '%净收入', TIKTOK_AFFILIATE_PCT.basis),
+        freight: estimateFreight(input),
+      },
+    });
+  }
   const tr = tiktokReferral({category: input.category, salePrice});
   const tf = tiktokFulfillment({weightKg: w?.kg ?? null, weightLb: w?.lb ?? null, units: input.units ?? 1});
   const notes = [

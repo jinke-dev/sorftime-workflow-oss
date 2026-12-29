@@ -18,6 +18,7 @@ import {join} from 'node:path';
 import {
   adapterCaps,
   adapterHeader,
+  caseKey,
   completeMarketWithReport,
   isNoData,
   mainImageOf,
@@ -25,8 +26,8 @@ import {
   simpleProductDetailMethods,
   withNode,
 } from './common.mjs';
-import {BudgetExceeded, guardedCall} from '../../../platforms/core/budget.mjs';
-import {slug} from '../../../platforms/core/response-cache.mjs';
+import {isBudgetStopError, guardedCall} from '../../../platforms/core/budget.mjs';
+import {readFresh, slug} from '../../../platforms/core/response-cache.mjs';
 import {
   fetchCategoryReport,
   fetchProductRequest,
@@ -143,13 +144,13 @@ export function createAdapter({site = 'SG', cacheRoot, day, hts = null, origin =
           }
           if (fromTree.length) return fromTree;
         } catch (err) {
-          if (err instanceof BudgetExceeded) throw err;
+          if (isBudgetStopError(err)) throw err;
           // 树拿不到就退回名字搜索，不阻塞
         }
       }
       const trySearch = async (w) =>
         cache(
-          join(root, 'directions', `${slug(w, 40)}.json`),
+          join(root, 'directions', `${caseKey(w)}.json`),
           async () => {
             try {
               return await fetchSeeds({name: w, site});
@@ -204,13 +205,16 @@ export function createAdapter({site = 'SG', cacheRoot, day, hts = null, origin =
     // 点不够时 categoryTrend() 自己判「判断不了」，这里不补数不猜。
     async getCategoryTrend(nodeId) {
       return cache(
-        join(root, 'category-trend', day, `${slug(String(nodeId), 24)}.json`),
+        join(root, 'category-trend', `${caseKey(String(nodeId))}.json`),
         async () => {
-          const raw = await guardedCall('shopee_category_trend', {
-            node_id: String(nodeId),
-            site,
-            trend_index: 'MonthlySalesVolume',
-          });
+          const marketRaw = readFresh(join(root, 'markets', day, String(nodeId), 'MonthlySalesVolume.json'));
+          const raw =
+            marketRaw ??
+            (await guardedCall('shopee_category_trend', {
+              node_id: String(nodeId),
+              site,
+              trend_index: 'MonthlySalesVolume',
+            }));
           const points = parseShopeeSeries(raw);
           const byMonth = new Map();
           for (const p of points) {
@@ -248,9 +252,19 @@ export function createAdapter({site = 'SG', cacheRoot, day, hts = null, origin =
     // phone cases / storage boxes 都不命中），所以垂类展开改走类目树——
     // 一次调用拿全一级+二级，直接把二级类目当候选市场，不再逐词去猜。
     async topCategories() {
-      const raw = await cache(join(root, 'tree', 'top.json'), () => guardedCall('shopee_category_tree', {site}), {
-        maxAgeDays: 60,
-      });
+      const raw = await cache(
+        join(root, 'tree', 'top.json'),
+        async () => {
+          const r = await guardedCall('shopee_category_tree', {site});
+          if (typeof r === 'string' || !Array.isArray(r?.data)) {
+            throw new Error(
+              `shopee_category_tree 返回非数组：${String(typeof r === 'string' ? r : r?.data).slice(0, 80)}`,
+            );
+          }
+          return r;
+        },
+        {maxAgeDays: 60},
+      );
       const rows = Array.isArray(raw?.data) ? raw.data : [];
       return rows
         .map((r) => ({
@@ -263,7 +277,15 @@ export function createAdapter({site = 'SG', cacheRoot, day, hts = null, origin =
     async categoryChildren(nodeId) {
       const raw = await cache(
         join(root, 'tree', `${slug(String(nodeId), 24)}.json`),
-        () => guardedCall('shopee_category_tree', {site, node_id: String(nodeId)}),
+        async () => {
+          const r = await guardedCall('shopee_category_tree', {site, node_id: String(nodeId)});
+          if (typeof r === 'string' || !Array.isArray(r?.data)) {
+            throw new Error(
+              `shopee_category_tree 返回非数组：${String(typeof r === 'string' ? r : r?.data).slice(0, 80)}`,
+            );
+          }
+          return r;
+        },
         {maxAgeDays: 30},
       );
       const rows = Array.isArray(raw?.data) ? raw.data : [];
@@ -280,7 +302,7 @@ export function createAdapter({site = 'SG', cacheRoot, day, hts = null, origin =
     // 深挖里 Shopee 的主词一直取不到。回包的形状也统一成 keywords.{cpc, purchaseCvr, monthlySearchVolume}：不给的写 null，不补 0。
     async keywordDetail(keyword) {
       if (!keyword) return null;
-      const rows = await cache(join(root, 'kwdetail', day, `${slug(String(keyword), 40)}.json`), async () => {
+      const rows = await cache(join(root, 'kwdetail', day, `${caseKey(String(keyword))}.json`), async () => {
         const res = await fetchKeywordSearch(String(keyword), {site, page: 1});
         return Array.isArray(res?.keywords) ? res.keywords : [];
       });
@@ -331,14 +353,14 @@ export function createAdapter({site = 'SG', cacheRoot, day, hts = null, origin =
           guardedCall('shopee_category_request', {site, page, node_id: String(nodeId)}),
         );
       } catch (err) {
-        if (err instanceof BudgetExceeded) throw err;
+        if (isBudgetStopError(err)) throw err;
       }
       if (raw !== null) {
         try {
           const res = fromProductSearch(raw, {site});
           if (res.products.length) return {products: withNode(res.products, {nodeId}), pageCount: pageCountOf(raw)};
         } catch (err) {
-          if (err instanceof BudgetExceeded) throw err;
+          if (isBudgetStopError(err)) throw err;
         }
       }
       const fallback = await cache(join(root, 'boards', day, String(nodeId), `sales-p${page}.json`), () =>
@@ -368,12 +390,12 @@ export function createAdapter({site = 'SG', cacheRoot, day, hts = null, origin =
     // 这里不吞异常，免得报告把"取数失败"写成"这家店没数据"。
     async getShopProfile(shopNameOrId) {
       if (!shopNameOrId) return null;
-      return deep(day, 'shop', slug(String(shopNameOrId), 40), () => fetchShopRequest(String(shopNameOrId)));
+      return deep(day, 'shop', String(shopNameOrId), () => fetchShopRequest(String(shopNameOrId), {site}));
     },
     // 盘同款用：有节点翻类目商品榜，没节点按词搜（每页 20 条）
     async searchProducts({nodeId, keyword, page = 1}) {
       if (nodeId) return (await this.listBestSellers({nodeId, page})).products;
-      const raw = await cache(join(root, 'search', day, 'kw', `${slug(String(keyword), 40)}-p${page}.json`), () =>
+      const raw = await cache(join(root, 'search', day, 'kw', `${caseKey(String(keyword))}-p${page}.json`), () =>
         guardedCall('shopee_product_search_from_name', {name: String(keyword), site, page}),
       );
       const all = fromProductSearch(raw, {site}).products;

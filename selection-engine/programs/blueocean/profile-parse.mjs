@@ -10,10 +10,12 @@ import {buildProfile, TABOO_RE} from './profile.mjs';
 
 const MONEY_MULT = {万: 10000, w: 10000, W: 10000, 千: 1000, k: 1000, K: 1000};
 
-function toCny(numText, multText) {
+const DEFAULT_FX_CNY = Object.freeze({USD: 7.1, GBP: 9.0, EUR: 7.7});
+
+function toCny(numText, multText, fxRate = 1) {
   const n = Number(numText);
   if (!Number.isFinite(n)) return null;
-  return Math.round(n * (MONEY_MULT[multText] ?? 1));
+  return Math.round(n * (MONEY_MULT[multText] ?? 1) * fxRate);
 }
 
 /** 关键词是否被肯定提到（前面 6 个字里有否定词就算否定） */
@@ -44,10 +46,10 @@ const TABOO_RULES = [
  * @param {string} text
  * @returns {{budget:object, capabilities:object, experience?:string, risk?:string, constraints:object, goals:object, taboos:string[], allowedTaboos:string[], identity?:string, role?:string, preferences:object, notes:string[], unknown:string[]}}
  */
-export function parseSellerProfile(text) {
+export function parseSellerProfile(text, {fxRates = null} = {}) {
   const raw = String(text ?? '');
   const notes = [];
-  const budget = parseBudgetSection(raw, notes);
+  const budget = parseBudgetSection(raw, notes, fxRates);
   const capabilities = parseCapabilitiesSection(raw);
   const {experience, risk} = parseExperienceAndRisk(raw);
   const constraints = {};
@@ -77,43 +79,72 @@ export function parseSellerProfile(text) {
   };
 }
 
-function parseBudgetSection(raw, notes) {
+function currencyRateOf(token, fxRates) {
+  const s = String(token ?? '').toLowerCase();
+  const rates = {...DEFAULT_FX_CNY, ...(fxRates && typeof fxRates === 'object' ? fxRates : {})};
+  if (/美元|美金|刀|usd|\$/.test(s)) return {code: 'USD', rate: Number(rates.USD) || DEFAULT_FX_CNY.USD};
+  if (/英镑|gbp|£/.test(s)) return {code: 'GBP', rate: Number(rates.GBP) || DEFAULT_FX_CNY.GBP};
+  if (/欧元|eur|€/.test(s)) return {code: 'EUR', rate: Number(rates.EUR) || DEFAULT_FX_CNY.EUR};
+  return {code: 'CNY', rate: 1};
+}
+
+function parseBudgetSection(raw, notes, fxRates = null) {
   const budget = {};
   // 预算：优先认"广告预算"，再认"资金/预算/本金/备货/首批"
-  const adM = raw.match(/(?:广告|推广)[^\d]{0,8}(\d+(?:\.\d+)?)\s*(万|w|千|k)?/i);
+  const adM = raw.match(
+    /(?:广告|推广)[^\d$£€]{0,8}([$£€])?\s*(\d+(?:\.\d+)?)\s*(万|w|千|k)?\s*(美元|美金|刀|usd|英镑|gbp|欧元|eur)?/i,
+  );
   if (adM) {
-    const v = toCny(adM[1], adM[2]?.toLowerCase());
+    const fx = currencyRateOf(adM[1] || adM[4], fxRates);
+    const v = toCny(adM[2], adM[3]?.toLowerCase(), fx.rate);
     if (v !== null) {
       budget.adCny = v;
-      notes.push(`自述广告预算 ¥${v}`);
+      notes.push(fx.code === 'CNY' ? `自述广告预算 ¥${v}` : `自述广告预算折合 ¥${v}（按 ${fx.code}≈${fx.rate}）`);
     }
   }
   // 认预算时把"广告预算"那段剔掉，避免把广告预算当成首批资金；
-  // 同时先屏蔽重量/尺寸片段（如“1kg”），防止其中的“1k”被误当成 1000 元预算（2026-12-24 评审防呆）
+  // 同时先屏蔽价格区间/上下限片段与重量/尺寸片段（如"£20-£50"、"30-80美元"、"1kg"），防止误当成资金预算
   const budgetText = raw
-    .replace(/(?:广告|推广)[^\d]{0,8}\d+(?:\.\d+)?\s*(?:万|w|千|k)?/gi, '')
+    .replace(
+      /(?:广告|推广)[^\d$£€]{0,8}[$£€]?\s*\d+(?:\.\d+)?\s*(?:万|w|千|k)?\s*(?:美元|美金|刀|usd|英镑|gbp|欧元|eur)?/gi,
+      '',
+    )
+    .replace(
+      /(?:[$£€]\s*\d+(?:\.\d+)?\s*[-~～至到]\s*[$£€]?\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*[-~～至到]\s*\d+(?:\.\d+)?\s*(?:美元|美金|刀|usd|英镑|gbp|欧元|eur))/gi,
+      '',
+    )
+    .replace(
+      /(?:客单价|售价|单价)?\s*(?:[$£€]\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:美元|美金|刀|usd|英镑|gbp|欧元|eur))\s*(?:以上|起|以内|以下)/gi,
+      '',
+    )
     .replace(/\d+(?:\.\d+)?\s*(?:kg|公斤|千克|克|g|斤|磅|lb|cm|mm|ml)(?![a-zA-Z])/gi, '');
-  const nearNum = '[^\\d，。,;.；]{0,8}'; // 不跨逗号/句号找钱数
-  const moneyUnit = '(\\d+(?:\\.\\d+)?)\\s*(万|w|千|k)?';
+  const nearNum = '[^\\d，。,;.；$£€]{0,8}'; // 不跨逗号/句号找钱数
+  const moneyUnit = '([$£€])?\\s*(\\d+(?:\\.\\d+)?)\\s*(万|w|千|k)?\\s*(美元|美金|刀|usd|英镑|gbp|欧元|eur)?';
   // 1) 单独提取明确的「总资金/总投入」进 totalCny（驱动重量/变体随总资金上浮），与首批预算分开
   const totalM = budgetText.match(
     new RegExp(`(?:总资金|总预算|总本金|总投入|可投入资金|可投入|可用资金)${nearNum}${moneyUnit}`, 'i'),
   );
   if (totalM) {
-    const tv = toCny(totalM[1], totalM[2]?.toLowerCase());
+    const fx = currencyRateOf(totalM[1] || totalM[4], fxRates);
+    const tv = toCny(totalM[2], totalM[3]?.toLowerCase(), fx.rate);
     if (tv !== null) {
       budget.totalCny = tv;
-      notes.push(`自述总资金 ¥${tv}`);
+      notes.push(fx.code === 'CNY' ? `自述总资金 ¥${tv}` : `自述总资金折合 ¥${tv}（按 ${fx.code}≈${fx.rate}）`);
     }
   }
   // 2) 首批预算：说了首批词就按首批金额；只说总资金没单独提首批时沿用总资金（与旧行为一致）
   if (budget.totalCny !== undefined) {
     const firstOnlyM = budgetText.match(new RegExp(`(?:首批|首单|第一次进货)${nearNum}${moneyUnit}`, 'i'));
     if (firstOnlyM) {
-      const fv = toCny(firstOnlyM[1], firstOnlyM[2]?.toLowerCase());
+      const fx = currencyRateOf(firstOnlyM[1] || firstOnlyM[4], fxRates);
+      const fv = toCny(firstOnlyM[2], firstOnlyM[3]?.toLowerCase(), fx.rate);
       if (fv !== null) {
         budget.firstOrderCny = fv;
-        notes.push(`自述首批 ¥${fv}（另记总资金 ¥${budget.totalCny}）`);
+        notes.push(
+          fx.code === 'CNY'
+            ? `自述首批 ¥${fv}（另记总资金 ¥${budget.totalCny}）`
+            : `自述首批折合 ¥${fv}（按 ${fx.code}≈${fx.rate}，另记总资金 ¥${budget.totalCny}）`,
+        );
       } else {
         budget.firstOrderCny = budget.totalCny;
       }
@@ -123,12 +154,17 @@ function parseBudgetSection(raw, notes) {
   } else {
     const budgetM2 =
       budgetText.match(new RegExp(`(?:资金|预算|本金|备货|首批)${nearNum}${moneyUnit}`, 'i')) ??
-      budgetText.match(/(\d+(?:\.\d+)?)\s*(万|w)\s*(?:元|块|资金|预算)?/i);
+      budgetText.match(
+        /([$£€])?\s*(\d+(?:\.\d+)?)\s*(万|w)\s*(美元|美金|刀|usd|英镑|gbp|欧元|eur|元|块|资金|预算)?/i,
+      ) ??
+      budgetText.match(/([$£€])\s*(\d+(?:\.\d+)?)\s*(k|w|万|千)?()/i) ??
+      budgetText.match(/()(\d+(?:\.\d+)?)\s*(万|w|千|k)?\s*(美元|美金|刀|usd|英镑|gbp|欧元|eur)/i);
     if (budgetM2) {
-      const v = toCny(budgetM2[1], budgetM2[2]?.toLowerCase());
+      const fx = currencyRateOf(budgetM2[1] || budgetM2[4], fxRates);
+      const v = toCny(budgetM2[2], budgetM2[3]?.toLowerCase(), fx.rate);
       if (v !== null) {
         budget.firstOrderCny = v;
-        notes.push(`自述首批/资金 ¥${v}`);
+        notes.push(fx.code === 'CNY' ? `自述首批/资金 ¥${v}` : `自述首批/资金折合 ¥${v}（按 ${fx.code}≈${fx.rate}）`);
       }
     }
   }
@@ -138,9 +174,9 @@ function parseBudgetSection(raw, notes) {
 function parseCapabilitiesSection(raw) {
   const capabilities = {};
   const CAPS = [
-    ['supplyChain', /供应链|工厂|供应商|货源|自有工厂/],
-    ['design', /设计|改款|开模|原创/],
-    ['content', /拍摄|摄影|内容|美工|视频/],
+    ['supplyChain', /供应链|工厂|供应商|货源|自有工厂|合作工厂|产业带|直采|OEM|ODM|代工/i],
+    ['design', /设计|改款|开模|原创|私模|结构设计|外观设计|3D|建模|工业设计|定制外观/i],
+    ['content', /拍摄|摄影|内容|美工|视频|拍图|修图|做图|主图|详情页|A\+|渲染|剪辑|图文/i],
   ];
   for (const [key, re] of CAPS) {
     const v = mention(raw, re);
@@ -165,8 +201,8 @@ function parseCapabilitiesSection(raw) {
 function parseExperienceAndRisk(raw) {
   let experience;
   if (/新手|小白|第一次|没做过|刚入行|零经验/.test(raw)) experience = 'none';
-  else if (/老手|多年|资深|做了.{0,4}年|pro\b/i.test(raw)) experience = 'pro';
-  else if (/做过|有经验|运营过/.test(raw)) experience = 'some';
+  else if (/老手|老卖家|多年|资深|做了.{0,4}年|pro\b/i.test(raw)) experience = 'pro';
+  else if (/做过|有经验|运营过|亚马逊运营|FBA经验|运营经验|有店铺/i.test(raw)) experience = 'some';
   let risk;
   if (/保守|稳妥|稳一点|不敢/.test(raw)) risk = 'conservative';
   else if (/激进|敢赌|敢冲|高风险/.test(raw)) risk = 'aggressive';
@@ -254,11 +290,54 @@ function parseIdentityAndRole(raw) {
 }
 
 function parsePricePreferences(raw, notes, preferences) {
-  // 价格偏好
-  const priceM = raw.match(/(\d+(?:\.\d+)?)\s*(?:美元|美金|刀|usd|\$)[^\d]{0,6}(?:以上|起)/i);
-  if (priceM) {
-    preferences.priceMin = Number(priceM[1]);
-    notes.push(`自述售价 ≥ $${priceM[1]}`);
+  // 价格区间：如 "30-80美元" / "$25-$70" / "£20-£50" / "€25-€60" / "30到80欧元"
+  const symOf = (tok) => {
+    const t = String(tok ?? '').toLowerCase();
+    if (/英镑|gbp|£/.test(t)) return '£';
+    if (/欧元|eur|€/.test(t)) return '€';
+    return '$';
+  };
+  const rangeM =
+    raw.match(/(\d+(?:\.\d+)?)\s*[-~～至到]\s*(\d+(?:\.\d+)?)\s*(美元|美金|刀|usd|英镑|gbp|欧元|eur)/i) ??
+    raw.match(/([$£€])\s*(\d+(?:\.\d+)?)\s*[-~～至到]\s*[$£€]?\s*(\d+(?:\.\d+)?)/);
+  if (rangeM) {
+    const isSymFirst = /^[$£€]$/.test(rangeM[1]);
+    const lo = Number(isSymFirst ? rangeM[2] : rangeM[1]);
+    const hi = Number(isSymFirst ? rangeM[3] : rangeM[2]);
+    const sym = symOf(isSymFirst ? rangeM[1] : rangeM[3]);
+    if (Number.isFinite(lo) && Number.isFinite(hi) && hi >= lo) {
+      preferences.priceMin = lo;
+      preferences.priceMax = hi;
+      notes.push(`自述售价区间 ${sym}${lo}–${sym}${hi}`);
+    }
+  } else {
+    const priceMinM = raw.match(
+      /(?:([$£€])\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(美元|美金|刀|usd|英镑|gbp|欧元|eur))[^\d]{0,6}(?:以上|起)/i,
+    );
+    if (priceMinM) {
+      const val = Number(priceMinM[2] ?? priceMinM[3]);
+      const sym = symOf(priceMinM[1] || priceMinM[4]);
+      if (Number.isFinite(val)) {
+        preferences.priceMin = val;
+        notes.push(`自述售价 ≥ ${sym}${val}`);
+      }
+    }
+    const priceMaxM =
+      raw.match(
+        /(?:([$£€])\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(美元|美金|刀|usd|英镑|gbp|欧元|eur))[^\d]{0,4}(?:以内|以下)/i,
+      ) ??
+      raw.match(
+        /(?:不超过|客单价不超过|客单价)\s*([$£€])?\s*(\d+(?:\.\d+)?)\s*(美元|美金|刀|usd|英镑|gbp|欧元|eur)?[^\d]{0,4}(?:以下|以内)?/i,
+      );
+    if (priceMaxM && !/以上|起/.test(priceMaxM[0])) {
+      const hasFour = priceMaxM.length >= 5;
+      const val = Number(hasFour ? (priceMaxM[2] ?? priceMaxM[3]) : priceMaxM[2]);
+      const sym = symOf(hasFour ? priceMaxM[1] || priceMaxM[4] : priceMaxM[1] || priceMaxM[3]);
+      if (Number.isFinite(val) && val > 0 && /美元|美金|刀|usd|英镑|gbp|欧元|eur|[$£€]|客单价/i.test(priceMaxM[0])) {
+        preferences.priceMax = val;
+        notes.push(`自述售价 ≤ ${sym}${val}`);
+      }
+    }
   }
   if (/小件|轻小|包装小/.test(raw)) preferences.smallParcel = true;
 }
@@ -315,7 +394,7 @@ export function mergeProfileInput(input = {}, parsed = {}) {
 
 /** 自述 + 显式参数 → 完整画像（profile/policy/assumptions） */
 export function buildProfileFull(input = {}) {
-  const parsed = input.description ? parseSellerProfile(input.description) : {};
+  const parsed = input.description ? parseSellerProfile(input.description, {fxRates: input.fxRates ?? null}) : {};
   const merged = mergeProfileInput(input, parsed);
   const {profile, policy, assumptions} = buildProfile(merged);
   profile.description = input.description ?? null;

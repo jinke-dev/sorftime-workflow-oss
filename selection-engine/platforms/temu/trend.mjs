@@ -47,7 +47,7 @@ export function parseTemuTrend(raw) {
 
 /** 月销量 [{period, sales}]：只留有值的月份（null = 该月没采到，不补 0） */
 export function temuMonthlySales(raw) {
-  return parseTemuTrend(raw)
-    .metrics.sale_count_trend.filter((p) => p.value !== null)
+  return (parseTemuTrend(raw).metrics.sale_count_trend ?? [])
+    .filter((p) => p.value !== null)
     .map((p) => ({period: p.period, sales: p.value}));
 }

@@ -87,6 +87,7 @@ export function evaluateStage(stage, ctx) {
     });
   }
   const vetoFail = lines.filter((x) => x.status === 'fail' && x.kind === '否决');
+  const vetoUnknown = lines.filter((x) => x.status === 'unknown' && x.kind === '否决');
   const refFail = lines.filter((x) => x.status === 'fail' && x.kind === '参考');
   const farFail = refFail.filter((x) => x.ratio !== null && x.ratio >= 0.5);
   const verdict = vetoFail.length ? 'fail' : refFail.length ? 'near' : 'pass';
@@ -96,16 +97,22 @@ export function evaluateStage(stage, ctx) {
     fail: lines.filter((x) => x.status === 'fail').length,
     unknown: lines.filter((x) => x.status === 'unknown').length,
     vetoFail: vetoFail.length,
+    vetoUnknown: vetoUnknown.length,
     farFail: farFail.length,
   };
-  // 没采到的线多于判出来的线：不能报"合格"（那等于拿 1 条线冒充 5 条结论）。
-  // 单独给一个"判不了"标签，理由写"数据没采到"，不是"东西好"。
+  // 没采到的线多于判出来的线，或关键否决项（如未查专利）仍为 unknown：不能报"合格/干净"。
   const mostlyUnknown = counts0.unknown >= 2 && counts0.unknown > counts0.pass + counts0.fail;
-  const finalVerdict = mostlyUnknown ? 'unknown' : verdict;
-  const finalLabel = mostlyUnknown ? (stage.verdicts?.insufficient ?? '判不了（数据不够）') : labels[verdict];
+  const blockedByVetoUnknown = verdict === 'pass' && vetoUnknown.length > 0;
+  const finalVerdict = mostlyUnknown || blockedByVetoUnknown ? 'unknown' : verdict;
+  const finalLabel = mostlyUnknown
+    ? (stage.verdicts?.insufficient ?? '判不了（数据不够）')
+    : blockedByVetoUnknown
+      ? (stage.verdicts?.insufficient ?? `待核（缺否决项：${vetoUnknown.map((x) => x.label).join('、')}）`)
+      : labels[verdict];
   // 该改什么：否决项最优先，其次差得最多的参考项
   const fixes = [...vetoFail, ...refFail.sort((a, b) => (b.ratio ?? 0) - (a.ratio ?? 0))].map((x) => ({
     label: x.label,
+    op: x.op,
     value: x.value,
     threshold: x.threshold,
     unit: x.unit,
@@ -161,7 +168,7 @@ export function renderStage(stage, result, {id = '', platform = '', day = '', er
   if (!result.fixes.length) L.push('- 没有要改的：现有判据都过了。接下来看价格/流量/竞争，不在本环节。', '');
   for (const f of result.fixes)
     L.push(
-      `- **${f.label}**（${fmt(f.value, f.unit)} → 目标 ${f.op === 'max' ? '≤' : '≥'}${fmt(f.threshold, f.unit)}）：${f.fix ?? '按出处口径调整'}`,
+      `- **${f.label}**（${fmt(f.value, f.unit)} → 目标 ${f.op === 'bool' ? '要有' : `${f.op === 'max' ? '≤' : '≥'}${fmt(f.threshold, f.unit)}`}）：${f.fix ?? '按出处口径调整'}`,
     );
   L.push('');
   L.push('## 节奏', '');

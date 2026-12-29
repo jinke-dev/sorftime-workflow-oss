@@ -113,7 +113,12 @@ export function buildWorkflowGraph(planObj, {runner, creditApprovalLimit = CREDI
         const enrichedArgs = {...(step.args ?? {})};
         // 商品编号只喂给"拿一个品来查"的步骤（诊断 / 深挖 / 剧本）。选品是自己找品，不收上游的品——
         // 2026-12-08 链上真跑：亚马逊选品出的编号被挂到了沃尔玛选品的命令上（--id=B0…），命令和报告里都带着，是误导
-        if (!enrichedArgs.id && state.facts?.id && step.stage?.program !== 'select')
+        if (
+          !enrichedArgs.id &&
+          state.facts?.id &&
+          step.stage?.program !== 'select' &&
+          step.stage?.program !== 'blueocean'
+        )
           enrichedArgs.id = String(state.facts.id);
         if (!enrichedArgs.keyword && state.facts?.keyword) enrichedArgs.keyword = String(state.facts.keyword);
         // 辅助分析要的品类词（2026-12-08）：上游交下来了才补，不替卖家挑
@@ -135,10 +140,12 @@ export function buildWorkflowGraph(planObj, {runner, creditApprovalLimit = CREDI
         else {
           // 选品交下去的品只认线索（可做 / 擦线）。待核的品是"没过初筛"，拿它的编号喂给后面的深挖 / 诊断，查的是一个本来就不建议做的品
           //（2026-12-08 链上真跑：线索 0 条，交下去的却是第一条待核的编号）
-          const lead = (Array.isArray(out?.picklist) ? out.picklist : []).find(
-            (p) => p?.verdict === '可做' || p?.verdict === '擦线',
-          );
-          if (lead?.id) extractedFacts.id = String(lead.id);
+          const lead =
+            (Array.isArray(out?.picklist) ? out.picklist : []).find(
+              (p) => p?.verdict === '可做' || p?.verdict === '擦线',
+            ) ?? (out?.result?.picks ?? out?.picks ?? [])[0];
+          const leadId = lead?.id ?? lead?.asin;
+          if (leadId) extractedFacts.id = String(leadId);
         }
         if (out?.keyword) extractedFacts.keyword = String(out.keyword);
         if (out?.nodeId) extractedFacts.node = String(out.nodeId);

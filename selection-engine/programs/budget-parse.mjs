@@ -85,7 +85,7 @@ export function parseCapitalUsd(text = '') {
   if (!Number.isFinite(value) || value <= 0) return null;
   if (unit === '万' || unit === 'w') value *= 10000;
   if (unit === '千' || unit === 'k') value *= 1000;
-  const cny = Boolean(m[4] && /块|人民币|元/.test(m[4]));
+  const cny = m[1] === '￥' || Boolean(m[4] && /块|人民币|元/.test(m[4]));
   if (cny) {
     const f = cnyPerUsdNow();
     // 必须联网（2026-12-11 用户定调）：没有实时汇率就折不出美元，直接说算不出

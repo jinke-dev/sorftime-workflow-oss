@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import {join} from 'node:path';
 import crypto from 'node:crypto';
 
-export const EVIDENCE_ROOT = process.env.SORFTIME_EVIDENCE_DIR ?? 'out/patent-evidence';
+export const evidenceRoot = () => process.env.SORFTIME_EVIDENCE_DIR ?? 'out/patent-evidence';
+export const EVIDENCE_ROOT = evidenceRoot();
 export const EVIDENCE_FRESHNESS_DAYS = Object.freeze({patentText: 30, figures: 30, legalStatus: 7, default: 30});
 const LEGAL_TOOLS = new Set(['patent_request']);
 // 广告账会变；同一周内重复查同一个品价值有限：7 天内可复用，报告要标明"缓存、非本次实测"
@@ -35,7 +36,7 @@ export function evidenceKey(tool, args = {}) {
     .slice(0, 24);
 }
 
-export function evidenceDir(asin, {root = EVIDENCE_ROOT} = {}) {
+export function evidenceDir(asin, {root = evidenceRoot()} = {}) {
   return join(root, String(asin ?? 'unknown').replace(/[^A-Za-z0-9_-]/g, '_'));
 }
 
@@ -57,7 +58,7 @@ export function recordEvidence({
   cost = 0,
   at = new Date(),
   runId = null,
-  root = EVIDENCE_ROOT,
+  root = evidenceRoot(),
   note = null,
 } = {}) {
   const dir = evidenceDir(asin, {root});
@@ -96,7 +97,7 @@ export function findEvidence({
   tool,
   args = {},
   now = new Date(),
-  root = EVIDENCE_ROOT,
+  root = evidenceRoot(),
   freshnessDays = null,
 } = {}) {
   const dir = evidenceDir(asin, {root});
@@ -126,7 +127,7 @@ export function findEvidence({
 }
 
 /** 某 ASIN 的证据摘要（报告/预检用） */
-export function evidenceSummary(asin, {root = EVIDENCE_ROOT} = {}) {
+export function evidenceSummary(asin, {root = evidenceRoot()} = {}) {
   const dir = evidenceDir(asin, {root});
   const ledger = join(dir, 'ledger.jsonl');
   if (!fs.existsSync(ledger)) return {asin: String(asin), calls: 0, cost: 0, tools: {}};

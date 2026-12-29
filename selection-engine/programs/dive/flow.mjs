@@ -4,7 +4,7 @@
 // （programs/select/adapter.mjs 的契约），流程只认统一形状；适配器不给的就等于"没这块数据"，档案里如实写 unknown，不补 0。
 // 每一步失败只让这一块标"没取到"，不拖垮整份档案；额度用完后的步骤直接跳过并记进 skipped。
 
-import {BudgetExceeded} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {fromVariations as fromAliVariations} from '../../platforms/ali1688/product.mjs';
 import {fanOutJoin} from '../../runtime/graph.mjs';
 import {fetchAsinSalesHistory} from '../../platforms/amazon/cli.mjs';
@@ -129,7 +129,7 @@ export async function runDeepDive(p = {}) {
     } catch (err) {
       state.errors.push({step: name, error: String(err?.message ?? err)});
       state.log(`${name} 没取到：${state.errors.at(-1).error}`);
-      if (err instanceof BudgetExceeded) state.budgetStop = true;
+      if (isBudgetStopError(err)) state.budgetStop = true;
       return fallback;
     }
   };

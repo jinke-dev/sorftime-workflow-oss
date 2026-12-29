@@ -46,6 +46,18 @@ const siteDir = (site) => String(site || 'US').toUpperCase();
 const hashOf = (s) => createHash('sha1').update(s).digest('hex').slice(0, 16);
 const fileSafe = (v) => String(v ?? '').replace(/[^0-9A-Za-z_-]/g, '-');
 
+/** 报错字符串/无数据提示不写入复用缓存，避免把一次故障钉死 7 天 */
+export function isErrorReusePayload(raw) {
+  if (raw === null || raw === undefined) return true;
+  if (typeof raw === 'string') {
+    return /an error occurred|no data available|no relevant data|暂无相关数据|积分不足|余额不足|insufficient\s+(request\s+)?quota/i.test(
+      raw,
+    );
+  }
+  if (typeof raw === 'object' && raw.error) return true;
+  return false;
+}
+
 export function potentialCacheFile(REPO, site, args) {
   // 参数按 key 排序后再哈希：同一个查询换个字段顺序命中同一份缓存
   return join(
@@ -69,7 +81,7 @@ export function readPotentialCache(REPO, site, args, {days} = {}) {
 }
 
 export function writePotentialCache(REPO, site, args, raw) {
-  if (!REPO || raw === null || raw === undefined) return raw;
+  if (!REPO || isErrorReusePayload(raw)) return raw;
   try {
     writeCache(potentialCacheFile(REPO, site, args), raw);
   } catch {
@@ -85,16 +97,65 @@ export function detailCacheFile(REPO, site, asin) {
 export function readDetailCache(REPO, site, asin, {days} = {}) {
   if (!REPO || !asin || !(Number(days) > 0)) return null;
   try {
-    return readFresh(detailCacheFile(REPO, site, asin), {maxAgeDays: Number(days)});
+    const hit = readFresh(detailCacheFile(REPO, site, asin), {maxAgeDays: Number(days)});
+    return isErrorReusePayload(hit) ? null : hit;
   } catch {
     return null;
   }
 }
 
 export function writeDetailCache(REPO, site, asin, raw) {
-  if (!REPO || !asin || raw === null || raw === undefined) return raw;
+  if (!REPO || !asin || isErrorReusePayload(raw)) return raw;
   try {
     writeCache(detailCacheFile(REPO, site, asin), raw);
+  } catch {
+    /* 缓存写失败不拦流程 */
+  }
+  return raw;
+}
+
+export function variationTrendCacheFile(REPO, site, asin) {
+  return join(REPO, 'out', 'cache', 'blueocean', 'variation-trend', siteDir(site), `${fileSafe(asin)}.json`);
+}
+
+export function readVariationTrendCache(REPO, site, asin, {days} = {}) {
+  if (!REPO || !asin || !(Number(days) > 0)) return null;
+  try {
+    const hit = readFresh(variationTrendCacheFile(REPO, site, asin), {maxAgeDays: Number(days)});
+    return isErrorReusePayload(hit) ? null : hit;
+  } catch {
+    return null;
+  }
+}
+
+export function writeVariationTrendCache(REPO, site, asin, raw) {
+  if (!REPO || !asin || isErrorReusePayload(raw)) return raw;
+  try {
+    writeCache(variationTrendCacheFile(REPO, site, asin), raw);
+  } catch {
+    /* 缓存写失败不拦流程 */
+  }
+  return raw;
+}
+
+export function trafficTermsCacheFile(REPO, site, asin) {
+  return join(REPO, 'out', 'cache', 'blueocean', 'traffic-terms', siteDir(site), `${fileSafe(asin)}.json`);
+}
+
+export function readTrafficTermsCache(REPO, site, asin, {days} = {}) {
+  if (!REPO || !asin || !(Number(days) > 0)) return null;
+  try {
+    const hit = readFresh(trafficTermsCacheFile(REPO, site, asin), {maxAgeDays: Number(days)});
+    return isErrorReusePayload(hit) ? null : hit;
+  } catch {
+    return null;
+  }
+}
+
+export function writeTrafficTermsCache(REPO, site, asin, raw) {
+  if (!REPO || !asin || isErrorReusePayload(raw)) return raw;
+  try {
+    writeCache(trafficTermsCacheFile(REPO, site, asin), raw);
   } catch {
     /* 缓存写失败不拦流程 */
   }

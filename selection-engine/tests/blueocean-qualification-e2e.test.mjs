@@ -67,6 +67,9 @@ function runInWorkspace(
     cwd: temp,
     env: {
       ...process.env,
+      TEMP: temp,
+      TMP: temp,
+      TMPDIR: temp,
       BLUEO_QUALIFICATION_CALLS_OUT: callsPath,
       BLUEO_QUALIFICATION_SCENARIO: scenario,
       ...(fxRate === null ? {} : {BLUEO_QUALIFICATION_FX_RATE: String(fxRate)}),
@@ -122,14 +125,14 @@ test('fake-MCP 端到端：入口判不合格的候选，0 次单品付费调用
   const ppCalls = run.calls.filter((x) => x.tool === 'potential_product');
   assert.ok(ppCalls.length > 0, '没记到隐赚榜调用参数');
   for (const c of ppCalls) {
-    assert.equal(c.args.price_min, 25, '隐赚榜服务端价格下限要跟本轮生效售价带走');
-    assert.equal(c.args.price_max, 60, '隐赚榜服务端价格上限要跟本轮生效售价带走');
+    assert.equal(c.args.price_min, 18, '隐赚榜服务端价格下限要跟本轮生效售价带走（默认 ¥5,000 新手档）');
+    assert.equal(c.args.price_max, 45, '隐赚榜服务端价格上限要跟本轮生效售价带走（默认 ¥5,000 新手档）');
     assert.equal(c.args.month_sales_volume_min, 100, '月销下限要真的传给 potential_product');
   }
   assert.equal(run.result.indexFilters?.salesMin, 100, '报告要写实际传给隐赚榜的服务端筛选');
   assert.match(
     run.md ?? '',
-    /隐赚榜服务端筛选（potential_product 实传）：价格 \$25–\$60、月销 ≥ 100/,
+    /隐赚榜服务端筛选（potential_product 实传）：价格 \$18–\$45、月销 ≥ 100/,
     '首次落盘的 md 要把实传的服务端筛选写对，不能写成没传',
   );
   assert.doesNotMatch(run.md ?? '', /隐赚榜服务端筛选：这一轮没传/);
@@ -405,7 +408,7 @@ test('fake-MCP 端到端：品级/类目硬门不通过时，生产调用链真�
   assert.equal(marketGate.result.queue.poolSize, 0);
   assert.equal(marketGate.result.passedMarkets.length, 0, '类目闸说不过不能进 passedMarkets');
   assert.equal(marketGate.result.blockedMarkets.length, 1);
-  assert.match(JSON.stringify(marketGate.result.blockedMarkets[0].why), /前三份额 60% > 50%/);
+  assert.match(JSON.stringify(marketGate.result.blockedMarkets[0].why), /前三份额 60% > 45%/);
   const marketGateForbidden = marketGate.calls.filter((x) => CANDIDATE_LEVEL_PAID_TOOLS.has(x.tool));
   assert.deepEqual(marketGateForbidden, [], '类目闸说不过仍进入单品付费核查');
   t.diagnostic('品级/类目闸失败场景都停在付费前，0 次单品级付费工具调用');

@@ -125,11 +125,15 @@ export function applyAdAndFeeChecks(input, {hard, pending, notes}) {
 }
 
 export function applyWeightAgeChecks(row, narrow, {hard, pending, notes}) {
-  // 重量与最长边：默认只做"待核"（头程/仓储要单独算，不直接判死）；预设给了重量档就按档判硬线
+  // 重量哨兵（2026-12-03）：慢食碗 0.018kg、碗类 18 克这种明显是解析错了；按"没采到"处理，别拿错数算轻小件
   const weightKg = row.weightKg;
+  const weightSentinel = !isMissing(weightKg) && weightKg > 0 && weightKg < 0.05;
+  if (weightSentinel) {
+    pending.push(`重量 ${round(weightKg, 3)}kg 明显偏轻（像解析错），按没采到处理`);
+  }
   const hasWeightBand = !isMissing(narrow.weightKgMin) || !isMissing(narrow.weightKgMax);
   if (hasWeightBand) {
-    if (isMissing(weightKg)) pending.push('重量没采到，判不了轻小件/重大件');
+    if (isMissing(weightKg) || weightSentinel) pending.push('重量没采到，判不了轻小件/重大件');
     else if (
       (!isMissing(narrow.weightKgMin) && weightKg < narrow.weightKgMin) ||
       (!isMissing(narrow.weightKgMax) && weightKg > narrow.weightKgMax)
@@ -137,10 +141,6 @@ export function applyWeightAgeChecks(row, narrow, {hard, pending, notes}) {
       hard.push(`单件 ${round(weightKg, 2)}kg 不在 ${narrow.weightKgMin ?? 0}–${narrow.weightKgMax ?? '∞'}kg`);
     }
   } else if (!isMissing(weightKg) && weightKg > 2) pending.push(`单件 ${round(weightKg, 1)}kg，头程要单独核`);
-  // 重量哨兵（2026-12-03）：慢食碗 0.018kg、碗类 18 克这种明显是解析错了；按"没采到"处理，别拿错数算轻小件
-  if (!isMissing(weightKg) && weightKg > 0 && weightKg < 0.05) {
-    pending.push(`重量 ${round(weightKg, 3)}kg 明显偏轻（像解析错），按没采到处理`);
-  }
   if (!isMissing(row.maxSideCm) && row.maxSideCm > 50)
     pending.push(`最长边 ${round(row.maxSideCm)}cm，属大件，运费要单独核`);
   // 上架时长：默认只判"需求有没有被验证"（不足 3 个月是风险，超过 12 个月只记"不是新品"）；
@@ -291,7 +291,7 @@ export function applyWhiteLabelPressure(
       );
     }
   }
-  return whiteLabelHardLeft !== null && whiteLabelHardLeft <= 0;
+  return !genericBroadAdTerm && whiteLabelHardLeft !== null && whiteLabelHardLeft <= 0;
 }
 
 export function applySeasonalityAndCueChecks(

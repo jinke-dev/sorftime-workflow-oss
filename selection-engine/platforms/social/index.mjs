@@ -12,7 +12,7 @@
 // 能力只声明 social：它是需求与痛点证据源，不是市场统计源，不能喂 profit/ads 阶段。
 // Reddit 是关键词命中，不等于购买需求：相关度分档与人工复核在 analyzers/demand-evidence.mjs。
 import {guardedCall as callTool} from '../core/budget.mjs';
-import {provenance} from '../core/schema.mjs';
+import {int, provenance} from '../core/schema.mjs';
 
 export const notes =
   'Reddit/Quora 只提供需求与痛点证据（用户在抱怨什么），不含销量/价格/广告数据。' +
@@ -70,12 +70,20 @@ export function fromSocialResponse(raw, {tool, args = {}, kind = 'post'} = {}) {
       reason:
         typeof raw === 'string'
           ? `平台原样返回 "${raw.trim()}"：该话题无结果，或本账号/地区未开通该数据`
-          : '响应为空，无法区分"无讨论"与"未开通"',
+          : typeof raw?.data === 'string'
+            ? `平台原样返回 "${raw.data.trim()}"：该话题无结果，或本账号/地区未开通该数据`
+            : '响应为空，无法区分"无讨论"与"未开通"',
     };
   }
 
-  // 有数据但形状未知：透传，标 verified:false
-  const items = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
+  const errText = typeof raw === 'string' ? raw.trim() : typeof raw?.data === 'string' ? raw.data.trim() : null;
+  if (errText !== null) {
+    throw new Error(`${tool} 返回异常文本：${errText.slice(0, 120)}`);
+  }
+
+  // 有数据但形状未知：兼容单对象（reddit_post_request / quora_question_request）与数组，标 verified:false
+  const payload = raw?.data ?? raw;
+  const items = Array.isArray(payload) ? payload : payload && typeof payload === 'object' ? [payload] : [];
   return {
     ...base,
     items,
@@ -92,6 +100,10 @@ export function fromSocialResponse(raw, {tool, args = {}, kind = 'post'} = {}) {
  * 只映射这一层；评论数比例 reply_sentiment_ratio 实测为 null，留 null。
  */
 export function fromRedditPosts(raw, {keyword = '', args = {}} = {}) {
+  const errText = typeof raw === 'string' ? raw.trim() : typeof raw?.data === 'string' ? raw.data.trim() : null;
+  if (errText !== null && !/no\s+(?:relevant\s+)?data|暂无/i.test(errText)) {
+    throw new Error(`reddit_post_search 返回异常文本：${errText.slice(0, 120)}`);
+  }
   const rows = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
   const base = {
     kind: 'reddit-post',
@@ -107,7 +119,7 @@ export function fromRedditPosts(raw, {keyword = '', args = {}} = {}) {
   }
   return {
     ...base,
-    itemTotal: Number.isFinite(Number(rows[0]?.item_total)) ? Number(rows[0].item_total) : null,
+    itemTotal: int(rows[0]?.item_total),
     posts: rows.map((r) => ({
       id: r?.reddit_id ?? null,
       subreddit: r?.subreddit ?? null,
@@ -117,8 +129,8 @@ export function fromRedditPosts(raw, {keyword = '', args = {}} = {}) {
       sentiment: r?.main_post_sentiment ?? null,
       product: r?.product ?? null,
       summary: r?.summary ?? null,
-      likes: Number.isFinite(Number(r?.like_count)) ? Number(r.like_count) : null,
-      replies: Number.isFinite(Number(r?.reply_count)) ? Number(r.reply_count) : null,
+      likes: int(r?.like_count),
+      replies: int(r?.reply_count),
       url: r?.url || null,
     })),
     note: '字段形状已按 2026-11-26 一条真实响应映射；post_type/sentiment 为平台标注',

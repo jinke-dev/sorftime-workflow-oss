@@ -1,5 +1,6 @@
 // adapters/amazon-adapter-review.mjs — 亚马逊适配器：复检、专利、对手信号与额度方法
 
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {patentSummary} from './common.mjs';
 /** 造亚马逊适配器的复检/专利/信号/额度方法；平台取数函数由入口注入 */
 export function amazonReviewMethods({site, cacheRoot, day, hts, origin, cache, deep, deps, helpers}) {
@@ -36,6 +37,7 @@ export function amazonReviewMethods({site, cacheRoot, day, hts, origin, cache, d
           out.rec = await fetchCustomersSay(String(id), {site});
           out.analysis = analyzeCustomersSay(out.rec);
         } catch (err) {
+          if (isBudgetStopError(err)) throw err;
           out.analysis = {
             ok: false,
             missing: ['customersSay'],
@@ -45,6 +47,7 @@ export function amazonReviewMethods({site, cacheRoot, day, hts, origin, cache, d
         try {
           out.raw = await fetchProductReviews(String(id), {site, reviewType: 'Negative'});
         } catch (err) {
+          if (isBudgetStopError(err)) throw err;
           out.raw = {count: 0, lowStarCount: 0, reviews: [], error: String(err?.message ?? err).slice(0, 80)};
         }
         return out;
@@ -83,6 +86,7 @@ export function amazonReviewMethods({site, cacheRoot, day, hts, origin, cache, d
         try {
           return await fetchProductVariations(String(id), {site});
         } catch (err) {
+          if (isBudgetStopError(err)) throw err;
           return {asin: String(id), variants: [], count: 0, error: String(err?.message ?? err).slice(0, 80)};
         }
       });
@@ -106,7 +110,8 @@ export function amazonReviewMethods({site, cacheRoot, day, hts, origin, cache, d
           // 不计调用上限、不进调用台账，同一个品还和 Listing 内容各取一遍
           const c = await this.getListingContent(id);
           return Array.isArray(c?.main_image) ? (c.main_image[0] ?? null) : null;
-        } catch {
+        } catch (err) {
+          if (isBudgetStopError(err)) throw err;
           return null;
         }
       });
@@ -120,6 +125,7 @@ export function amazonReviewMethods({site, cacheRoot, day, hts, origin, cache, d
         try {
           return await screenIpRisk({imageUrl, mode: 'image', country: ['US'], maxStatusLookups: lookups});
         } catch (err) {
+          if (isBudgetStopError(err)) throw err;
           return {riskLevel: 'unknown', reason: `图搜没拿到可用数据：${String(err?.message ?? err).slice(0, 80)}`};
         }
       });
@@ -176,7 +182,7 @@ export function amazonReviewMethods({site, cacheRoot, day, hts, origin, cache, d
             ),
           );
       } catch (err) {
-        if (!(err instanceof BudgetExceeded)) throw err;
+        if (!(err instanceof BudgetExceeded) && !isBudgetStopError(err)) throw err;
         out.error = '调用上限';
       }
       return out;

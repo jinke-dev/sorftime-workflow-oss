@@ -61,9 +61,10 @@ const optNum = (name) => {
 // 某个开关有没有被显式给过（arg() 分不出"没给"和"给了默认值"，档位要靠这个判先后）
 const hasArg = (name) => process.argv.some((a) => a === `--${name}` || a.startsWith(`--${name}=`));
 const boolArg = (name, dflt = false) => {
+  if (!hasArg(name)) return dflt;
   const v = arg(name, null);
-  if (v === null) return dflt;
-  return ['1', 'true', 'yes', 'y', 'on'].includes(String(v).toLowerCase());
+  if (v === null || v === '' || v === true) return true;
+  return ['1', 'true', 'yes', 'y', 'on'].includes(String(v).trim().toLowerCase());
 };
 
 export {arg, numArg, optNum, hasArg, boolArg};

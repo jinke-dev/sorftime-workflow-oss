@@ -188,9 +188,11 @@ export function planRestock(p = {}) {
 }
 
 function computeRestockDemand(p, d, missing, warnings) {
-  const daily = num(p.targetDailySales) ?? (num(p.monthlySales) !== null ? num(p.monthlySales) / d.daysPerMonth : null);
+  const rawDaily =
+    num(p.targetDailySales) ?? (num(p.monthlySales) !== null ? num(p.monthlySales) / d.daysPerMonth : null);
+  const daily = rawDaily !== null && rawDaily < 0 ? null : rawDaily;
   const zeroDemand = daily === 0;
-  if (daily === null || daily < 0) missing.push('dailySales');
+  if (daily === null) missing.push('dailySales');
 
   const unitCost = num(p.unitLandedCost);
   if (unitCost === null || unitCost <= 0) missing.push('unitLandedCost');

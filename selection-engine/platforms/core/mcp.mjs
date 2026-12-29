@@ -1,8 +1,10 @@
-﻿// mcp.mjs — 全平台唯一的 MCP 客户端（新代码一律走这里）
+﻿// @ts-check
+// mcp.mjs — 全平台唯一的 MCP 客户端（新代码一律走这里）
 // 凭证从 ~/.codex/config.toml 读取；每次调用按铁律追加留痕到 demo_raw.jsonl。
 import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
 import {join, dirname} from 'node:path';
 import {appendRawLog, REPO_ROOT} from '../../audit/raw-log-store.mjs';
+import {TRANSIENT, isBudgetStopError} from './budget-core.mjs';
 
 // 仓库根唯一出处是 audit/raw-log-store.mjs 的 REPO_ROOT；这里转出 repoRoot 保持既有导入路径可用。
 export const repoRoot = REPO_ROOT;
@@ -16,6 +18,7 @@ const ENDPOINT = process.env.SORFTIME_MCP_ENDPOINT ?? 'https://mcp.sorftime.com/
 // 没设就按日 / 按 run 写进 demo_raw/（行格式一个字没改）。
 
 let cachedAuth = null;
+let nextRpcId = 1;
 
 // 凭证查找顺序（2026-12-18 补 ~/.sorftime/mcp.json）：环境变量 → ~/.codex/config.toml → ~/.sorftime/mcp.json。
 // 新文件是给 setup.mjs 向导写的，格式 {"authorization": "..."}；三者都只读来发请求，不打印、不写日志。
@@ -26,7 +29,9 @@ export function mcpConfigPaths({env = process.env, home = process.env.USERPROFIL
   };
 }
 
-/** 找 MCP 凭证。只返回来源和值给调用方发请求；不要把 auth 打到任何输出里 */
+/** 找 MCP 凭证。只返回来源和值给调用方发请求；不要把 auth 打到任何输出里
+ * @param {{env?:NodeJS.ProcessEnv, home?:string}} [opts]
+ */
 export function readMcpAuth({env = process.env, home} = {}) {
   if (env.SORFTIME_MCP_AUTH) return {auth: env.SORFTIME_MCP_AUTH, source: 'env'};
   const paths = mcpConfigPaths({env, home});
@@ -91,7 +96,9 @@ function authFromMcpServers(servers) {
   return null;
 }
 
-/** setup 向导用：把用户给的 MCP 凭证写到 ~/.sorftime/mcp.json（不打印值） */
+/** setup 向导用：把用户给的 MCP 凭证写到 ~/.sorftime/mcp.json（不打印值）
+ * @param {{authorization?:string, env?:NodeJS.ProcessEnv, home?:string}} [opts]
+ */
 export function writeMcpConfig({authorization, env = process.env, home} = {}) {
   const value = String(authorization ?? '').trim();
   if (!value) throw new Error('MCP 秘钥是空的，没写入');
@@ -99,6 +106,7 @@ export function writeMcpConfig({authorization, env = process.env, home} = {}) {
   const {file} = mcpConfigPaths({env, home});
   mkdirSync(dirname(file), {recursive: true});
   writeFileSync(file, `${JSON.stringify({authorization: value}, null, 2)}\n`, {encoding: 'utf8', mode: 0o600});
+  cachedAuth = null;
   return file;
 }
 
@@ -141,6 +149,7 @@ async function rpc(method, params, id) {
     text = await res.text();
   } catch (e) {
     if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
+      /** @type {any} */
       const err = new Error(`MCP 请求超时（${timeoutMs}ms，method=${method}）`);
       err.name = 'McpTimeoutError';
       err.timeout = true;
@@ -148,10 +157,19 @@ async function rpc(method, params, id) {
     }
     throw e;
   }
-  for (const line of text.split('\n')) {
+  const contentType = String(res.headers?.get?.('content-type') ?? '').toLowerCase();
+  if (contentType.includes('application/json')) {
+    return JSON.parse(text);
+  }
+  for (const line of text.split(/\r?\n/)) {
     if (!line.startsWith('data: ')) continue;
-    const payload = JSON.parse(line.slice(6));
-    if (payload.id === id) return payload;
+    let payload;
+    try {
+      payload = JSON.parse(line.slice(6));
+    } catch {
+      continue;
+    }
+    if (payload?.id === id) return payload;
   }
   throw new Error('响应里没有对应 id 的 data 行: ' + text.slice(0, 200));
 }
@@ -167,11 +185,13 @@ export async function callTool(tool, args = {}, opts = {}) {
   const {log = true, savePath} = opts;
   let result;
   try {
-    result = await rpc('tools/call', {name: tool, arguments: args}, Date.now() % 1e9);
+    const id = nextRpcId;
+    nextRpcId += 1;
+    result = await rpc('tools/call', {name: tool, arguments: args}, id);
     if (result.error) throw new Error(`MCP错误 ${tool}: ${JSON.stringify(result.error)}`);
   } catch (err) {
-    // 超时不当成“接口不可用”去降级：原样抛给 guardedCall 按网络抖动重试（2026-12-18 审计修 F-004）
-    if (err?.timeout === true) throw err;
+    // 超时与所有网络抖动不当成“接口不可用”去降级：原样抛给 guardedCall 先重试 MCP（避免 2→25 积分跳涨与双重扣费）
+    if (err?.timeout === true || TRANSIENT.test(String(err?.message ?? err))) throw err;
     return fallbackOrThrow(tool, args, {log, savePath}, err);
   }
   const text = (result.result?.content ?? []).map((c) => c.text ?? '').join('\n');
@@ -183,9 +203,14 @@ export async function callTool(tool, args = {}, opts = {}) {
   }
   // 额度用尽是"账号级停机"，不是"这个类目没货"：必须炸出来让整轮停下，
   // 否则会被下游读成"机会榜 0 条"，最后得出一个看起来正常的空报告。
-  if (typeof parsed === 'string' && /次数已达到上限|请升级您的套餐|quota/i.test(parsed)) {
+  const quotaText = typeof parsed === 'string' ? parsed : result.result?.isError ? text : '';
+  if (
+    quotaText &&
+    /次数已达到上限|请升级您的套餐|积分不足|余额不足|insufficient\s+(request\s+)?quota|quota/i.test(quotaText)
+  ) {
+    /** @type {any} */
     const err = new Error(
-      `MCP 额度已用尽：${parsed.trim().slice(0, 80)}。请充值/升级后再跑；这一轮的结果不能当"没有货"。`,
+      `MCP 额度已用尽：${quotaText.trim().slice(0, 80)}。请充值/升级后再跑；这一轮的结果不能当"没有货"。`,
     );
     err.name = 'QuotaExceeded';
     err.quota = true;
@@ -196,7 +221,8 @@ export async function callTool(tool, args = {}, opts = {}) {
   if (typeof parsed === 'string' && /^An error occurred/i.test(parsed.trim())) {
     try {
       return await fallbackOrThrow(tool, args, {log, savePath}, new Error(parsed.trim()));
-    } catch {
+    } catch (fbErr) {
+      if (isBudgetStopError(fbErr)) throw fbErr;
       // 没有兜底或兜底也失败：把服务端原文返回给调用方（保持旧行为）
     }
   }
@@ -219,6 +245,7 @@ async function fallbackOrThrow(tool, args, {log, savePath}, cause) {
   try {
     fallback = await runFallback(tool, args);
   } catch (fallbackErr) {
+    if (isBudgetStopError(fallbackErr)) throw fallbackErr;
     throw new Error(`${cause.message}；CLI 兜底也失败：${String(fallbackErr?.message ?? fallbackErr).slice(0, 200)}`, {
       cause: fallbackErr,
     });

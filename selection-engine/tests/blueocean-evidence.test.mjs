@@ -1,9 +1,7 @@
 ﻿// PR-A：证据账本的存取、去重、时效。离线测试，不碰真实目录。
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import {join} from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 import {
   recordEvidence,
   findEvidence,
@@ -13,7 +11,7 @@ import {
   freshnessDaysFor,
 } from '../programs/blueocean/evidence.mjs';
 
-const tmp = () => fs.mkdtempSync(join(os.tmpdir(), 'dsh-evidence-'));
+const tmp = () => tempDir('dsh-evidence-');
 
 test('证据键：参数顺序不影响 key', () => {
   assert.equal(evidenceKey('t', {a: 1, b: 2}), evidenceKey('t', {b: 2, a: 1}));

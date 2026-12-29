@@ -3,7 +3,7 @@
 import {CURRENCY_SYMBOL} from '../../platforms/core/schema.mjs';
 import {volumeOf} from '../select/rules.mjs';
 import {assessCertification} from '../../knowledge/certification-matrix.mjs';
-import {renderNonUsNotes} from '../../knowledge/certification-non-us.mjs';
+import {nonUsChecks, renderNonUsNotes} from '../../knowledge/certification-non-us.mjs';
 import {caliberCaveats, salesCaliberOf} from '../../knowledge/data-caliber.mjs';
 import {renderModelNotes} from '../../knowledge/platform-models.mjs';
 import {renderPenaltyNotes} from '../../knowledge/marketplace-penalties.mjs';
@@ -126,7 +126,34 @@ function pushCompetitionSection(L, o, sym) {
 }
 
 function pushComplianceSection(L, o) {
-  const cert = assessCertification({title: o.term ?? '', category: o.category?.name ?? ''});
+  const siteCode = String(o.site ?? 'US').toUpperCase();
+  const title = o.term ?? '';
+  const category = o.category?.name ?? '';
+  const cert =
+    siteCode === 'US'
+      ? assessCertification({title, category})
+      : (() => {
+          const nonUs = nonUsChecks({sites: [siteCode], title, category});
+          return {
+            hits: [
+              ...nonUs.hard.map((h) => ({
+                label: h.name,
+                level: 'official',
+                certGate: true,
+                requires: h.what,
+                leadsWith: h.consequence,
+              })),
+              ...(nonUs.opsObligations ?? []).map((h) => ({
+                label: `${h.name}（店铺级义务）`,
+                level: 'official',
+                certGate: false,
+                requires: h.what,
+                leadsWith: h.consequence,
+              })),
+            ],
+            prop65: false,
+          };
+        })();
   const certHits = (cert.hits ?? []).filter((h) => h.certGate !== false);
   const labelHits = (cert.hits ?? []).filter((h) => h.certGate === false);
   const hasHits = Boolean(cert.hits?.length);

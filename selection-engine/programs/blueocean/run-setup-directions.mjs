@@ -11,10 +11,8 @@ import {normalizeAutoPatentDeepMode, AUTO_PATENT_DEEP_DEFAULT_MAX} from './auto-
 
 /** 每个方向词最多翻几页（--index-max-pages 或按打法默认）；setupRun 的指纹口径与 resolveDirectionSetup 共用，避免两处漂移。 */
 export function resolveScanPagesFromArgs({QTY, MODE}) {
-  return Math.max(
-    1,
-    numArg(arg('index-max-pages', QTY.indexMaxPages ?? (MODE ? 10 : 3)), QTY.indexMaxPages ?? (MODE ? 10 : 3)),
-  );
+  const fallback = QTY.indexMaxPages ?? (MODE === '铺货' ? 5 : 3);
+  return Math.max(1, numArg(arg('index-max-pages', fallback), fallback));
 }
 
 export function resolveDirectionSetup({config, deps, log}) {
@@ -86,12 +84,13 @@ export function resolveDirectionSetup({config, deps, log}) {
       const exploreCount = Math.max(0, Math.trunc(Number(exploreRaw) || 0));
       const bank = wordsForSite();
       const byWord = new Map(bank.map((e) => [String(e.word).toLowerCase(), e]));
+      const allowElectric = Boolean(PROFILE?.capabilities?.certification);
       const isStopped = (w) => {
         const e = byWord.get(String(w).toLowerCase());
-        return e ? seedDisposition(w, e, {site: SITE}).action === 'stop' : false;
+        return e ? seedDisposition(w, e, {site: SITE, allowElectric}).action === 'stop' : false;
       };
       const r = blendProfileDirections({
-        groups: PROFILE.suggestedDirections,
+        groups: SITE === 'DE' ? [] : PROFILE.suggestedDirections,
         bankWords: bank,
         seedsCount,
         exploreCount,
@@ -126,6 +125,7 @@ export function resolveDirectionSetup({config, deps, log}) {
       seedTag,
       site: SITE,
       suggested,
+      allowElectric: Boolean(PROFILE?.capabilities?.certification),
       isTaboo: (w) => Boolean(tabooHits?.(PROFILE, w)?.length || sellerTabooReasons?.(w)?.length),
     });
     if (picked.droppedTaboo.length)

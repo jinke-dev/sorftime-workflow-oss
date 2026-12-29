@@ -119,7 +119,7 @@ export function ageMonthsOf(product, now = Date.now()) {
   const d = new Date(
     String(od)
       .replace(/[^\d-]/g, '-')
-      .replace(/-+$/, '-'),
+      .replace(/-+$/, ''),
   );
   if (Number.isNaN(d.getTime())) return null;
   return Math.round(((now - d.getTime()) / 86400000 / 30) * 10) / 10;

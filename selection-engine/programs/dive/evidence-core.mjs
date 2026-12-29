@@ -1,5 +1,5 @@
 // programs/dive/evidence-core.mjs — 深挖扇出组 B：走势/官方序列/同款搜索/对手信号/店铺画像（平台函数由入口注入）
-import {BudgetExceeded} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {verifiedChildSalesTrend} from '../../economics/claim-evidence.mjs';
 
 export function buildCoreEvidenceBranches(state, deps) {
@@ -52,7 +52,7 @@ export function buildCoreEvidenceBranches(state, deps) {
           try {
             points = await adapter.getTrend(id);
           } catch (err) {
-            if (err instanceof BudgetExceeded) throw err;
+            if (isBudgetStopError(err)) throw err;
           }
           // 2026-12-15：亚马逊的 product_trend 取不到时，用 variation_sales_trend（结构化月度发布销量）兜底；
           // 只在原接口空/失败时才调，不改变正常路径的成本

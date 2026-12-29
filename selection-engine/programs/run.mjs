@@ -25,7 +25,7 @@ function warnIfRawLogShrunk() {
     console.log(`⚠️ demo_raw.jsonl 被外部清过：当前 ${r.lines} 行 < 高水位 ${r.highWater} 行（少 ${r.missing} 行）。`);
     console.log(
       r.backedUp
-        ? `   已把现存内容备份到 ${r.backedUp}；历史行用 git 历史恢复。`
+        ? `   已把现存内容备份到 ${r.backedUp}；历史行请从 out/backup/snapshots/ 恢复。`
         : '   备份失败：out/backup 写不进去。',
     );
   } catch {
@@ -43,6 +43,17 @@ function warnIfKnowledgeStale() {
 }
 
 export async function main(argv = process.argv.slice(2)) {
+  const [first, ...rest] = argv;
+  if (
+    first === undefined ||
+    first === '--help' ||
+    first === '-h' ||
+    first === '--list' ||
+    first === '--menu' ||
+    first === 'menu'
+  ) {
+    return dispatch(argv);
+  }
   warnIfKnowledgeStale();
   warnIfRawLogShrunk();
   // 实时汇率（2026-12-11 用户定调"必须联网"）：跑环节前先取一次，进程内共用一份。
@@ -53,7 +64,6 @@ export async function main(argv = process.argv.slice(2)) {
   } catch {
     /* 汇率取不到不许拦住流程 */
   }
-  const [first, ...rest] = argv;
   // 卖家入口：run.mjs ask "<原话>"（= route.mjs，默认只出计划不花积分）
   // 卖家入口别名（2026-12-02）：run.mjs ask "<原话>" 等同于 route.mjs "<原话>"
   if (first === 'ask' || first === 'route') {

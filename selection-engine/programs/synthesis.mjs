@@ -163,10 +163,26 @@ export function marketLines(view, o) {
     for (const n of o.notes.slice(0, 2)) L.push(`口径：${clip(n, 120)}`);
   return L;
 }
+export function blueoceanLines(o) {
+  const L = [];
+  const res = o?.result ?? o ?? {};
+  const picks = Array.isArray(o?.picks) ? o.picks : Array.isArray(res.picks) ? res.picks : [];
+  const passed = Array.isArray(res.passedMarkets) ? res.passedMarkets : [];
+  const calls = num(o?.calls ?? res.calls);
+  const credits = num(o?.credits ?? res.credits);
+  L.push(
+    `蓝海选品：过闸类目 ${passed.length} 个，合格候选 ${picks.length} 个` +
+      `${calls !== null ? `，调用 ${calls} 次` : ''}${credits !== null ? `，约 ${credits} 积分` : ''}`,
+  );
+  if (res.completion?.status && res.completion.status !== 'complete')
+    L.push(`这一轮未完全跑完（${res.completion.status}）`);
+  return L;
+}
 export function linesOf(s) {
   const o = s.out;
   if (!o) return [];
   if (s.program === 'select') return selectLines(o);
+  if (s.program === 'blueocean') return blueoceanLines(o);
   if (s.program === 'stage') return stageLines(o);
   if (s.program === 'dive') return diveLines(o);
   if (s.program === 'market') return marketLines(s.view, o);
@@ -217,21 +233,29 @@ export function picksOf(steps) {
     const o = s.out;
     if (!o) continue;
     const markets = new Map((Array.isArray(o.markets) ? o.markets : []).map((m) => [String(m?.nodeId ?? ''), m]));
-    for (const p of Array.isArray(o.picklist) ? o.picklist : []) {
-      if (!p?.id || seen.has(`${s.platform}:${p.id}`)) continue;
-      seen.add(`${s.platform}:${p.id}`);
+    const list = Array.isArray(o.picklist)
+      ? o.picklist
+      : Array.isArray(o.result?.picks)
+        ? o.result.picks
+        : Array.isArray(o.picks)
+          ? o.picks
+          : [];
+    for (const p of list) {
+      const pid = p?.id ?? p?.asin;
+      if (!pid || seen.has(`${s.platform}:${pid}`)) continue;
+      seen.add(`${s.platform}:${pid}`);
       const market = markets.get(String(p.nodeId ?? '')) ?? null;
       const headroom = market?.headroom ?? null;
       const mainstream = isMainstream(p.title, p.market ?? market?.name);
       const crowdedText = crowdedWhy({headroom, mainstream});
       rows.push({
-        id: String(p.id),
+        id: String(pid),
         platform: s.platform,
         site: s.site,
         step: s.name,
         title: clip(p.title, 80),
-        verdict: p.verdict ?? null,
-        lead: p.verdict === '可做' || p.verdict === '擦线',
+        verdict: p.verdict ?? (s.program === 'blueocean' ? '可做' : null),
+        lead: p.verdict === '可做' || p.verdict === '擦线' || (s.program === 'blueocean' && !p.verdict),
         crowded: Boolean(crowdedText),
         market: p.market ?? market?.name ?? null,
         nodeId: p.nodeId ?? market?.nodeId ?? null,

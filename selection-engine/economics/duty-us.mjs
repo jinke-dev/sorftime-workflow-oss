@@ -23,9 +23,9 @@ import {toDate} from './date-parse.mjs';
 export {HTS_BASE_RATES, SECTION_301, CHINA_SURCHARGES, HTS_CANDIDATES} from './duty-us.data.mjs';
 const round2 = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
 
-export const DUTY_VERSION = '2026.12-2';
+export const DUTY_VERSION = '2026.12-3';
 /** 本文件快照的最近核实日期（freshness.mjs 月度复核用）。基础税率与 301 归属每次算账会由 duty-live.mjs 联网重核；对华附加那一层只能靠人工复核 */
-export const DUTY_AS_OF = '2026-12-21';
+export const DUTY_AS_OF = '2026-12-30';
 
 export const DUTY_SOURCES = {
   hts: {

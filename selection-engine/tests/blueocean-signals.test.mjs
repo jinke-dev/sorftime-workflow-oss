@@ -162,11 +162,25 @@ test('认证：美国站按认证矩阵，不把 pending 当结论', () => {
   assert.match(r.text, /认证：/);
 });
 
-test('认证：英德站按非美国合规知识，只把 official 写成硬线', () => {
-  const de = certificationFor({title: 'Silicone Spatula', category: 'Kitchen & Dining', site: 'DE'});
-  assert.equal(de.kind, 'non-us');
-  assert.ok(de.hard.length > 0);
-  assert.match(de.text, /硬线/);
+test('认证：英德站区分站点店铺义务（GPSR/EPR）与品类认证硬线（CE/UKCA）', () => {
+  const plainDe = certificationFor({title: 'Silicone Spatula', category: 'Kitchen & Dining', site: 'DE'});
+  assert.equal(plainDe.kind, 'non-us');
+  assert.deepEqual(plainDe.hard, [], '普通厨具不应被 GPSR/EPR 一刀切进单品认证硬门');
+  assert.ok(plainDe.soft.some((x) => /GPSR|EPR/.test(x)));
+  assert.match(plainDe.text, /站点店铺级义务/);
+
+  const toyDe = certificationFor({title: 'Wooden Puzzle Toy for Kids', category: 'Spielzeug', site: 'DE'});
+  assert.ok(
+    toyDe.hard.some((x) => /CE/.test(x)),
+    'DE 玩具应命中 CE 品类认证硬线',
+  );
+  assert.match(toyDe.text, /硬线/);
+
+  const ledGb = certificationFor({title: 'USB LED Desk Lamp', category: 'Lighting', site: 'GB'});
+  assert.ok(
+    ledGb.hard.some((x) => /UKCA/.test(x)),
+    'GB 灯具应命中 UKCA/CE 硬线',
+  );
 });
 
 test('认证硬门：家纺只是 FTC 标签提醒，不进 hard，不能拿它淘汰', () => {

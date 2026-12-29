@@ -1,5 +1,5 @@
 // 从 flow.mjs 的 runFlow 拆出的阶段子模块（F-008 文件规模治理）：finalizeMarketPicks
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {BudgetExceeded, isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {keywordInput, runTask} from '../../../local/tasks.mjs';
 import {dailySnapshotTrend, TREND_THRESHOLDS} from '../trends.mjs';
 import {caveatCountOf, caveatHintsOf, chooseMainKeyword, isMissing, pickViable} from '../rules.mjs';
@@ -132,7 +132,7 @@ export async function finalizeMarketPicks(ctx) {
           if (p.verdict === '可做') p.verdict = '待核';
         }
       } catch (err) {
-        if (!(err instanceof BudgetExceeded)) throw err;
+        if (!(err instanceof BudgetExceeded) && !isBudgetStopError(err)) throw err;
         p.salesTrend = {ok: false, note: '调用上限'};
       }
     }
@@ -177,11 +177,16 @@ export async function finalizeMarketPicks(ctx) {
     if (reusedKw && !settings.deep) {
       // category_keywords 已返回主词 CPC 与转化率，纯初筛阶段直接复用，不重复花 1 次 keyword_detail
       m.verify.keywordRec = {name: main, keywords: reusedKw, reusedFromCategoryKeywords: true};
-    } else if (main && typeof adapter.keywordDetail === 'function') {
+    } else if (
+      main &&
+      typeof adapter.keywordDetail === 'function' &&
+      !String(m.market.status).startsWith('排除') &&
+      m.picks?.length > 0
+    ) {
       m.verify.keywordRec = await adapter.keywordDetail(main);
     }
   } catch (err) {
-    if (!(err instanceof BudgetExceeded)) throw err;
+    if (!(err instanceof BudgetExceeded) && !isBudgetStopError(err)) throw err;
     m.verify = {grouping: null, main: null, by: null, error: '调用上限'};
   }
   return {flow: 'next', trendDone, trendPaidLeft};

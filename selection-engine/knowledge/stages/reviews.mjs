@@ -267,7 +267,7 @@ export const REVIEWS_STAGE = {
     ]),
   }),
   needs: ['product', 'reviews'],
-  verdicts: Object.freeze({pass: '可改', near: '只能说明', fail: '硬伤'}),
+  verdicts: Object.freeze({pass: '口碑健康', near: '有痛点可改', fail: '硬伤', insufficient: '样本不足'}),
   lines: Object.freeze([
     L({
       key: 'rev.starMin',
@@ -318,7 +318,7 @@ export const REVIEWS_STAGE = {
     }),
     L({
       key: 'rev.themeCount',
-      label: '能定位的差评主题数',
+      label: '能定位的差评主题数（仅用于找改款抓手）',
       kind: '参考',
       value: 1,
       op: 'min',

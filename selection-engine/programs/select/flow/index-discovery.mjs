@@ -1,5 +1,5 @@
 // 从 flow.mjs 拆出的子模块（F-008 文件规模治理）：index-discovery.mjs
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {isMissing, NARROW, toRow, withBoard} from '../rules.mjs';
 import {discoveryPreFilter} from './market-rules.mjs';
 
@@ -86,7 +86,7 @@ export async function stageIndexMarketsCore(
       }
       res = {products};
     } catch (err) {
-      if (!(err instanceof BudgetExceeded)) throw err;
+      if (!isBudgetStopError(err)) throw err;
       stoppedBy = '调用上限';
       break;
     }

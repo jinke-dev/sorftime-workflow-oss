@@ -21,7 +21,17 @@
 // ⚠️ 实测坑 4：category_products_extended 的 main_image 是**数组**（7 张图），
 //   而 product_search 的 main_image 是单张字符串；同一转 productRecord 时不要当成单图。
 
-import {marketRecord, num, int, pct, pctPoints, money, provenance} from '../core/schema.mjs';
+import {
+  marketRecord,
+  num,
+  int,
+  pct,
+  pctPoints,
+  money,
+  provenance,
+  amazonSiteMeta,
+  dataArrayOrThrow,
+} from '../core/schema.mjs';
 import {starOf} from '../../knowledge/data-caliber.mjs';
 import {guardedCall as callTool} from '../core/budget.mjs';
 import {fromProductSearch, fromProductSearchItem} from './product.mjs';
@@ -57,7 +67,7 @@ export function fromCategorySearchRow(
     kind: 'category',
     id: String(row.node_id),
     name: row.category_name ?? null,
-    currency: 'USD',
+    currency: amazonSiteMeta(site).currency,
     locale: site,
     demand: {
       monthlySalesVolume: row.top100_monthly_sales_volume,
@@ -86,8 +96,7 @@ export function fromCategorySearch(
   raw,
   {platform = 'amazon', site = 'US', source = 'category_search_from_top_node'} = {},
 ) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error(`${source} 响应的 data 不是数组`);
+  const items = dataArrayOrThrow(raw, source);
   return {
     categories: items.map((r) => fromCategorySearchRow(r, {platform, site, source})),
     page: raw?.page ?? null,
@@ -99,8 +108,7 @@ export function fromCategorySearch(
  * 返回的是"名字 → 节点"的索引项，字段命名故意与 marketRecord 区分，避免被当成市场记录。
  */
 export function fromCategoryNameSearch(raw, {platform = 'amazon', site = 'US'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('category_name_search 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'category_name_search');
   return {
     matches: items.map((r) => ({platform, nodeId: String(r.node_id ?? ''), name: r.category_name ?? null, raw: r})),
     page: raw?.page ?? null,
@@ -157,8 +165,7 @@ export function fromLowPriceCategoryRow(row, {platform = 'amazon', site = 'US'} 
   };
 }
 export function fromLowPriceCategories(raw, {platform = 'amazon', site = 'US'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('category_low_price_search 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'category_low_price_search');
   const rows = items.map((r) => fromLowPriceCategoryRow(r, {platform, site}));
   return {
     categories: rows,
@@ -208,8 +215,7 @@ export function fromLowPriceProductRow(row, {platform = 'amazon', site = 'US'} =
   };
 }
 export function fromLowPriceProducts(raw, {site = 'US', nodeId = null} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('category_low_price_products 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'category_low_price_products');
   const products = items.map((r) => fromLowPriceProductRow(r, {site}));
   return {
     site,
@@ -260,8 +266,7 @@ export function fromExtendedProductRow(p, {platform = 'amazon', site = 'US'} = {
   };
 }
 export function fromExtendedProducts(raw, {platform = 'amazon', site = 'US'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('category_products_extended 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'category_products_extended');
   return {
     products: items.map((p) => fromExtendedProductRow(p, {platform, site})),
     // 实测该接口回包没有 page/page_count（与 product_search 不同），只有 data
@@ -377,8 +382,7 @@ export async function fetchCategoryKeywords(nodeId, {site = 'US', page = 1, keyw
     page,
     ...(keywordCategory ? {keyword_category: keywordCategory} : {}),
   });
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('category_keywords 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'category_keywords');
   return {
     nodeId: String(nodeId),
     keywords: items.map((r) => normalizeKeywordRow(r, {site, source: 'category_keywords'})),
@@ -485,8 +489,7 @@ export async function fetchPotentialProducts({
 
 /** category_tree：一级类目 + 各自的二级类目（node_id 可能是数字串，也可能是 amazon-devices 这类标识） */
 export function fromCategoryTree(raw, {site = 'US', platform = 'amazon'} = {}) {
-  const rows = raw?.data ?? [];
-  if (!Array.isArray(rows)) throw new Error('category_tree 响应的 data 不是数组');
+  const rows = dataArrayOrThrow(raw, 'category_tree');
   const categories = rows.map((r) => ({
     id: String(r.node_id ?? ''),
     name: r.category_name ?? null,
@@ -518,8 +521,7 @@ export async function fetchCategoryProducts(nodeId, {site = 'US', page = 1} = {}
  * 只认一种的后果：另一种形状整条走势读成 0 个点，这一调用（实测 25 额度一次）白花，报告里只写"判不了"。
  */
 export function fromCategoryTrend(raw, {nodeId = null, site = 'US'} = {}) {
-  const rows = raw?.data ?? [];
-  if (!Array.isArray(rows)) throw new Error('category_trend 响应的 data 不是数组');
+  const rows = dataArrayOrThrow(raw, 'category_trend');
   const points = [];
   const push = (ym, v) => {
     const p = String(ym ?? '').trim();
@@ -527,7 +529,7 @@ export function fromCategoryTrend(raw, {nodeId = null, site = 'US'} = {}) {
     const value = Number(v);
     if (/^\d{4}-\d{2}$/.test(period) && Number.isFinite(value) && value >= 0) points.push({period, value});
   };
-  const bareNumber = (x) => typeof x === 'number' || (typeof x === 'string' && /^\d+$/.test(x.trim()));
+  const bareNumber = (x) => typeof x === 'number' || (typeof x === 'string' && /^-?\d+(?:\.\d+)?$/.test(x.trim()));
   if (rows.length > 0 && rows.every(bareNumber)) {
     for (let i = 0; i + 1 < rows.length; i += 2) push(rows[i], rows[i + 1]);
   } else {
@@ -547,8 +549,7 @@ export async function fetchCategoryTrend(nodeId, {site = 'US'} = {}) {
  * main_image 是单张字符串。先转成 product_search 的形状，再走同一个解析器。
  */
 export function fromProductSearchFromName(raw, {site = 'US'} = {}) {
-  const rows = raw?.data ?? [];
-  if (!Array.isArray(rows)) throw new Error('product_search_from_name 响应的 data 不是数组');
+  const rows = dataArrayOrThrow(raw, 'product_search_from_name');
   const mapped = rows.map((p) => ({
     ...p,
     monthly_sales_volume: p.monthly_sale_volume,

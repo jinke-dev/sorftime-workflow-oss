@@ -112,7 +112,7 @@ export function tierOf(trialPlan, id) {
   if (hit(trialPlan.main)) return {tier: '主力'};
   if (hit(trialPlan.trial)) return {tier: '试款'};
   const w = trialPlan.watch.find((x) => String(x?.id ?? '') === String(id));
-  if (w) return {tier: '观察', planReason: w.planReason ?? null};
+  if (w) return {tier: '观察', planReason: w.reason ?? w.planReason ?? null};
   return null;
 }
 /** 一份 select.json → {rows, failed}。只认 candidates（深挖过的行）；nearMisses 没算过账，不扫 */

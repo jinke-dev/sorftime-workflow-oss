@@ -32,7 +32,7 @@ import {runMarketScan} from './flow/run-scan.mjs';
 import {recordScanResults} from './flow/record-scan.mjs';
 import {runDeepStage} from './flow/run-deep.mjs';
 import {runPostAdmissionChecks} from './flow/run-checks.mjs';
-import {buildFlowLimitations} from './flow/run-limitations.mjs';
+import {buildFlowLimitations, runWeightTopup} from './flow/run-limitations.mjs';
 import {buildPicklist} from './flow/run-picklist.mjs';
 import {finishPicklist} from './flow/run-finalize.mjs';
 import {buildFlowReport} from './flow/run-report.mjs';
@@ -191,6 +191,7 @@ export async function runFlow(
     }),
   );
   Object.assign(state, await runMarketScan({...state, sellerSenseGate}));
+  Object.assign(state, await runWeightTopup(state));
   Object.assign(state, await recordScanResults(state));
   Object.assign(state, await runDeepStage({...state, markSameOfferCostBasis}));
 
@@ -228,6 +229,10 @@ export async function runFlow(
     : allMarkets.flatMap((m) =>
         (m.picks ?? []).map((x) => {
           if (x.brand === undefined) x.brand = x.row?.brand ?? null;
+          if (x.title === undefined) x.title = x.row?.title ?? '';
+          if (x.price === undefined) x.price = x.row?.priceUsd ?? x.row?.price ?? null;
+          if (x.category === undefined) x.category = x.row?.category ?? m.rec?.name ?? '';
+          if (x.subCategory === undefined) x.subCategory = x.row?.subCategories?.[0]?.name ?? null;
           return x;
         }),
       );
@@ -237,6 +242,8 @@ export async function runFlow(
     budgetSoft: settings.budgetSoft === true,
     ownBrand: settings.ownBrand === true,
     brandAuthorized: settings.brandAuthorized === true,
+    factory: settings.factory === true,
+    site: adapter.site ?? 'US',
   });
   if (admissionTargets.length)
     log?.(`准入四问：拦下 ${admissionStats.blocked} 个（钱/证/牌），${admissionStats.unknown} 个货源或资质待核`);

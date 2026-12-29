@@ -5,10 +5,10 @@
 // 长期保留并进备份，不在这里删。默认只出计划，--run 才真删。
 import {existsSync, readdirSync, statSync, unlinkSync} from 'node:fs';
 import {join, resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {isMainModule} from '../platforms/core/is-main.mjs';
+import {REPO_ROOT} from './raw-log-store.mjs';
 
-const repoRoot = join(fileURLToPath(new URL('../..', import.meta.url)));
+const repoRoot = REPO_ROOT;
 export const DEFAULT_TRACE_DIR = join(repoRoot, 'out', 'audit', 'traces');
 export const DEFAULT_TRACE_RETENTION_DAYS = 90;
 

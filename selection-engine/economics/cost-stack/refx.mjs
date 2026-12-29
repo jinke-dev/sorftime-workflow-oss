@@ -100,6 +100,15 @@ export function refx(dossier, rate, {source = null, date = null, appliedAt = nul
       c.status = fbaSharePct <= SELECTION_LINES.fulfillmentShareMaxPct ? 'pass' : 'fail';
       c.detail = `履约费 ${sym}${fulfilment.usd} 占 ${fbaSharePct}%`;
     }
+    if (c.id === 'profit-scale' && netProfitAfterAd !== null) {
+      c.status = netProfitAfterAd > 0 ? 'pass' : 'fail';
+      c.detail = `扣广告后每单 ${sym}${netProfitAfterAd}${monthlyProfit !== null ? `，月净利 ${sym}${monthlyProfit}` : ''}`;
+    }
+  }
+  if (Array.isArray(d.checks) && d.checks.length) {
+    const anyFail = d.checks.some((c) => c.status === 'fail');
+    const anyPending = d.checks.some((c) => c.status === 'pending' || c.status === 'unknown');
+    d.gate = anyFail ? 'fail' : anyPending ? 'pending' : 'pass';
   }
   d.fx = {
     ...(d.fx ?? {}),

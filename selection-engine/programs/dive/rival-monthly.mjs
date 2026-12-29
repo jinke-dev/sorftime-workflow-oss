@@ -1,5 +1,5 @@
 // programs/dive/rival-monthly.mjs — 同月对比：它自己 vs 同款 vs 整类目（从 dive/flow.mjs 拆出）
-import {guardedCall} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../platforms/core/budget.mjs';
 import {normalizeTrendPoints} from '../../economics/sales-caliber.mjs';
 
 /**
@@ -55,7 +55,8 @@ export async function compareRivalMonthly({
         reviews: r.rating_count ?? null,
         values: take(flatToPoints(raw)),
       };
-    } catch {
+    } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       return null; /* 单条失败不影响这一节 */
     }
   });
@@ -65,7 +66,8 @@ export async function compareRivalMonthly({
           return take(
             flatToPoints(await guardedCall('category_trend', {node_id: String(node), amz_site: site, trend_index: 0})),
           );
-        } catch {
+        } catch (err) {
+          if (isBudgetStopError(err)) throw err;
           return null; /* 没类目走势就只比同款 */
         }
       })()
@@ -84,7 +86,9 @@ export async function compareRivalMonthly({
   let verdict = null;
   const pctText = (x) => (x === null || x === undefined ? '没取到' : `${x}%`);
   if (gSelf !== null) {
-    if (gRival !== null && gSelf <= Math.max(gRival, 0) * 1.5) {
+    if (gSelf <= 0) {
+      verdict = `它自己近两完整月 ${pctText(gSelf)}（未增长），同款 ${pctText(gRival)}、类目 ${pctText(gCat)}：不能判为在抢量，留意需求转弱`;
+    } else if (gRival !== null && gSelf <= Math.max(gRival, 0) * 1.5) {
       verdict = `同款也在涨（同款中位 ${gRival}%）：这一波主要是季节或大盘推的，备货要按淡季算`;
     } else if (gCat !== null && gSelf <= Math.max(gCat, 0) * 1.5) {
       verdict = `跟着整类目涨（类目 ${gCat}%），不是它自己的本事`;

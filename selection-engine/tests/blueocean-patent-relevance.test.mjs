@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 import {
   buildPatentRelevanceInput,
   patentRelevanceMap,
@@ -287,7 +287,7 @@ test('续跑补核复用已付费状态：旧 lookedUp 的公告号不再调 pat
 });
 
 test('桥接请求包：没有结果文件时写 request，已有结果不覆盖', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vision-req-'));
+  const dir = tempDir('vision-req-');
   const blocking = [{publicationNo: 'USD1', title: 'Cup', photo: 'https://img/1.png', similarity: 50}];
   assert.equal(
     writeBridgeRequest({asin: 'B0TEST', productImage: 'https://img/p.jpg', productTitle: 'Coaster', blocking, dir}),
@@ -303,5 +303,4 @@ test('桥接请求包：没有结果文件时写 request，已有结果不覆盖
     '已有结果文件就不覆盖',
   );
   assert.equal(writeBridgeRequest({asin: 'B0NONE', productImage: 'https://img/p.jpg', blocking: [], dir}), false);
-  fs.rmSync(dir, {recursive: true, force: true});
 });

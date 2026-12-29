@@ -1,3 +1,4 @@
+// @ts-check
 // usage.mjs — 账户剩余额度（common_usage_query，与平台无关）
 import {guardedCall} from './budget.mjs';
 import {int} from './schema.mjs';

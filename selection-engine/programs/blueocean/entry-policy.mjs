@@ -111,17 +111,16 @@ export function profileCapabilityCeilings(profile = {}, policy = null) {
   const budget = finiteOr(profile.budget?.firstOrderCny, 0);
   const exp = String(profile.experience ?? 'none');
 
-  // 2026-12-23 用户再次明确（恢复 12-18 定调）：上架超 24 个月硬筛；能力上限等于基线（unlockable 恒为 false）。
-  // 显式 --age-max-months / --mode 走 overrides 分支覆盖（那里的 ceiling 取显式值），不在这里放开。
+  // 上架月数是卖家定死硬线（默认 ≤24 个月），画像提升也不放宽上限
   const noAgeLimit = pol.ageMaxMonths === null || pol.ageMaxMonths === undefined;
-  const ageMaxMonths = noAgeLimit ? 24 : finiteOr(pol.ageMaxMonths, 24);
+  const baseAge = noAgeLimit ? 24 : finiteOr(pol.ageMaxMonths, 24);
+  const ageMaxMonths = baseAge;
 
   const baseVar = pol.maxVariationCount;
   let maxVariationCount;
   if (baseVar === null || baseVar === undefined) maxVariationCount = null;
   else {
-    // 2026-12-19 复核修正：上限起点就是 baseline 本身，不能再硬编码至少 3——
-    // 卖家明确最多 1/2 个变体时，没有相应能力就不能被 agent 抬回 3。
+    // 2026-12-19 复核修正：上限起点就是 baseline 本身，不能再硬编码至少 3
     const base = Math.max(0, finiteOr(baseVar, 3));
     let cap = base;
     if (caps.design) cap = Math.max(cap, 6);

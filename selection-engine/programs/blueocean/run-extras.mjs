@@ -37,90 +37,105 @@ export async function runExtras(ctx, candidateData) {
   // 商标公开检索（2026-12-15）：列表品牌是竞品品牌，在册与否属于常识信息（私标本来就要用自己的品牌）；
   // 真正要查的是卖家自己的品牌名（--seller-brand，可逗号分隔）。不是 clearance、不是法律意见。
   if (TRADEMARK_CHECK) {
-    for (const p of picks) {
-      const brand = String(p.brand ?? '').trim();
-      if (!brand) {
-        p.trademark = {ok: false, error: 'listing 没有品牌字段'};
-        continue;
-      }
-      const classes = suggestedNiceClasses(p.title ?? '');
-      const sr = await searchTrademarks({mark: brand, status: 'live', size: 20});
-      if (!sr.ok) {
-        p.trademark = {ok: false, brand, classes, source: 'USPTO tmsearch（公开库，非官方 API）', error: sr.error};
-        log(`   商标 ${p.asin} ${brand}：没查成（${sr.error}）`);
-      } else {
-        const a = assessTrademarkHits({mark: brand, hits: sr.hits, niceClasses: classes});
+    const isUs = String(SITE ?? 'US').toUpperCase() === 'US';
+    const office = SITE === 'GB' ? 'UKIPO' : SITE === 'DE' ? 'EUIPO / DPMA' : 'USPTO';
+    if (!isUs) {
+      for (const p of picks) {
         p.trademark = {
-          ok: true,
-          brand,
-          classes,
-          total: sr.total,
-          liveCount: a.liveCount,
-          exactLive: a.highRisk.slice(0, 5).map((r) => ({
-            serial: r.serial,
-            wordmark: r.wordmark,
-            classes: r.classes,
-            owner: r.owner?.slice(0, 1),
-            status: r.status,
-          })),
-          containsLive: a.mediumRisk
-            .slice(0, 3)
-            .map((r) => ({serial: r.serial, wordmark: r.wordmark, classes: r.classes, status: r.status})),
-          note: a.highRisk.length
-            ? '列表品牌是竞品在 USPTO 注册的商标（正常私标应换自己的品牌，不能复用它的品牌/logo）'
-            : a.liveCount
-              ? '有在册近似/相关商标，人工核'
-              : '在册库未检出同名商标（不是 clearance）',
-          source: 'USPTO tmsearch（公开库，非官方 API）',
-          at: new Date().toISOString(),
+          ok: false,
+          skipped: true,
+          site: SITE,
+          source: office,
+          error: `USPTO 公开库仅适用于 US 站；${SITE} 站请在 ${office} 手工检索（不是 clearance）`,
         };
-        log(`   商标 ${p.asin} ${brand}：在册命中 ${a.liveCount}｜同名 ${a.highRisk.length}`);
+        p.ownBrands = [];
       }
-      // 重点：卖家自己的品牌名
-      p.ownBrands = [];
-      for (const ob of OWN_BRANDS) {
-        if (ob.toLowerCase() === brand.toLowerCase()) {
-          p.ownBrands.push({ok: false, brand: ob, error: '与竞品列表品牌同名：私标不能沿用竞品品牌'});
+      log(`   商标公开检索跳过：USPTO 仅适用于 US 站，${SITE} 站请改查 ${office}`);
+    } else
+      for (const p of picks) {
+        const brand = String(p.brand ?? '').trim();
+        if (!brand) {
+          p.trademark = {ok: false, error: 'listing 没有品牌字段'};
           continue;
         }
-        const osr = await searchTrademarks({mark: ob, status: 'live', size: 20});
-        if (!osr.ok) {
-          p.ownBrands.push({ok: false, brand: ob, error: osr.error});
-          log(`   自有品牌商标 ${p.asin} ${ob}：没查成（${osr.error}）`);
-          continue;
+        const classes = suggestedNiceClasses(p.title ?? '');
+        const sr = await searchTrademarks({mark: brand, status: 'live', size: 20});
+        if (!sr.ok) {
+          p.trademark = {ok: false, brand, classes, source: 'USPTO tmsearch（公开库，非官方 API）', error: sr.error};
+          log(`   商标 ${p.asin} ${brand}：没查成（${sr.error}）`);
+        } else {
+          const a = assessTrademarkHits({mark: brand, hits: sr.hits, niceClasses: classes});
+          p.trademark = {
+            ok: true,
+            brand,
+            classes,
+            total: sr.total,
+            liveCount: a.liveCount,
+            exactLive: a.highRisk.slice(0, 5).map((r) => ({
+              serial: r.serial,
+              wordmark: r.wordmark,
+              classes: r.classes,
+              owner: r.owner?.slice(0, 1),
+              status: r.status,
+            })),
+            containsLive: a.mediumRisk
+              .slice(0, 3)
+              .map((r) => ({serial: r.serial, wordmark: r.wordmark, classes: r.classes, status: r.status})),
+            note: a.highRisk.length
+              ? '列表品牌是竞品在 USPTO 注册的商标（正常私标应换自己的品牌，不能复用它的品牌/logo）'
+              : a.liveCount
+                ? '有在册近似/相关商标，人工核'
+                : '在册库未检出同名商标（不是 clearance）',
+            source: 'USPTO tmsearch（公开库，非官方 API）',
+            at: new Date().toISOString(),
+          };
+          log(`   商标 ${p.asin} ${brand}：在册命中 ${a.liveCount}｜同名 ${a.highRisk.length}`);
         }
-        const oa = assessTrademarkHits({mark: ob, hits: osr.hits, niceClasses: classes});
-        p.ownBrands.push({
-          ok: true,
-          brand: ob,
-          total: osr.total,
-          liveCount: oa.liveCount,
-          exactLive: oa.highRisk
-            .slice(0, 5)
-            .map((r) => ({serial: r.serial, wordmark: r.wordmark, classes: r.classes, status: r.status})),
-          containsLive: oa.mediumRisk
-            .slice(0, 3)
-            .map((r) => ({serial: r.serial, wordmark: r.wordmark, classes: r.classes, status: r.status})),
-          note: oa.highRisk.length
-            ? '你的品牌名有同名在册商标：换名，或找律师看是否能注册/使用'
-            : oa.liveCount
-              ? '有近似/相关在册商标，人工核'
-              : '未检出同名在册商标（不是 clearance）',
-        });
-        log(`   自有品牌商标 ${p.asin} ${ob}：在册命中 ${oa.liveCount}｜同名 ${oa.highRisk.length}`);
+        // 重点：卖家自己的品牌名
+        p.ownBrands = [];
+        for (const ob of OWN_BRANDS) {
+          if (ob.toLowerCase() === brand.toLowerCase()) {
+            p.ownBrands.push({ok: false, brand: ob, error: '与竞品列表品牌同名：私标不能沿用竞品品牌'});
+            continue;
+          }
+          const osr = await searchTrademarks({mark: ob, status: 'live', size: 20});
+          if (!osr.ok) {
+            p.ownBrands.push({ok: false, brand: ob, error: osr.error});
+            log(`   自有品牌商标 ${p.asin} ${ob}：没查成（${osr.error}）`);
+            continue;
+          }
+          const oa = assessTrademarkHits({mark: ob, hits: osr.hits, niceClasses: classes});
+          p.ownBrands.push({
+            ok: true,
+            brand: ob,
+            total: osr.total,
+            liveCount: oa.liveCount,
+            exactLive: oa.highRisk
+              .slice(0, 5)
+              .map((r) => ({serial: r.serial, wordmark: r.wordmark, classes: r.classes, status: r.status})),
+            containsLive: oa.mediumRisk
+              .slice(0, 3)
+              .map((r) => ({serial: r.serial, wordmark: r.wordmark, classes: r.classes, status: r.status})),
+            note: oa.highRisk.length
+              ? '你的品牌名有同名在册商标：换名，或找律师看是否能注册/使用'
+              : oa.liveCount
+                ? '有近似/相关在册商标，人工核'
+                : '未检出同名在册商标（不是 clearance）',
+          });
+          log(`   自有品牌商标 ${p.asin} ${ob}：在册命中 ${oa.liveCount}｜同名 ${oa.highRisk.length}`);
+        }
+        try {
+          const td = join(REPO, 'out/trademark-evidence');
+          mkdirSync(td, {recursive: true});
+          writeFileSync(
+            join(td, `${p.asin}.json`),
+            `${JSON.stringify({...p.trademark, ownBrands: p.ownBrands}, null, 1)}\n`,
+            'utf8',
+          );
+        } catch {
+          /* 证据落盘失败不拦跑 */
+        }
       }
-      try {
-        const td = join(REPO, 'out/trademark-evidence');
-        mkdirSync(td, {recursive: true});
-        writeFileSync(
-          join(td, `${p.asin}.json`),
-          `${JSON.stringify({...p.trademark, ownBrands: p.ownBrands}, null, 1)}\n`,
-          'utf8',
-        );
-      } catch {
-        /* 证据落盘失败不拦跑 */
-      }
-    }
   }
 
   // 买家原声（默认关，--buyer-voice=N）：每个 1 次调用。

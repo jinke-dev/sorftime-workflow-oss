@@ -138,7 +138,7 @@ export function buildExperimentPlan(config, deps, {directions}) {
     inputs: {
       budget: budgetIntent,
       marginPct: MARGIN_PCT,
-      adBudgetCny: PROFILE.budget.adCny,
+      adBudgetCny: hasArg('capital-cap') && PROFILE.parsed?.budget?.adCny === undefined ? null : PROFILE.budget.adCny,
       buyerVoicePicks: BUYER_VOICE_N,
       sameGoodsImagePicks: SAME_GOODS_IMAGE_N,
     },
@@ -165,7 +165,20 @@ export function buildExperimentPlan(config, deps, {directions}) {
   delete LEGACY_COUNTS.indexSalesMin;
   delete LEGACY_COUNTS.indexSalesMax;
   delete LEGACY_COUNTS.contrarianCategoryQuota;
-  const LEGACY_V2_KEY = attemptSignature({...EXPERIMENT_PLAN, counts: LEGACY_COUNTS, version: 2, gates: V2_GATES});
+  const LEGACY_INPUTS = {...EXPERIMENT_PLAN.inputs};
+  if (PROFILE.parsed?.budget?.adCny === undefined) {
+    LEGACY_INPUTS.adBudgetCny = 2000;
+    if (LEGACY_INPUTS.budget?.kind === 'profile') {
+      LEGACY_INPUTS.budget = {...LEGACY_INPUTS.budget, adCny: 2000};
+    }
+  }
+  const LEGACY_V2_KEY = attemptSignature({
+    ...EXPERIMENT_PLAN,
+    counts: LEGACY_COUNTS,
+    inputs: LEGACY_INPUTS,
+    version: 2,
+    gates: V2_GATES,
+  });
   // 旧版整份报告方案指纹只留作历史兼容：事故旧轮用这个签名回填，能在同一轮原参数重跑时拦住。
   const LEGACY_SIGNATURE = attemptSignature({
     version: 1,

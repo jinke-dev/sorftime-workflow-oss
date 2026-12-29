@@ -1,3 +1,4 @@
+// @ts-check
 // schema.mjs — 全平台统一数据契约
 //
 // 设计原则（来自真实调用验证，不是设想）：
@@ -55,12 +56,15 @@ export const NULLISH = new Set([
   'n/a',
   '--',
 ]);
-/** 数值：-1/空串/无意义值 → null */
+/** 数值：-1/空串/纯空白/纯货币符号/无意义值 → null */
 export function num(v) {
   if (NULLISH.has(v)) return null;
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  const n = Number(String(v).replace(/[,，\s$]/g, ''));
-  return Number.isFinite(n) ? n : null;
+  const cleaned = String(v).replace(/[,，\s$]/g, '');
+  if (!cleaned || NULLISH.has(cleaned)) return null;
+  const n = Number(cleaned);
+  if (!Number.isFinite(n) || NULLISH.has(n)) return null;
+  return n;
 }
 /** 整数（件数/条数），不可为负 */
 export function int(v) {
@@ -149,12 +153,13 @@ export function first(v) {
  * 统一成 {name, nodeId, rank}。
  */
 export function amazonTaxonomy(raw) {
-  const cat = Array.isArray(raw?.category) ? {name: first(raw.category), nodeId: num(raw.category[1])} : null;
+  const nonEmptyId = (v) => (v == null || NULLISH.has(v) || String(v).trim() === '' ? null : String(v).trim());
+  const cat = Array.isArray(raw?.category) ? {name: first(raw.category), nodeId: nonEmptyId(raw.category[1])} : null;
   const subRaw = Array.isArray(raw?.sub_category) ? raw.sub_category[0] : null;
   const sub = Array.isArray(subRaw)
-    ? {name: subRaw[0] ?? null, nodeId: num(subRaw[1]), rank: num(subRaw[2])}
+    ? {name: subRaw[0] ?? null, nodeId: nonEmptyId(subRaw[1]), rank: num(subRaw[2])}
     : Array.isArray(subRaw?.[0])
-      ? {name: subRaw[0][0] ?? null, nodeId: num(subRaw[0][1]), rank: num(subRaw[0][2])}
+      ? {name: subRaw[0][0] ?? null, nodeId: nonEmptyId(subRaw[0][1]), rank: num(subRaw[0][2])}
       : null;
   return {category: cat, subCategory: sub};
 }
@@ -403,6 +408,55 @@ export function coverage(r) {
     ['profit', () => has(r.economics?.profitAvg)],
     ['ads', () => has(r.keywords?.cpc) || has(r.keywords?.theoreticalAcos90d)],
   ];
-  const got = checks.filter(([, fn]) => fn()).map(([k]) => k);
+  const got = checks.filter(([, fn]) => typeof fn === 'function' && fn()).map(([k]) => k);
   return {got, missing: checks.map(([k]) => k).filter((k) => !got.includes(k)), ratio: got.length / checks.length};
+}
+
+/** @type {Record<string, {currency: string, host: string}>} */
+const AMAZON_SITE_META = Object.freeze({
+  US: {currency: 'USD', host: 'www.amazon.com'},
+  GB: {currency: 'GBP', host: 'www.amazon.co.uk'},
+  UK: {currency: 'GBP', host: 'www.amazon.co.uk'},
+  DE: {currency: 'EUR', host: 'www.amazon.de'},
+  FR: {currency: 'EUR', host: 'www.amazon.fr'},
+  IT: {currency: 'EUR', host: 'www.amazon.it'},
+  ES: {currency: 'EUR', host: 'www.amazon.es'},
+  CA: {currency: 'CAD', host: 'www.amazon.ca'},
+  JP: {currency: 'JPY', host: 'www.amazon.co.jp'},
+  AU: {currency: 'AUD', host: 'www.amazon.com.au'},
+  MX: {currency: 'MXN', host: 'www.amazon.com.mx'},
+  BR: {currency: 'BRL', host: 'www.amazon.com.br'},
+  IN: {currency: 'INR', host: 'www.amazon.in'},
+  AE: {currency: 'AED', host: 'www.amazon.ae'},
+  SA: {currency: 'SAR', host: 'www.amazon.sa'},
+});
+
+/** 亚马逊站点元信息（币种/域名）
+ * @param {string} [site='US']
+ */
+export function amazonSiteMeta(site = 'US') {
+  const key = String(site || 'US').toUpperCase();
+  return AMAZON_SITE_META[key] ?? AMAZON_SITE_META.US;
+}
+
+const NO_DATA_STRING_RE =
+  /^(?:no (?:relevant )?data|no\b.*(?:data was found|found)|not found|暂无相关数据|无数据|please input keyword)/i;
+
+/**
+ * 列表解析器守卫：纯“无数据”文本返回空数组（兼容未归档月份/空趋势），
+ * 其余字符串（报错、额度不足、异常文本）显式抛错，避免静默吞成空列表。
+ * @param {any} raw
+ * @param {string} source
+ * @returns {any[]}
+ */
+export function dataArrayOrThrow(raw, source) {
+  if (typeof raw === 'string') {
+    if (NO_DATA_STRING_RE.test(raw.trim())) return [];
+    throw new Error(`${source} 返回非数组字符串（${raw.slice(0, 80)}）`);
+  }
+  const items = raw?.data ?? [];
+  if (!Array.isArray(items)) {
+    throw new Error(`${source} 响应的 data 不是数组`);
+  }
+  return items;
 }

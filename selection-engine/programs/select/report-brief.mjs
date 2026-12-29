@@ -67,6 +67,7 @@ export const briefMarket = (m) => {
   return {
     nodeId: String(rec.id ?? ''),
     name: rec.name ?? null,
+    monthlySales: m.recFull?.demand?.monthlySalesVolume ?? null,
     direction: rec.direction ?? null,
     score: m.score?.total ?? null,
     scoreParts: m.score?.parts ?? null,
@@ -198,6 +199,10 @@ export function toCandidate(market, item, econRow) {
     market: market.market.name,
     score: market.score?.total ?? null,
     id: r.id,
+    image: mainImageOf(r.product) ?? r.imageUrl ?? null,
+    brand: r.brand ?? null,
+    category: r.category ?? r.subCategories?.[0]?.name ?? market.market.name ?? null,
+    subCategory: r.subCategory ?? r.subCategories?.[0]?.name ?? null,
     board: r.board,
     rankInBoard: r.rank,
     bestRank: r.bestRank,

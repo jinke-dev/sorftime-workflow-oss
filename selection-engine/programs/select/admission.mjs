@@ -11,6 +11,8 @@
 //   ④ 货：货源数据不可信（货款占售价 <2.5% 或 1688 标题像配件）→ 成本不算数
 import {num} from '../../platforms/core/schema.mjs';
 import {isKnownBrand} from '../../knowledge/known-brands.mjs';
+import {assessCertification} from '../../knowledge/certification-matrix.mjs';
+import {nonUsChecks} from '../../knowledge/certification-non-us.mjs';
 
 /** 每条规矩的依据：哪来的、能不能改、出处在哪（2026-12-02 联网核实） */
 export const BASIS = Object.freeze({
@@ -104,12 +106,19 @@ export function admissionOf(p = {}, opts = {}) {
   }
 
   // ② 证（三态）：明确没有证书 → 不做；需要证书但还没核 → 未核
-  const hay = `${p.category ?? ''} ${p.title ?? ''}`;
-  const needsCert = ADMISSION.certCategories.test(hay);
+  // 2026-12-30：改用锚定词边界的知识库矩阵判定（非美国站走 nonUsChecks），不再用易误杀子串的裸正则
+  const siteKey = String(opts.site ?? 'US').toUpperCase();
+  const certHits =
+    siteKey === 'US'
+      ? assessCertification({title: p.title ?? '', category: p.category ?? ''}).hits.filter((h) => h.certGate !== false)
+      : (nonUsChecks({sites: [siteKey], title: p.title ?? '', category: p.category ?? ''})?.hard ?? []);
+  const needsCert = certHits.length > 0;
   if (needsCert && p.certConfirmed === false) {
     fails.push({code: 'cert', label: '认证没确认', why: '带电/儿童/食品接触/化妆品类：没有证书不能上'});
   } else if (needsCert && p.certConfirmed !== true) {
-    unknowns.push('类目要强制认证，证书还没核');
+    unknowns.push(
+      opts.factory === true ? '类目要强制认证（已声明有工厂，仍需核实证书是否齐备）' : '类目要强制认证，证书还没核',
+    );
   }
 
   // ③ 牌
@@ -181,8 +190,8 @@ export function applyAdmission(candidates = [], opts = {}) {
         brandAuthorized: c?.brandAuthorized ?? null,
         category: [c?.category, c?.subCategory].filter(Boolean).join(' '),
         title: c?.title ?? '',
-        costUsd: null,
-        supplierTitle: null,
+        costUsd: c?.econ?.cogsUsd ?? c?.econ?.costUsd ?? null,
+        supplierTitle: c?.econ?.offerTitle ?? c?.offerTitle ?? null,
       },
       {
         capitalCapUsd: opts.capitalCapUsd,
@@ -190,6 +199,8 @@ export function applyAdmission(candidates = [], opts = {}) {
         budgetSoft: opts.budgetSoft === true,
         ownBrand: opts.ownBrand,
         brandAuthorized: opts.brandAuthorized,
+        factory: opts.factory,
+        site: opts.site,
       },
     );
     if (supplyDoubt) r.unknowns.push(supplyDoubt);

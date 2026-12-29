@@ -14,7 +14,6 @@
 
 import {runMainAsExitCode} from '../platforms/core/entry-runner.mjs';
 import {dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {
   createReadStream,
@@ -29,11 +28,10 @@ import {
   renameSync,
   writeFileSync,
 } from 'node:fs';
-import {shanghaiStamp} from './raw-log-store.mjs';
+import {shanghaiStamp, REPO_ROOT} from './raw-log-store.mjs';
 import {tmpdir} from 'node:os';
 
-// @ts-check
-export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
+export const repoRoot = REPO_ROOT;
 export const DEFAULT_BACKUP_DIR = join(repoRoot, 'out', 'backup');
 export const DEFAULT_KEEP = 14;
 export const BACKUP_FORMAT = 1;
@@ -150,6 +148,8 @@ export function collectBackupSources(root, backupDir) {
     if (isInside(abs, resolvedBackup)) continue;
     try {
       const rel = relPath(resolvedRoot, abs);
+      // 跳过一次性调试/全量测试日志，不把临时输出塞进每日快照
+      if (/^out\/audit\/(?:_[^/]*\.log|test-full-[^/]*\.log)$/.test(rel)) continue;
       byRel.set(rel, resolve(abs));
     } catch {
       // 越界/链接等异常来源不进备份
@@ -232,14 +232,14 @@ export function backupUsage(backupDir = DEFAULT_BACKUP_DIR) {
   const seen = new Map();
   let diskBytes = 0;
   const countDisk = (abs) => {
-    const st = statSync(abs);
+    const st = statSync(abs, {bigint: true});
     if (st.ino) {
       const key = `${st.dev}:${st.ino}`;
       if (seen.has(key)) return;
       seen.set(key, true);
-      diskBytes += st.size;
+      diskBytes += Number(st.size);
     } else {
-      diskBytes += st.size / Math.max(1, st.nlink || 1);
+      diskBytes += Number(st.size) / Math.max(1, Number(st.nlink) || 1);
     }
   };
   const walk = (dir) => {
@@ -296,8 +296,6 @@ export function pruneSnapshots(backupDir, keep, currentId) {
   }
   return removed;
 }
-
-// @ts-check
 
 /**
  * 建一份完整快照。没变化的大文件硬链接到上一份，变化或新增的才复制。

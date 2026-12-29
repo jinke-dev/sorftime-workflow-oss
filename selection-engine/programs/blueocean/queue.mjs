@@ -13,7 +13,7 @@
 // queueStatus/patentStatus/economicsStatus 继续作为细分账本；缺证据是 pending，不是 rejected。
 import {DECISION, prepareCandidate, applyAttemptOutcome, markNotReached} from './decision-state.mjs';
 import {isBudgetStopError} from '../../platforms/core/budget.mjs';
-import {QUALIFICATION_EVIDENCE_INCOMPLETE, qualificationOf} from './qualification.mjs';
+import {QUALIFICATION_EVIDENCE_INCOMPLETE, assertOnlyReordered, qualificationOf} from './qualification.mjs';
 import {buildStageReviews} from './stage-review.mjs';
 
 /** 每个阶段的"最坏开销"（按工具标价上限推，不按平均；2026-12-11 审计口径） */
@@ -96,6 +96,7 @@ export async function runBatches({
   queue,
   want,
   batchSize,
+  preVerify = null,
   verify,
   state,
   stopLoss = {},
@@ -130,16 +131,72 @@ export async function runBatches({
   while ((evaluateAll || out.qualified.length < target) && queue.length) {
     const batch = queue.splice(0, size);
     const rec = {index: out.batches.length + 1, candidates: batch.map((c) => c.asin), outcomes: []};
-    for (let i = 0; i < batch.length; i += 1) {
-      const c = batch[i];
+    // 两阶段批次验证（2026-12-30）：传了 preVerify 时，先跑完便宜阶段（算账/广告/预算），
+    // 再把幸存者按「暂定缺口最少 → 扣广告净利最高 → 毛利率最高」排序进专利阶段，合格够 want 即停。
+    let runList = batch;
+    const preDoneResults = new Map();
+    if (typeof preVerify === 'function') {
+      const survivors = [];
+      let stoppedPre = null;
+      for (const c of batch) {
+        c.flowStatus = 'checking';
+        if (stoppedPre) {
+          preDoneResults.set(c, stoppedPre);
+          continue;
+        }
+        let pre;
+        try {
+          pre = await preVerify(c, state);
+        } catch (err) {
+          if (!isBudgetStopError(err)) throw err;
+          pre = {
+            done: true,
+            result: {
+              status: 'unchecked',
+              stage: 'budget',
+              reason: String(err?.message ?? err),
+              reasonCodes: ['BUDGET_LIMIT'],
+            },
+          };
+        }
+        if (pre?.done) {
+          preDoneResults.set(c, pre.result);
+          if (pre.result?.status === 'unchecked') stoppedPre = pre.result;
+        } else {
+          survivors.push(c);
+        }
+      }
+      if (survivors.length > 1) {
+        const beforeSort = survivors.slice();
+        const flagsOf = (c) => (Array.isArray(c?.gradingGaps) ? c.gradingGaps.length : 0);
+        const netOf = (c) =>
+          Number.isFinite(Number(c?.account?.netAfterAd)) ? Number(c.account.netAfterAd) : -Infinity;
+        const marginOf = (c) =>
+          Number.isFinite(Number(c?.account?.grossMarginPct)) ? Number(c.account.grossMarginPct) : -Infinity;
+        survivors.sort((a, b) => flagsOf(a) - flagsOf(b) || netOf(b) - netOf(a) || marginOf(b) - marginOf(a));
+        assertOnlyReordered(beforeSort, survivors);
+      }
+      runList = [...survivors, ...batch.filter((c) => preDoneResults.has(c))];
+    }
+    for (let i = 0; i < runList.length; i += 1) {
+      const c = runList[i];
       c.flowStatus = 'checking';
       // 守卫按本轮积分硬预算逐次硬停会抛 BudgetExceeded：在这里优雅转成 unchecked 停机，保证剩余候选照标、报告照出（不崩溃丢轮）
       let r;
-      try {
-        r = await verify(c, state);
-      } catch (err) {
-        if (!isBudgetStopError(err)) throw err;
-        r = {status: 'unchecked', stage: 'budget', reason: String(err?.message ?? err), reasonCodes: ['BUDGET_LIMIT']};
+      if (preDoneResults.has(c)) {
+        r = preDoneResults.get(c);
+      } else {
+        try {
+          r = await verify(c, state);
+        } catch (err) {
+          if (!isBudgetStopError(err)) throw err;
+          r = {
+            status: 'unchecked',
+            stage: 'budget',
+            reason: String(err?.message ?? err),
+            reasonCodes: ['BUDGET_LIMIT'],
+          };
+        }
       }
       let status = String(r?.status ?? 'unchecked');
       let result = r;
@@ -192,7 +249,7 @@ export async function runBatches({
 
       if (status === 'unchecked') {
         // 预算/调用到线：本批后面没跑的也标 unchecked，不假装查过
-        for (const rest of batch.slice(i + 1)) {
+        for (const rest of runList.slice(i + 1)) {
           mark(rest, 'unchecked', {queueReason: r?.reason ?? null, reasonCodes: ['BUDGET_LIMIT']});
           out.unchecked.push(rest);
           rec.outcomes.push({asin: rest.asin, status: 'unchecked', stage: null, reason: r?.reason ?? null});
@@ -202,7 +259,7 @@ export async function runBatches({
         break;
       }
       if (out.stopCode === 'STOP_LOSS') {
-        for (const rest of batch.slice(i + 1)) {
+        for (const rest of runList.slice(i + 1)) {
           mark(rest, 'unchecked', {queueReason: out.stop, reasonCodes: ['STOP_LOSS']});
           out.unchecked.push(rest);
           rec.outcomes.push({asin: rest.asin, status: 'unchecked', stage: null, reason: out.stop});
@@ -211,7 +268,7 @@ export async function runBatches({
       }
       if (!evaluateAll && out.qualified.length >= target) {
         // 合格数到了：本批剩下没跑的不算"没查到"，是"没轮到"，单独标出来
-        for (const rest of batch.slice(i + 1)) {
+        for (const rest of runList.slice(i + 1)) {
           markNotReached(rest, 'TARGET_REACHED');
           rest.patentStatus = rest.patentStatus ?? null;
           rest.economicsStatus = rest.economicsStatus ?? 'not_run';

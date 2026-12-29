@@ -17,6 +17,7 @@
 //      的进程内状态），同进程并发跑两个程序会互相踩账——所以仓库里声明的链默认不用 parallel。
 //   ② 链里某一步失败，图引擎就停在那一节点（status=failed），后面的步骤不跑。
 import {END, defineGraph, fanOutJoin, resumeGraph, runGraph} from '../runtime/graph.mjs';
+import {loadCheckpoint} from '../runtime/state.mjs';
 import {PROGRAMS, loadCatalog, toArgv} from './catalog.mjs';
 import {parseArgs} from './shared.mjs';
 
@@ -46,7 +47,7 @@ function titleOf(plan, ref) {
 function planOne(doc, ref, user, node, step = {}) {
   const plan = toArgv(doc, ref, {...(step.args ?? {}), ...user});
   if (!plan) return {node, ref, error: '环节链里没有这个环节或数据面：' + ref};
-  if (!plan.argv.length) return {node, ref, error: plan.note ?? '环节 ' + ref + ' 还没上线'};
+  if (plan.entry?.status === '计划') return {node, ref, error: plan.note ?? '环节 ' + ref + ' 还没上线'};
   if (plan.missing.length) {
     return {
       node,
@@ -204,7 +205,9 @@ export async function resumeChain(
   decision,
   {user = {}, runStage = defaultRunStage, stateDir, maxSteps} = {},
 ) {
-  const {graph, plan} = buildChainGraph(doc, chain, {user, runStage, maxSteps});
+  const ckpt = loadCheckpoint(runId, {dir: stateDir});
+  const mergedUser = {...(ckpt?.input?.user ?? {}), ...user};
+  const {graph, plan} = buildChainGraph(doc, chain, {user: mergedUser, runStage, maxSteps});
   const res = await resumeGraph(graph, runId, decision, {stateDir, persist: true});
   return {...res, plan, graph};
 }

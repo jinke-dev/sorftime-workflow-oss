@@ -2,12 +2,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import {join} from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 import {downloadPdf, claimsFromPdf} from '../programs/blueocean/claims-pdf.mjs';
 import {splitClaims} from '../programs/blueocean/claims.mjs';
 
-const tmp = () => fs.mkdtempSync(join(os.tmpdir(), 'dsh-claims-'));
+const tmp = () => tempDir('dsh-claims-');
 const fakeFetch =
   (bytes = 4000) =>
   async () => ({ok: true, arrayBuffer: async () => new Uint8Array(bytes).buffer});

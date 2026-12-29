@@ -40,19 +40,24 @@ export function buildExtraEvidenceBranches(state, deps) {
       ? {
           reddit: async () => {
             let redditRaw = null;
+            const errStart = errors.length;
             let parsed = await call(
               'reddit',
               async () => {
                 redditRaw = await deps.redditSearch(socialKeyword, {page: 1});
                 return analyzeRedditPosts(redditRaw, {keyword: socialKeyword});
               },
-              {
+              null,
+            );
+            if (!parsed) {
+              const latestErr = errors.slice(errStart).at(-1)?.error ?? '';
+              parsed = {
                 ok: false,
                 keyword: socialKeyword,
                 missing: ['redditPosts'],
-                note: `Reddit 取数失败：${errors.at(-1)?.error ?? ''}`,
-              },
-            );
+                note: `Reddit 取数失败：${latestErr}`,
+              };
+            }
             if (parsed?.ok && useLocal) {
               const input = redditInput(toRedditRows(redditRaw), socialKeyword);
               if (input.posts.length) {
@@ -279,24 +284,6 @@ export function buildExtraEvidenceBranches(state, deps) {
             ),
         }
       : {}),
-    // TikTok 品牌：商品行有品牌名就按品牌搜（tiktok_brand_search_from_name），看这个牌子在卖什么
-    ...(platform === 'tiktok'
-      ? {
-          brand: () =>
-            call(
-              'brand',
-              async () => {
-                const brand = String(product?.brand ?? '').trim();
-                if (!brand) return {brand: null, note: '商品行没有品牌名，没查品牌'};
-                const res = await deep(day, 'brand', brand, () =>
-                  deps.tiktok.brandSearchFromName({queryType: 2, name: brand, page: 1, site}),
-                );
-                const rows = Array.isArray(res?.data) ? res.data : [];
-                return {brand, count: rows.length, top: rows.slice(0, 3)};
-              },
-              null,
-            ),
-        }
-      : {}),
+    // TikTok 品牌搜接口（tiktok_brand_search_from_name）回包未核实且候选行无可靠品牌字段，已移除死调用
   };
 }

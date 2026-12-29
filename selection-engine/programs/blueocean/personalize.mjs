@@ -3,7 +3,8 @@
 // 只做纯计算，不调接口、不花积分；所有结论都带"为什么"，不做 100 分假精确。
 // 硬约束（预算/重量/MOQ/认证/禁忌/毛利线）先过滤，再排序；风险证据不参与加分补偿。
 
-import {TABOO_RE} from './profile.mjs';
+import {symbolOfCurrencyOrSite} from './report-format.mjs';
+import {TABOO_RE, titleHitsTaboo} from './profile.mjs';
 import {stressScenarios} from '../../economics/stress-test.mjs';
 import {seedDisposition, wordBankWeight, isBulkyPhrase, WIDE_WORD_CATS} from './seed-pick.mjs';
 import {pickDiverseGroupWords, wordClusterOf} from './direction-diversity.mjs';
@@ -18,7 +19,7 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number.is
  * @returns {{verdict:'fit'|'conditional'|'mismatch', reasons:string[], gaps:string[], tags:string[]}}
  */
 export function tabooHits(profile = {}, title = '') {
-  return (profile.taboos ?? []).filter((t) => TABOO_RE[t]?.test(String(title ?? '')));
+  return (profile.taboos ?? []).filter((t) => titleHitsTaboo(t, title));
 }
 
 /**
@@ -100,14 +101,22 @@ export function matchCandidate({profile = {}, candidate = {}} = {}) {
   if (margin === null) gaps.push('毛利还没算');
 
   // 匹配理由
+  const star = num(candidate.star ?? candidate.ratings);
+  const hasAPlus = candidate.hasAPlus ?? candidate.signals?.hasAPlus ?? null;
+  const hasVideo = candidate.hasVideo ?? candidate.signals?.hasVideo ?? null;
   if (!caps.design) reasons.push('不用改款、不用开模，白牌现货就能做');
+  else if ((star !== null && star <= 4.1) || candidate.demand?.buyerVoice?.has === true)
+    reasons.push('评分偏低或存在痛点，有改款空间，匹配你的设计改款能力');
+  if (caps.content && (hasAPlus === false || hasVideo === false || (star !== null && star < 4.1)))
+    reasons.push('竞品缺 A+/视频或评分一般，匹配你的内容拍摄能力');
   if (!caps.supplyChain && moq !== null && moq <= 10) reasons.push(`起订 ${moq} 件，没工厂也能拿样`);
+  const curSym = symbolOfCurrencyOrSite(candidate.currency ?? candidate.site ?? profile.site ?? 'US');
   if (price !== null && prefs.priceMin !== undefined && price >= prefs.priceMin)
-    reasons.push(`售价 $${price} 在你的价格带里`);
+    reasons.push(`售价 ${curSym}${price} 在你的价格带里`);
   if (weight !== null && cons.maxWeightKg !== undefined && weight <= cons.maxWeightKg)
     reasons.push('轻小件，头程和仓储压力低');
   if (margin !== null && margin >= (goals.minMarginPct ?? 0) + 10) reasons.push(`毛利 ${margin}% 比你的目标高出一截`);
-  if (net !== null && net > 3) reasons.push(`扣广告后每单还能剩 $${net.toFixed(2)}`);
+  if (net !== null && net > 3) reasons.push(`扣广告后每单还能剩 ${curSym}${net.toFixed(2)}`);
 
   const verdict = gaps.length ? 'conditional' : 'fit';
   return {verdict, reasons, gaps, tags: hitTaboos};
@@ -131,10 +140,29 @@ export function rankCandidates({profile = {}, policy = {}, candidates = []} = {}
     ranked.push(row);
   }
   const tier = {fit: 0, conditional: 1};
+  const gradeOrder = {A: 0, B: 1, C: 2};
+  const risk = String(profile.risk ?? 'normal');
   ranked.sort((a, b) => {
     const ta = tier[a.personalization.verdict] ?? 2;
     const tb = tier[b.personalization.verdict] ?? 2;
     if (ta !== tb) return ta - tb;
+    if (risk === 'conservative') {
+      const ga = gradeOrder[a.grade?.letter] ?? 3;
+      const gb = gradeOrder[b.grade?.letter] ?? 3;
+      if (ga !== gb) return ga - gb;
+      const ha = num(a.headroomPct) ?? -1;
+      const hb = num(b.headroomPct) ?? -1;
+      if (hb !== ha) return hb - ha;
+      const aa = num(a.adBill?.adWordSharePct) ?? 999;
+      const ab = num(b.adBill?.adWordSharePct) ?? 999;
+      if (aa !== ab) return aa - ab;
+    } else if (risk === 'aggressive') {
+      const ua =
+        (num(a.sales) ?? 0) * Math.max(0, num(a.account?.grossProfit ?? a.netAfterAd ?? a.account?.netAfterAd) ?? 0);
+      const ub =
+        (num(b.sales) ?? 0) * Math.max(0, num(b.account?.grossProfit ?? b.netAfterAd ?? b.account?.netAfterAd) ?? 0);
+      if (ub !== ua) return ub - ua;
+    }
     const na = num(a.netAfterAd ?? a.account?.netAfterAd) ?? -Infinity;
     const nb = num(b.netAfterAd ?? b.account?.netAfterAd) ?? -Infinity;
     if (nb !== na) return nb - na;

@@ -83,10 +83,10 @@ function findKeyword(market, keywords = []) {
   return hit ? keywordView(hit) : null;
 }
 
-/** 竞争事实：只列平台实测的集中度字段。TikTok 只有 top10 口径，别的平台是 top3 口径，不互相冒充 */
+/** 竞争事实：只列平台实测的集中度字段。TikTok 与 Temu 只有 top10 口径，别的平台是 top3 口径，不互相冒充 */
 function competitionFacts(platform, view) {
   const facts = [];
-  if (platform === 'tiktok') {
+  if (platform === 'tiktok' || platform === 'temu') {
     if (isNum(view.top10ProductShare)) facts.push({label: 'top10 商品', value: fmtPct(view.top10ProductShare)});
     if (isNum(view.top10SellerShare)) facts.push({label: 'top10 卖家', value: fmtPct(view.top10SellerShare)});
     if (isNum(view.shopCount)) facts.push({label: '店铺数', value: fmtInt(view.shopCount)});
@@ -152,7 +152,7 @@ export function marketMetrics(platform, market, {keywords = [], keyword = null} 
       availableProductCount: isNum(demand.availableProductCount) ? demand.availableProductCount : null,
       productCount: isNum(demand.productCount) ? demand.productCount : null,
     },
-    competition: {facts, scope: platform === 'tiktok' ? 'top10 口径' : 'top3 口径'},
+    competition: {facts, scope: platform === 'tiktok' || platform === 'temu' ? 'top10 口径' : 'top3 口径'},
     profit: {
       avg: profitAvg,
       min: isNum(eco.profitMin) ? eco.profitMin : null,

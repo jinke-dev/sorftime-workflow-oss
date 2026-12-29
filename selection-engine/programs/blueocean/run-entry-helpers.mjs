@@ -4,7 +4,13 @@ import {econPrecheck} from './econ-precheck.mjs';
 import {recordBudgetStop, resolveAdShareFallback} from './entry-fallbacks.mjs';
 import {applyEntryWeightGate} from './run-entry-weight.mjs';
 import {applyFreshFaceGateCtx} from './run-entry-freshface.mjs';
-import {readDetailCache, writeDetailCache, reuseDaysOf} from './reuse-cache.mjs';
+import {
+  readDetailCache,
+  readTrafficTermsCache,
+  writeDetailCache,
+  writeTrafficTermsCache,
+  reuseDaysOf,
+} from './reuse-cache.mjs';
 
 export async function prePaidEntryChecks(ctx, es, m, p, st, {perMarketCap, expensiveCap, senseById}) {
   const {SITE, CREDIT_BUDGET, P_REVIEW_MAX, P_SALES_MIN, P_SALES_MAX, P_PRICE_MIN, P_PRICE_MAX} = ctx;
@@ -230,7 +236,14 @@ export async function fetchEntryTrafficTerms(ctx, es, m, p) {
   let adKeyword = null;
   let trafficTerms = [];
   try {
-    const tt = await callCapability(amazonAdapter, 'product.trafficTerms', p.asin, {site: SITE});
+    const reuseDays = reuseDaysOf(ctx);
+    let tt = reuseDays > 0 && ctx.REPO ? readTrafficTermsCache(ctx.REPO, SITE, p.asin, {days: reuseDays}) : null;
+    if (tt === null) {
+      tt = await callCapability(amazonAdapter, 'product.trafficTerms', p.asin, {site: SITE});
+      if (reuseDays > 0 && ctx.REPO && tt !== null && tt !== undefined) {
+        writeTrafficTermsCache(ctx.REPO, SITE, p.asin, tt);
+      }
+    }
     trafficTerms = Array.isArray(tt?.rows) ? tt.rows : [];
     es.trafficByAsin.set(String(p.asin), trafficTerms);
     mainTerm = pickMainTerm(trafficTerms);
@@ -318,8 +331,10 @@ export async function runAdAndSameGoodsChecks(
     price: p.price,
     feePct: costPct,
     adSharePct,
+    adClickRatio: num(mainTerm?.adTrafficRatio),
     minMarginPct: MIN_MARGIN_PCT ?? POLICY.minMarginPct ?? 20,
     category: m.name,
+    site: SITE,
   });
   if (econ.checked && !econ.pass) {
     dropped.econPrecheck = (dropped.econPrecheck ?? 0) + 1;

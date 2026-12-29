@@ -468,7 +468,11 @@ test('接线、字典与竖线转义：market VIEWS 17 个视角、文档同步�
   assert.equal(metricSpec('competition.newEntrantWindows').entity, 'category');
   assert.equal(metricSpec('voice.reviewPainThemes').entity, 'child_asin');
   const mdDict = dictionaryMarkdown();
-  assert.equal(mdDict, readFileSync(REPO + '/docs/蓝海数据字典.md', 'utf8'), '字典 md 与代码生成结果一致');
+  assert.equal(
+    mdDict,
+    readFileSync(REPO + '/docs/蓝海数据字典.md', 'utf8').replace(/\r\n/g, '\n'),
+    '字典 md 与代码生成结果一致',
+  );
 
   // 标题里带竖线和换行，渲染表格时不能多出列
   const evil = renderMarket({

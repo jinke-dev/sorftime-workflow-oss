@@ -4,7 +4,7 @@ import {rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {readFresh, slug, writeCache} from '../../../platforms/core/response-cache.mjs';
-import {BudgetExceeded, guardedCall} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../../platforms/core/budget.mjs';
 import {screenIpRisk} from '../../../compliance/ip-check.mjs';
 
 import {CURRENCY_SYMBOL} from '../../../platforms/core/schema.mjs';
@@ -201,7 +201,7 @@ export async function completeMarketWithReport(adapter, rec, full) {
     const platformReport = await adapter.getCategoryReport(String(rec.id));
     return {...full, platformReport};
   } catch (err) {
-    if (err instanceof BudgetExceeded) throw err;
+    if (isBudgetStopError(err)) throw err;
     return {...full, platformReportError: String(err?.message ?? err).slice(0, 120)};
   }
 }

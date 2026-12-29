@@ -149,15 +149,15 @@ export function scanCompetitors(
     topBrand: topBrand
       ? {
           name: topBrand[0],
-          monthlySales: round1(topBrand[1]),
-          salesSharePct: totalSales ? round1((topBrand[1] / totalSales) * 100) : null,
+          monthlySales: sales.length ? round1(topBrand[1]) : null,
+          salesSharePct: totalSales > 0 ? round1((topBrand[1] / totalSales) * 100) : null,
         }
       : null,
     price: prices.length
       ? {min: Math.min(...prices), max: Math.max(...prices), median: round2(median(prices)), count: prices.length}
       : null,
     monthlySalesSum: sales.length ? round1(totalSales) : null,
-    top5SalesSharePct: totalSales ? round1((top5 / totalSales) * 100) : null,
+    top5SalesSharePct: sales.length && totalSales > 0 ? round1((top5 / totalSales) * 100) : null,
     maxReviews,
     reviewBarrier: barrier
       ? {
@@ -169,7 +169,7 @@ export function scanCompetitors(
     newEntrants: {
       windowMonths: newWithinMonths,
       count: newEntrants.length,
-      sharePct: matched.length ? round1((newEntrants.length / matched.length) * 100) : null,
+      sharePct: launched.length ? round1((newEntrants.length / launched.length) * 100) : null,
       latest: newEntrants
         .map((r) => r.launchedAt)
         .sort()

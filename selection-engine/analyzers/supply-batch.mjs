@@ -13,7 +13,7 @@
 import {CONFIG} from '../economics/config.mjs';
 import {estimateLandedCost} from '../platforms/ali1688/cost.mjs';
 import {num} from '../platforms/core/schema.mjs';
-import {BudgetExceeded} from '../platforms/core/budget.mjs';
+import {BudgetExceeded, isBudgetStopError} from '../platforms/core/budget.mjs';
 
 // ---------------------------------------------------------------- 口径常量
 
@@ -339,7 +339,7 @@ export function summarize(rows = []) {
 /** 把一次 joinSupply 的返回压成报告行。缺什么留 null，不补 0。 */
 export function rowFromSupply({asin, product, res}) {
   const values = res?.economics?.values ?? {};
-  const priceUsd = num(product?.price);
+  const priceUsd = num(product?.priceUsd ?? product?.price);
   const freightUsd = num(res?.landed?.freight?.perPackageUsd);
   return {
     asin,
@@ -495,7 +495,7 @@ export async function runBatch({
         impliedAcosPct: row.impliedAcosPct,
       });
     } catch (err) {
-      const isBudget = err instanceof BudgetExceeded || err?.name === 'BudgetExceeded';
+      const isBudget = err instanceof BudgetExceeded || isBudgetStopError(err);
       if (isBudget) {
         stoppedBy = 'budget';
         rows.push({asin, title, status: 'skipped', reason: `额度上限触发：${String(err?.message ?? err)}`});

@@ -7,8 +7,8 @@ offlineEnv();
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 
 const {isWorkBuddyEnv, proxyEnvValue, proxyFailureHint, WORKBUDDY_DEFAULT_CLOUD_WAIT_MS} =
   await import('../platforms/core/workbuddy-env.mjs');
@@ -28,7 +28,7 @@ const {parseHarnessBridgeArgs, main: harnessBridgeMain} = await import('../progr
 const {gradeCandidate} = await import('../programs/blueocean/grade.mjs');
 const {buildStageReviews} = await import('../programs/blueocean/stage-review.mjs');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'wb-compat-test-'));
+const tmp = () => tempDir('wb-compat-test-');
 
 // ---------- 1. WorkBuddy 环境识别 ----------
 

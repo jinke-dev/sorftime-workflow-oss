@@ -8,7 +8,7 @@ import {platformLabel} from '../brief/platforms.mjs';
 import {DAILY_TARGETS} from './constants.mjs';
 import {cnDay, list} from './status.mjs';
 
-export async function runCollectAndSelectPhases(ctx, {platforms, maxCalls, backfillMax, over}) {
+export async function runCollectAndSelectPhases(ctx, {platforms, maxCalls, backfillMax, selectPlans = null, over}) {
   const {args, day, log, dry, step, series} = ctx;
   if (args.collect && !over) {
     for (const p of platforms) {
@@ -53,10 +53,11 @@ export async function runCollectAndSelectPhases(ctx, {platforms, maxCalls, backf
       },
     });
   }
-  if (args.select) {
+  if (args.select && !over) {
     const picks = list(args.select);
     const {dailyPlan} = await import('../daily.mjs');
-    const plans = picks.map((p) => dailyPlan({platform: p}));
+    const plans =
+      selectPlans ?? picks.map((p) => dailyPlan({platform: p, ...(args.max === undefined ? {} : {max: maxCalls})}));
     for (const plan of plans) {
       await step(`日常选品 ${plan.platform}`, {
         credit: true,

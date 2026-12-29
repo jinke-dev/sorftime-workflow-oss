@@ -43,11 +43,11 @@ export function fromVideoItem(v, {site = 'US', tool = 'tiktok_video_search_from_
       category: v.author_category && v.author_category !== '未分类' ? String(v.author_category) : null,
       // 实测坑：0 与未采到不可区分 → null
       fansCount: positiveOrNull(v.author_fans_count),
-      recent30dFansGrowth: int(v.author_recent_30day_fans_growth),
+      recent30dFansGrowth: num(v.author_recent_30_day_fans_growth ?? v.author_recent_30day_fans_growth),
       likeCount: positiveOrNull(v.author_like_count),
-      recent30dLikeCount: int(v.author_recent_30day_like_count),
+      recent30dLikeCount: num(v.author_recent_30_day_like_count ?? v.author_recent_30day_like_count),
       videoCount: positiveOrNull(v.author_video_count),
-      recent30dVideoCount: int(v.author_recent_30day_video_count),
+      recent30dVideoCount: num(v.author_recent_30_day_video_count ?? v.author_recent_30day_video_count),
     },
     metrics: {
       views: int(v.views),

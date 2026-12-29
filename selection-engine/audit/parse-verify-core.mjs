@@ -31,8 +31,11 @@ function looksLikeNoDataText(value) {
   const t = String(value ?? '').trim();
   if (!t) return true;
   if (/^an error occurred/i.test(t)) return true;
+  if (/(?:积分不足|余额不足|次数已达到上限|请升级您的套餐|insufficient\s+(?:request\s+)?quota)/i.test(t)) return true;
   if (t.length > 500) return false;
-  return /^(no (relevant )?data|no\b.*(data was found|found)|not found|无数据|未返回)/i.test(t);
+  return /^(no (relevant )?data|no\b.*(data was found|found)|not found|暂无相关数据|无数据|未返回|please input keyword)/i.test(
+    t,
+  );
 }
 
 const META_KEYS = new Set([
@@ -49,6 +52,9 @@ const META_KEYS = new Set([
   'meta',
   'caveats',
   'label',
+  'error',
+  'dataAvailable',
+  'ok',
 ]);
 /**
  * 解析结果里有几条记录：先认常见的集合字段，再退到"有任何非元信息的值就算 1 条"。
@@ -58,6 +64,7 @@ export function countOf(parsed) {
   if (parsed == null) return 0;
   if (Array.isArray(parsed)) return parsed.length;
   if (typeof parsed !== 'object') return parsed === false || parsed === '' ? 0 : 1;
+  if (parsed.dataAvailable === false) return 0;
   // 集合键取最长的一个：一个对象里可能同时有 variants: [] 和 photos: [8 张]，
   // 先认空数组就返回 0，会把"读到了"误判成"读空"（2026-12-07 Walmart 内容接口踩到）
   let best = 0;

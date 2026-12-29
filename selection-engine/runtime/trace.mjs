@@ -6,13 +6,12 @@
 // 纪律：绝不把密钥或未脱敏敏感字段写入追踪日志。
 
 import {dirname, join} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {createHash, randomBytes} from 'node:crypto';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {appendFileSync, existsSync, mkdirSync, readFileSync} from 'node:fs';
+import {REPO_ROOT} from '../audit/raw-log-store.mjs';
 
-// @ts-check
-export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
+export const repoRoot = REPO_ROOT;
 /** 标准最小事件集（排错、轨迹评估、审核共用） */
 export const TRACE_EVENTS = Object.freeze([
   'run_started',
@@ -149,7 +148,7 @@ export let exitHookInstalled = false;
 export function installExitHook() {
   if (exitHookInstalled) return;
   exitHookInstalled = true;
-  process.once('exit', (code) => {
+  process.prependOnceListener('exit', (code) => {
     for (const session of [...openSessions]) {
       try {
         finishTrace(code === 0 ? 'completed' : 'failed', {
@@ -299,6 +298,7 @@ export function finishTrace(status = 'completed', {stopReason = null, summary = 
     normalized === 'failed' ? 'run_failed' : normalized === 'escalated' ? 'run_escalated' : 'run_completed';
   recordEvent(eventName, {stopReason, summary, durationMs: Date.now() - session.startedAtMs}, {session});
   openSessions.delete(session);
+  if (active === session) active = null;
   return summarizeTrace(session);
 }
 /** 从 JSONL 文件读回追踪事件（坏行跳过并计数） */
@@ -324,11 +324,16 @@ export function summarizeTrace(sessionOrEvents) {
   const byEvent = {};
   let toolCalls = 0;
   let toolFailed = 0;
+  let toolValidationBlocked = 0;
   let modelCalls = 0;
   let localTokens = 0;
   const toolsUsed = [];
   for (const e of events) {
     byEvent[e.event] = (byEvent[e.event] ?? 0) + 1;
+    if (e.event === 'tool_validated' && e.data?.allowed === false) {
+      toolValidationBlocked += 1;
+      byEvent.tool_validated_blocked = (byEvent.tool_validated_blocked ?? 0) + 1;
+    }
     if (e.event === 'tool_completed') {
       toolCalls += 1;
       if (e.data?.ok === false) toolFailed += 1;
@@ -359,6 +364,7 @@ export function summarizeTrace(sessionOrEvents) {
     byEvent,
     toolCalls,
     toolFailed,
+    toolValidationBlocked,
     toolsUsed,
     modelCalls,
     localTokens,

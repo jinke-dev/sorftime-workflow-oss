@@ -27,7 +27,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {NARROW} from '../programs/select/rules.mjs';
 import {MIN_SAMPLE, rankTopBySales, applyGates, computeBeatRate, computeHitRate, sweepThresholds} from './engine.mjs';
-import {BudgetExceeded, startRun, stats as budgetStats} from '../platforms/core/budget.mjs';
+import {BudgetExceeded, isBudgetStopError, startRun, stats as budgetStats} from '../platforms/core/budget.mjs';
 import {parseArgs} from '../programs/shared.mjs';
 import {createSource} from './source.mjs';
 import {mkdirSync, writeFileSync} from 'node:fs';
@@ -229,7 +229,7 @@ export async function tryHistory(source, month, nodeId, keyword, pages) {
   try {
     return await source.fetchHistoryPool({month, nodeId, keyword, pages});
   } catch (err) {
-    if (err instanceof BudgetExceeded) throw err;
+    if (err instanceof BudgetExceeded || isBudgetStopError(err)) throw err;
     return {
       ok: false,
       month,
@@ -309,7 +309,7 @@ export async function main(argv = process.argv.slice(2)) {
   const beatAll = computeBeatRate(allRecords, {baselinePct: hitAll.medianChangePct});
 
   // 5) 阈值扫描（样本 = 取样全体，保证同一批品上比较不同门槛）
-  const sweeps = sweepThresholds(sampleRows, outcomes, GRID);
+  const sweeps = sweepThresholds(sampleRows, outcomes, GRID, {upPct});
 
   // 6) 存活率：同月 vs N 个月后同 node 快照；该月档案还没出时退到窗口末月（写清是几个月）
   const survival = await resolveSurvival({

@@ -30,11 +30,13 @@ export function computeLanded(ctx, quote) {
 
   let landed = null;
   const missing = [];
+  const isPkgPrice = quote && (quoteBasis === 'package' || Number(quote.packMultiplier) > 1);
+  const pkgUnitPriceCny = quote ? (isPkgPrice ? quote.unitPriceCny : quote.unitPriceCny * itemsPerPackage) : null;
   if (quote && quote.placeholder !== true && (packageWeightKg || dimsCm)) {
     try {
       landed = estimateLandedCost({
-        // 报价是单件价就乘件数；报价本身就是一组价（quoteBasis:'package'）就不再乘
-        unitPriceCny: quoteBasis === 'package' ? quote.unitPriceCny : quote.unitPriceCny * itemsPerPackage,
+        // 报价是单件价就乘件数；报价本身就是一组价（quoteBasis:'package' 或已乘 packMultiplier）就不再乘
+        unitPriceCny: pkgUnitPriceCny,
         moq: 1,
         weightKg: packageWeightKg,
         dimsCm,
@@ -60,14 +62,17 @@ export function computeLanded(ctx, quote) {
     for (const n of [1, 10, 50].filter((v, i, a) => a.indexOf(v) === i)) {
       try {
         const l = estimateLandedCost({
-          unitPriceCny: quote.unitPriceCny * itemsPerPackage,
+          unitPriceCny: pkgUnitPriceCny,
           moq: 1,
           weightKg: packageWeightKg,
+          dimsCm,
           quantity: n,
           channel,
           quoteCnyPerKg,
           textile,
           priceBasis: quote.priceBasis ?? 'own-offer',
+          duty,
+          origin,
         });
         if (l?.ok !== false && l?.landedCostPerUnit) {
           freightSensitivity.push({

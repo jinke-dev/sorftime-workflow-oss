@@ -70,7 +70,7 @@ export function renderKeyword(o) {
     L.push(
       `## 三、搜索量走势（近一年，${pairs.length} 个点）`,
       '',
-      `最新 ${values.at(-1) ?? '?'}；一年前 ${values[0] ?? '?'}；最高 ${Math.max(...values)}；最低 ${Math.min(...values)}`,
+      `最新 ${values.at(-1) ?? '?'}；一年前 ${values[0] ?? '?'}；最高 ${values.length ? Math.max(...values) : '?'}；最低 ${values.length ? Math.min(...values) : '?'}`,
       '',
     );
   }
@@ -115,7 +115,7 @@ export function renderKeyword(o) {
     L.push(
       `## 六、商品 ${o.asin} 在这个词下的排名轨迹`,
       '',
-      `共 ${o.ranking.summary?.total ?? '?'} 条记录：自然位 ${o.ranking.summary?.organic ?? '?'}、广告位 ${o.ranking.summary?.ad ?? '?'}；最好自然位第 ${o.ranking.summary?.bestOrganic?.position ?? '?'} 页第 ${o.ranking.summary?.bestOrganic?.position ?? '?'} 位；最新 ${o.ranking.summary?.latestTime ?? '?'}`,
+      `共 ${o.ranking.summary?.total ?? '?'} 条记录：自然位 ${o.ranking.summary?.organic ?? '?'}、广告位 ${o.ranking.summary?.ad ?? '?'}；最好自然位第 ${o.ranking.summary?.bestOrganic?.page ?? '?'} 页第 ${o.ranking.summary?.bestOrganic?.position ?? '?'} 位；最新 ${o.ranking.summary?.latestTime ?? '?'}`,
       '',
     );
   }

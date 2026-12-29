@@ -100,11 +100,12 @@ export const TOOLS = [
 /** 未验证字段的工具统一回原始数据 + provenance(verified=false)，不硬编字段名 */
 function rawResult(tool, args, raw, {verified = false, note = '字段映射未经成功回包验证，原样返回'} = {}) {
   const data = raw?.data ?? raw;
+  const errText = typeof raw === 'string' ? raw : typeof data === 'string' ? data : null;
   const count = Array.isArray(data) ? data.length : data && typeof data === 'object' ? 1 : 0;
   return {
     data,
     count,
-    error: typeof raw === 'string' ? {reason: 'no-data-or-not-enabled', detail: raw.slice(0, 80)} : null,
+    error: errText !== null ? {reason: 'no-data-or-not-enabled', detail: errText.slice(0, 80)} : null,
     provenance: {tool, args, fetchedAt: new Date().toISOString(), source: 'mcp', verified, note},
   };
 }

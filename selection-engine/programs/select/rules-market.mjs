@@ -253,38 +253,51 @@ export function marketScore(rec, narrow = NARROW.market) {
     const x = lin(v, lo, hi);
     return x === null ? null : 1 - x;
   };
-  const parts = {
-    demand: round(
-      (lin(
-        isMissing(d.monthlySalesVolume) ? null : Math.log10(Math.max(d.monthlySalesVolume, 1)),
-        Math.log10(3000),
-        Math.log10(200000),
-      ) ?? 0) * 25,
-    ),
-    newness: round((lin(c.newProduct3mShare, 5, 40) ?? 0) * 25),
-    // 可进入性 40 分（2026-11-27 调整）。原来三项是 20 + 10 + 10，现在拆成 15 + 10 + 5 + 10：
-    //   新增「进入余量」10 分——评论不多的品能分到多少类目月销，比"平均评论数"更直接回答"我进得去吗"；
-    //   平均评论数从 10 降到 5（它量的是门槛高不高，不是进去能拿多少）；Top3 品牌份额从 20 降到 15。
-    // **这组权重是我们自己定的，不是平台口径**（铁律 4）：改动会影响所有预设的排序。
-    // 区间取 5%–35%，两端对齐 entry-headroom 的档位线（<10% 被焊死、≥35% 松）。
-    entry: round(
-      (inv(c.top3BrandShare, 10, 60) ?? 0) * 15 +
-        (inv(c.amazonOwnedShare, 0, 15) ?? 0) * 10 +
-        (inv(c.avgReviewCount, 100, 1500) ?? 0) * 5 +
-        (lin(c.reviewHeadroomPct, 5, 35) ?? 0) * 10,
-    ),
-    priceFit: round(
-      (isMissing(d.avgPrice)
-        ? 0
-        : narrow.priceMin === null && narrow.priceMax === null
-          ? 0.5
-          : d.avgPrice >= (narrow.priceMin ?? 0) && d.avgPrice <= (narrow.priceMax ?? Infinity)
-            ? 1
-            : d.avgPrice < (narrow.priceMin ?? 0)
-              ? 0.3
-              : 0.5) * 10,
-    ),
+  const missingDimensions = [];
+  let availMax = 0;
+  let scoreSum = 0;
+  const take = (name, weight, ratio) => {
+    if (ratio === null) {
+      missingDimensions.push(name);
+      return 0;
+    }
+    availMax += weight;
+    const pts = ratio * weight;
+    scoreSum += pts;
+    return pts;
   };
-  const total = round(Object.values(parts).reduce((a, b) => a + (b ?? 0), 0));
-  return {total, parts, max: 100};
+  const demandPts = take(
+    'demand',
+    25,
+    lin(
+      isMissing(d.monthlySalesVolume) ? null : Math.log10(Math.max(d.monthlySalesVolume, 1)),
+      Math.log10(3000),
+      Math.log10(200000),
+    ),
+  );
+  const newnessPts = take('newness', 25, lin(c.newProduct3mShare, 5, 40));
+  const entryPts =
+    take('top3BrandShare', 15, inv(c.top3BrandShare, 10, 60)) +
+    take('amazonOwnedShare', 10, inv(c.amazonOwnedShare, 0, 15)) +
+    take('avgReviewCount', 5, inv(c.avgReviewCount, 100, 1500)) +
+    take('reviewHeadroomPct', 10, lin(c.reviewHeadroomPct, 5, 35));
+  const priceRatio = isMissing(d.avgPrice)
+    ? null
+    : narrow.priceMin === null && narrow.priceMax === null
+      ? 0.5
+      : d.avgPrice >= (narrow.priceMin ?? 0) && d.avgPrice <= (narrow.priceMax ?? Infinity)
+        ? 1
+        : d.avgPrice < (narrow.priceMin ?? 0)
+          ? 0.3
+          : 0.5;
+  const priceFitPts = take('priceFit', 10, priceRatio);
+  const parts = {
+    demand: round(demandPts),
+    newness: round(newnessPts),
+    entry: round(entryPts),
+    priceFit: round(priceFitPts),
+  };
+  const total = availMax > 0 ? round((scoreSum / availMax) * 100) : null;
+  const coverage = round(availMax / 100, 2);
+  return {total, parts, max: 100, coverage, missingDimensions};
 }

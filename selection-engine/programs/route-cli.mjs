@@ -10,7 +10,7 @@ import {renderBalance, renderPlan, renderStopGuidance} from './route-render.mjs'
 export async function main(argv = process.argv.slice(2)) {
   const {parseArgs} = await import('./shared.mjs');
   const args = parseArgs(argv);
-  if (args.help) {
+  if (args.help || argv.includes('-h')) {
     const lines = [HELP.title, '', ...HELP.usage, '', '支持的问法：'];
     for (const s of HELP.supported) lines.push(`- ${s}`);
     lines.push('', '限制：');
@@ -128,9 +128,9 @@ export async function executePlan(p, args) {
   if (skipped.length) console.log(`[route] 跳过了 ${skipped.length} 步（缺参数，不是失败）`);
   if (chain.ran.length) console.log(`[route] 跑了 ${chain.ran.length} 个环节：${chain.ran.join(' → ')}`);
   else console.log('[route] ⚠️ 一步都没真跑（缺参数或报错），下面没有可用的结论。');
-  const stopStep = chain.stopped ? chain.results.at(-1)?.step : p.steps[0];
+  const stopStep = chain.stopped ? chain.results.at(-1)?.step : p.steps?.[0];
   const guidance = renderStopGuidance(chain, {
-    command: `run.mjs ${stopStep?.stage?.num ?? p.steps[0].stage.num} --id=<ASIN>`,
+    command: `run.mjs ${stopStep?.stage?.num ?? p.steps?.[0]?.stage?.num ?? 1} --id=<ASIN>`,
     platform: p.profile.platform,
   });
   console.log('');

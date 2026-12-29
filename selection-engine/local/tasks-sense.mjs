@@ -133,6 +133,7 @@ export const sellerSenseInput = (rows, {first = null} = {}) => ({
       if (prev) out.first = {code: prev.code, verdict: prev.verdict};
       return out;
     }),
+  review: Boolean(first),
 });
 export function sellerSenseVerdicts(res, input, ids) {
   const out = new Map();

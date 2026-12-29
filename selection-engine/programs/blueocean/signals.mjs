@@ -180,7 +180,7 @@ export function productRowSignals(row = {}, {categoryAvgPrice = null} = {}) {
  */
 export function lifeMonthlyAvg(seriesPoints = [], {onlineDate = null, maxMonths = 3} = {}) {
   const pts = (Array.isArray(seriesPoints) ? seriesPoints : [])
-    .filter((p) => /^\d{6}$/.test(String(p?.period ?? '')) && Number.isFinite(Number(p?.value)))
+    .filter((p) => /^\d{6}$/.test(String(p?.period ?? '')) && Number.isFinite(Number(p?.value)) && Number(p.value) >= 0)
     .sort((a, b) => String(a.period).localeCompare(String(b.period)));
   if (!pts.length) return null;
   let use = pts.slice(-Math.max(1, maxMonths));
@@ -273,16 +273,21 @@ export function certificationFor({title = '', category = '', site = 'US'} = {}) 
       notes: r.notes ?? [],
     };
   }
-  const c = nonUsChecks({sites: [s]});
+  const c = nonUsChecks({sites: [s], title, category});
   const hard = c.hard.map((x) => `${x.name}（${x.region}）`);
-  const soft = c.soft.map((x) => `${x.name}（${x.region}）`);
+  const ops = (c.opsObligations ?? []).map((x) => `${x.name}（${x.region}，店铺级义务）`);
+  const soft = [...ops, ...c.soft.map((x) => `${x.name}（${x.region}）`)];
   const unknown = c.unknown.map((x) => `${x.name}（${x.region}）`);
   const text = hard.length
-    ? `硬线 ${hard.length} 条：${hard.join('、')}${soft.length ? `；另有 ${soft.length} 条待核实` : ''}`
-    : soft.length
-      ? `只有待核实条目 ${soft.length} 条，不能当硬线`
-      : '本文件没覆盖这个站点，认证判不了';
-  return {kind: 'non-us', text, hard, soft, unknown, notes: [c.note]};
+    ? `硬线 ${hard.length} 条：${hard.join('、')}${soft.length ? `；另有 ${soft.length} 条店铺义务/待核` : ''}`
+    : ops.length
+      ? `未命中品类认证硬线；另有 ${ops.length} 条站点店铺级义务（不作单品认证硬淘汰）`
+      : soft.length
+        ? `只有待核实条目 ${soft.length} 条，不能当硬线`
+        : '本文件没覆盖这个站点，认证判不了';
+  const notes = [c.note];
+  if (ops.length) notes.push(`站点店铺级义务，不作单品认证硬淘汰：${ops.join('、')}`);
+  return {kind: 'non-us', text, hard, soft, unknown, notes};
 }
 
 /**

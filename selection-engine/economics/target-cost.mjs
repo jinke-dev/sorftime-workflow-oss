@@ -28,6 +28,8 @@ export const DEFAULT_ASSUMED_RETURN_RATE_PCT = 5;
 function platformReferral({platform, site, currency, category, usdPrice}) {
   const p = String(platform ?? 'amazon').toLowerCase();
   if (p === 'amazon') {
+    const s = String(site ?? 'US').toUpperCase();
+    if (s !== 'US') return {ok: false, reason: `Amazon ${s} 站官方佣金率未核（仅接 US），不倒推`};
     const r = referralFor({category, salePrice: usdPrice});
     if (r.feeUsd === null) return {ok: false, reason: r.basis};
     return {ok: true, pct: r.pct, feeUsd: r.feeUsd, basis: `Amazon ${r.pct}% 佣金（${r.basis}）`};
@@ -38,6 +40,8 @@ function platformReferral({platform, site, currency, category, usdPrice}) {
     return {ok: true, pct: r.pct, feeUsd: r.amountUsd, basis: `Walmart ${r.pct}% 佣金`};
   }
   if (p === 'tiktok') {
+    const s = String(site ?? 'US').toUpperCase();
+    if (s !== 'US') return {ok: false, reason: `TikTok ${s} 站官方佣金率未核（仅接 US），不倒推`};
     const pct = 6;
     return {ok: true, pct, feeUsd: r2((usdPrice * pct) / 100), basis: `TikTok US ${pct}% 平台佣金（未含达人佣金）`};
   }

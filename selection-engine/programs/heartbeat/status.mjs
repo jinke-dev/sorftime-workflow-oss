@@ -1,5 +1,6 @@
 // programs/heartbeat/status.mjs — 心跳的纯函数/本地只读提醒（从 heartbeat.mjs 拆出，行为不变）
 import {existsSync, readFileSync} from 'node:fs';
+import {shanghaiDay} from '../shared.mjs';
 import {CREDIT_APPROVAL_LIMIT, creditMeasuredForTool, estimateCredits} from '../../platforms/core/budget.mjs';
 import {GROUPS, MIN_DAYS, addDays, readJsonl, watchItemsOf, watchlistStatus} from '../../audit/pick-scoreboard.mjs';
 import {platformLabel} from '../brief/platforms.mjs';
@@ -108,10 +109,12 @@ export function readWatchStatus({watchFile = WATCH_FILE, snapFile = SNAP_FILE, t
   return {
     registered: items.length > 0,
     ...(legacyFormat ? {legacyFormat: true} : {}),
-    // 同一天已经复查过就不重复：快照里有今天"查成了"的记录就算查过（全是调用失败的那轮不算，可以再试）
-    checkedToday: snaps.some(
-      (s) => String(s?.at ?? '').slice(0, 10) === today && (s.ok === true || s.missing === true),
-    ),
+    // 同一天已经复查过就不重复：按上海日比较时间戳，避免 UTC/上海跨天错判
+    checkedToday: snaps.some((s) => {
+      if (!(s?.ok === true || s?.missing === true) || !s?.at) return false;
+      const d = new Date(s.at);
+      return Number.isFinite(d.getTime()) ? shanghaiDay(d) === today : String(s.at).slice(0, 10) === today;
+    }),
     today,
     ...watchlistStatus(items, snaps, {today}),
   };

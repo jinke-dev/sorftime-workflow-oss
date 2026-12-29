@@ -1,5 +1,6 @@
 // programs/select/select-settings.mjs — 选品流程 settings 组装
 import {intArg, numArg} from '../shared.mjs';
+import {SELECTION_LINES} from '../../knowledge/thresholds.mjs';
 import {hasHiddenProfitIndex, productSourceFor} from './sites.mjs';
 import {patentScreenFlags} from './select-flags.mjs';
 import {CAPITAL_CAP_BY_PLATFORM} from './select-constants.mjs';
@@ -91,9 +92,9 @@ export function buildSelectSettings(state) {
     // 由来：隐赚榜回包不带重量，详情只花在"判不准"的品上——一轮 42 个可做里 34 个没重量，
     // "只找轻小件"这个画像前提等于没验证。默认开；--no-weight-topup 关，--weight-topup-max=N 控名额。
     // 重判两条硬线都可调：履约费占售价（默认 25%，行业口径 15–25% 健康）、单件重量（默认 2kg）。
-    weightTopup: !args['no-weight-topup'],
+    weightTopup: args['no-weight-topup'] !== true && caps.productFacts !== false,
     weightTopupMax: intArg(args['weight-topup-max'], 60),
-    weightTopupFeeShare: numArg(args['weight-topup-fee-share'], 0.25),
+    weightTopupFeeShare: numArg(args['weight-topup-fee-share'], SELECTION_LINES.fulfillmentShareMaxPct / 100),
     weightTopupWeightMax: numArg(args['weight-topup-weight-max'], 2),
     // 类目精准捞品（2026-12-04）：product_search 按节点 + 价带 + 月销带 + 评论上限 + 评分 + FBA 在服务端筛着捞。
     // **这是非隐赚货源**：2026-12-04 用户定调"只要隐赚指数里的品，不够就多翻隐赚榜"，所以默认 0 = 关；
@@ -166,12 +167,12 @@ export function buildSelectSettings(state) {
     // 2026-12-01：首单上限按"预设 > 平台标价水平 > 500"取。
     // 用同一个 $500 卡所有平台是错的（Shopee 单价 S$3–30、Temu $2–12，$500 等于没卡；
     // Walmart 单价普遍更高，$500 又太紧）。平台值只是默认，随时可用 --capital-cap 覆盖。
-    // 首批资金上限：命令行 > 卖家存过的画像 > 预设 > 平台默认。卖家说过的钱优先于预设的默认值。
+    // 首批资金上限：命令行 > 预算档 > 卖家存过的画像 > 预设 > 平台默认。卖家说过的钱优先于预设的默认值。
     capitalCapUsd: numArg(
       args['capital-cap'],
       budgetTier?.capitalCapUsd ??
-        preset.capitalCapUsd ??
         (Number.isFinite(savedCapital) && savedCapital > 0 ? savedCapital : null) ??
+        preset.capitalCapUsd ??
         CAPITAL_CAP_BY_PLATFORM[platform] ??
         500,
     ),

@@ -195,7 +195,7 @@ export async function main(argv = process.argv.slice(2)) {
 
   // 卖家画像 → 分层 → 选品思路（2026-12-02）。以前画像只在入口打印，选品程序不读它，谁来都是同一套规则；
   // 现在每次选品一开始就定画像：说过的（入口存的画像、命令行）优先，没说按"新手、无工厂、无品牌、首批 ≤$500"。
-  const {profileResolved, typedDirections, policy, savedCapital} = resolveSelectProfile({args, preset});
+  const {profileResolved, typedDirections, policy, savedCapital} = resolveSelectProfile({args, preset, budgetTier});
   const settings = {
     ...buildSelectSettings({
       args,

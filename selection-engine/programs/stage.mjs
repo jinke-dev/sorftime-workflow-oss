@@ -38,7 +38,15 @@ export async function main(argv = process.argv.slice(2)) {
   const stage = findStage(args.stage ?? args.num ?? 'listing');
   if (!stage) throw new Error(`没有这个环节：${args.stage}（有 ${STAGE_KEYS.join(' / ')}）`);
   const id = String(args.id ?? args.asin ?? '').trim();
-  if (!id) throw new Error('缺少 --id：环节诊断按单个商品做，先给编号（ASIN / 商品 id）');
+  const keywordOnlyAllowed = [10, 12, 13].includes(stage.num) && Boolean(String(args.keyword ?? '').trim());
+  if (!id && !keywordOnlyAllowed) {
+    throw new Error(
+      [10, 12, 13].includes(stage.num)
+        ? '缺少 --id 或 --keyword：该环节至少要给商品编号或关键词'
+        : '缺少 --id：环节诊断按单个商品做，先给编号（ASIN / 商品 id）',
+    );
+  }
+  const runTargetId = id || `kw:${String(args.keyword).trim()}`;
   const platform = String(args.platform ?? 'amazon').toLowerCase();
   const site = String(args.site ?? (platform === 'shopee' ? 'SG' : 'US'));
   // --as-of（2026-12-08 接上）：以前帮助里写了、参数表里也登记了，程序却从来没读——给了等于没给。
@@ -59,12 +67,12 @@ export async function main(argv = process.argv.slice(2)) {
   const outDir = here(args.out ?? `out/stage/${day}`);
 
   const log = (msg) => console.log(`[${LABEL}] ${msg}`);
-  log(`环节 ${stage.num}「${stage.name}」平台 ${platform} 站点 ${site} 对象 ${id}；调用上限 ${maxCalls} 次`);
+  log(`环节 ${stage.num}「${stage.name}」平台 ${platform} 站点 ${site} 对象 ${runTargetId}；调用上限 ${maxCalls} 次`);
 
   // 工厂签名是 createSelectAdapter(platform, opts)：平台名是第一个位置参数。
   // 写成对象参数会拿到一个没方法的空适配器，报"adapter.getProduct is not a function"。
   const adapter = await createSelectAdapter(platform, {site, cacheRoot: here(args.cache ?? 'out/cache'), day});
-  startRun({label: `${LABEL}:${stage.key}:${platform}:${id}`, maxCalls, platform});
+  startRun({label: `${LABEL}:${stage.key}:${platform}:${runTargetId}`, maxCalls, platform});
 
   const options = {
     // 上架月数从这里起算（不给 --as-of 就是现在）
@@ -75,6 +83,7 @@ export async function main(argv = process.argv.slice(2)) {
     // 报告里按兜底线判并写明"没用上你的毛利"（thresholdFromArg 会标出来）。
     keyword: args.keyword ? String(args.keyword) : null,
     platform,
+    site,
     marginPct: args['margin-pct'] === undefined ? null : Number(args['margin-pct']),
     // 专利检索 60 额度/次：默认不查，显式 --patent 才跑（12 号环节）
     patent: Boolean(args.patent),
@@ -91,7 +100,7 @@ export async function main(argv = process.argv.slice(2)) {
     question: stage.question,
     platform,
     site,
-    id,
+    id: runTargetId,
     title: product.title ?? null,
     price: product.price ?? null,
     star: product.star ?? null,
@@ -112,8 +121,8 @@ export async function main(argv = process.argv.slice(2)) {
     day,
   };
   mkdirSync(outDir, {recursive: true});
-  const base = `${stage.key}-${platform}-${id.replace(/[^\w-]+/g, '-')}`;
-  const md = renderStage(stage, result, {id, platform, day, errors: ctx.errors});
+  const base = `${stage.key}-${platform}-${runTargetId.replace(/[^\w-]+/g, '-')}`;
+  const md = renderStage(stage, result, {id: runTargetId, platform, day, errors: ctx.errors});
   const review = reviewArtifact({kind: 'stage', report, markdown: md, trace: summarizeTrace(getActiveTrace())});
   report.review = review;
   if (review.verdict === 'fail') {

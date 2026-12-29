@@ -177,6 +177,7 @@ export function toProductRecord(n, {tool} = {}) {
     brand: null,
     price: n.priceCny,
     listPrice: null,
+    currency: 'CNY',
     salesMonthly: n.sales30,
     salesMonthlyAmount: null,
     salesYearly: null,

@@ -135,7 +135,8 @@ export function renderGateDiagnosis(lines, r) {
         const pass = rows.filter((d) => !(d.gateFail ?? []).includes(reason));
         const f = stat(fail);
         const p = stat(pass);
-        lines.push(`| ${reason} | ${f.n} | ${f.upRate}% | ${f.avg} | ${f.median} | ${p.upRate}% |`);
+        if (!f) continue;
+        lines.push(`| ${reason} | ${f.n} | ${f.upRate}% | ${f.avg} | ${f.median} | ${p ? `${p.upRate}%` : '—'} |`);
       }
       lines.push('');
       lines.push(

@@ -43,6 +43,10 @@ export function parseLookups(v, d = 2) {
   return Number(s);
 }
 
+/** 布尔开关解析：bare true 或 '1'/'true'/'yes'/'y'/'on' 才算开（'false'/'0' 不算真） */
+export const flagOn = (v) =>
+  v === true || (typeof v === 'string' && ['1', 'true', 'yes', 'y', 'on'].includes(v.trim().toLowerCase()));
+
 /** 整数参数：没给、给了开关、或不是数 → 默认值 */
 export const intArg = (v, d) => {
   const n = Number(v);

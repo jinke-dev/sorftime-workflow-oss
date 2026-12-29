@@ -2,8 +2,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 import {applyVisionRows, applyBridgeVision, applyApiVision} from '../programs/blueocean/vision-apply.mjs';
 
 test('批量落账：C 且置信度够才 confirmed，A/B/C 都记分级，unknown 只算调用', () => {
@@ -34,7 +34,7 @@ test('批量落账：C 且置信度够才 confirmed，A/B/C 都记分级，unkno
 });
 
 test('桥接：读 result 文件并落账；文件不存在只记日志不抛错', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vision-bridge-'));
+  const dir = tempDir('vision-bridge-');
   fs.writeFileSync(
     path.join(dir, 'B0TEST.result.json'),
     JSON.stringify({results: [{no: 'USD9', verdict: 'C', confidence: 0.8}]}),

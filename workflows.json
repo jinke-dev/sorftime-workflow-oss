@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "architecture": "docs/架构-三层与编号.md",
+  "architecture": "ARCHITECTURE.md",
   "stages": [
     {
       "num": 1,
@@ -1755,6 +1755,14 @@
     "93": {
       "type": "surface",
       "key": "keyword-bank-quota"
+    },
+    "94": {
+      "type": "surface",
+      "key": "mercado-keyword-scan"
+    },
+    "95": {
+      "type": "surface",
+      "key": "global-preference"
     }
   },
   "chains": [

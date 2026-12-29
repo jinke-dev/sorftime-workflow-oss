@@ -1,6 +1,7 @@
 // run-patent-image.mjs — 蓝海：外观专利闸（图搜 + 逐件核状态 + 视觉复核；从 blueocean.mjs 拆出，行为不变）
 // 2026-12-25 high 风险分支拆到 run-patent-image-high.mjs
 import {resolveHighRiskImage} from './run-patent-image-high.mjs';
+import {riskBucketOf} from '../../compliance/legal-bucket.mjs';
 
 export function createPatentImageScreen(ctx) {
   const {
@@ -33,12 +34,12 @@ export function createPatentImageScreen(ctx) {
 
   /** 外观专利阶段：图搜 + 逐件核状态；high=暂停、low=cleared、其余 manual */
   async function imagePatentScreen(p, state) {
-    const need = ctx.canSpend('patent', state);
-    if (!need.ok) return {status: 'unchecked', stage: 'patent', reason: need.reason};
     if (PATENT_IMAGE_GATE <= 0) {
       p.patentStatus = 'manual';
       return {status: 'manual', stage: 'patent', reason: '外观图搜没开（--patent-image-gate=0），专利没查完'};
     }
+    const need = ctx.canSpend('patent', state);
+    if (!need.ok) return {status: 'unchecked', stage: 'patent', reason: need.reason};
     const image = p.image ?? p.signals?.imageUrl ?? null;
     if (!image) {
       p.patentImage = {level: 'unknown', reason: '没有主图，图搜不了'};
@@ -46,8 +47,13 @@ export function createPatentImageScreen(ctx) {
       return {status: 'manual', stage: 'patent', reason: '没有主图，图搜不了'};
     }
     try {
-      const risk = await screenIpRisk({imageUrl: image, productTitle: p.title, maxStatusLookups: PATENT_IMAGE_LOOKUPS});
-      const blocking = (risk.hits ?? []).filter((h) => h.legalStatus?.bucket === 'blocking');
+      const risk = await screenIpRisk({
+        imageUrl: image,
+        productTitle: p.title,
+        maxStatusLookups: PATENT_IMAGE_LOOKUPS,
+        country: p.patentCountries ?? ctx.patentCountriesFor?.(ctx.SITE) ?? ['US'],
+      });
+      const blocking = (risk.hits ?? []).filter((h) => riskBucketOf(h?.legalStatus) === 'blocking');
       const hitRow = (h) => ({
         no: h.publicationNo ?? null,
         title: String(h.title ?? '').slice(0, 80),

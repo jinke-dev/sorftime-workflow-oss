@@ -39,10 +39,10 @@ test('自定义退货率/广告比例', () => {
 test('目录扫描：算不全的进 skipped，不进表', async () => {
   // 2026-12-10 改：以前拿 out/dive/2026-12-02 那一轮真跑的输出当夹具，out/ 一清就红。
   // 夹具必须是造的，不是留着的真数据——这样清目录不会把测试带坏。
-  const {mkdtempSync, writeFileSync} = await import('node:fs');
-  const {tmpdir} = await import('node:os');
+  const {writeFileSync} = await import('node:fs');
   const {join} = await import('node:path');
-  const dir = mkdtempSync(join(tmpdir(), 'net-margin-'));
+  const {tempDir} = await import('./_tmpdir.mjs');
+  const dir = tempDir('net-margin-');
   const dossier = (id, price, goodsUsd, extra = {}) => ({
     product: {id, title: 'Test Product'},
     totals: {price, grossProfit: price - goodsUsd - 8, complete: true, fbaSharePct: 22},

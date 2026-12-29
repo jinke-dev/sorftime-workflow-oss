@@ -2,7 +2,7 @@
 //
 // 这里不做理解，也不猜：ask 里的环节就是环节，参数就是参数。
 // 计划的对象形状与 route.mjs 的 plan() 一致，所以渲染仍然复用 renderPlan。
-import {PLATFORM_DEFAULT_PRESET, loadCatalog} from './catalog.mjs';
+import {BLUEOCEAN_FLAGS, PLATFORM_DEFAULT_PRESET, PROGRAMS, isPlaceholder, loadCatalog} from './catalog.mjs';
 import {resolveProfile, recommendPlaybook, checkPlaybookFit, estimateCredits} from './seller-profile.mjs';
 import {VIEWS as MARKET_VIEWS} from './market.mjs';
 import {SELECT_PRESETS, missingDirectionArg} from './select/presets.mjs';
@@ -83,8 +83,8 @@ function buildStepArgs({
   const given = [];
   const defaults = [];
   const put = (k, v, from) => {
-    if (v === undefined || v === null || v === '') return;
-    args[k] = String(v);
+    if (v === undefined || v === null || v === '' || v === false) return;
+    args[k] = v === true ? true : String(v);
     (from === 'given' ? given : defaults).push(k);
   };
   // 平台：非 amazon 必传，否则会被当成亚马逊跑
@@ -97,8 +97,17 @@ function buildStepArgs({
   )
     put('site', profile.site, 'default');
   put('id', id, 'given');
+  if (ref.kind === 'surface' && w.args && typeof w.args === 'object') {
+    for (const [k, v] of Object.entries(w.args)) {
+      if (args[k] !== undefined || isPlaceholder(v)) continue;
+      put(k, v, 'default');
+    }
+  }
+  const allowedFlags = new Set(blueEligible ? BLUEOCEAN_FLAGS : (PROGRAMS[w.program]?.flags ?? []));
   for (const [k, v] of Object.entries(ask.params ?? {})) {
+    if (k === 'mode' && !allowedFlags.has('mode')) continue;
     if (k === 'mode') continue;
+    if (allowedFlags.size > 0 && !allowedFlags.has(k)) continue;
     put(k, v, 'given');
   }
   // 预设：ask 里点名就用，否则按打法推
@@ -124,7 +133,7 @@ function buildStepArgs({
 function pushBlueoceanStep({ask, w, saidMode, playbook, profile, blueSite, args, state, hasBudget, askBudget}) {
   const blueParams = {...(ask.params ?? {})};
   const hasBudgetParam = blueParams['budget-cny'] !== undefined || blueParams['capital-cap'] !== undefined;
-  if (!saidMode && hasBudget && !hasBudgetParam) blueParams['capital-cap'] = String(askBudget);
+  if (hasBudget && !hasBudgetParam) blueParams['capital-cap'] = String(askBudget);
   const blue = blueoceanStep({
     mode: saidMode || playbook.picked,
     num: w.num,
@@ -134,6 +143,10 @@ function pushBlueoceanStep({ask, w, saidMode, playbook, profile, blueSite, args,
     max: ask.params?.max ?? null,
     params: blueParams,
   });
+  if (blueParams.directions !== undefined && blueParams.directions !== null && blueParams.directions !== '') {
+    blue.args.directions = String(blueParams.directions);
+    if (!blue.given.includes('directions')) blue.given.push('directions');
+  }
   if (!saidMode) {
     blue.given = blue.given.filter((x) => x !== 'mode'); // 推荐打法不是卖家点名的
     blue.defaults.push('mode');
@@ -189,9 +202,15 @@ function processFlowRef({
     // 四档打法接蓝海主线（2026-12-10）：ask 里点了打法、这一步是亚马逊三站、又没点名预设 → 改走 blueocean --mode。
     // 没点打法的照旧走 select 预设（默认路径一个参数都不动）。
     const blueSite = String(profile.site ?? 'US').toUpperCase();
-    // 2026-12-23：带预算来问（ask.wants.budget，美元）也直接走蓝海主线，按真实预算判
+    // 2026-12-23：带预算/画像来问也直接走蓝海主线，按真实预算和画像判
+    const hasProfileOrBudgetParam = Boolean(
+      ask.params?.['profile-text'] ||
+      ask.params?.['profile-json'] ||
+      ask.params?.['budget-cny'] !== undefined ||
+      ask.params?.['capital-cap'] !== undefined,
+    );
     const blueEligible =
-      (Boolean(saidMode) || hasBudget) &&
+      (Boolean(saidMode) || hasBudget || hasProfileOrBudgetParam) &&
       w.program === 'select' &&
       stepPlatform === 'amazon' &&
       ['US', 'GB', 'DE'].includes(blueSite) &&

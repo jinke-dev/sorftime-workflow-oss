@@ -5,7 +5,8 @@ node_modules/
 .worktrees/
 
 # 运行产物：可随时重跑得到
-out/
+/out/
+/series/*/out/
 archive/
 .seller-profile.json
 

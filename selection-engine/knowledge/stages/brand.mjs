@@ -15,11 +15,11 @@ export const BRAND_STAGE = {
     tiktok: '品牌资产 = 账号矩阵 + 达人关系，不是品牌词份额',
   }),
   needs: ['product', 'market'],
-  verdicts: Object.freeze({pass: '可做品牌', near: '白牌', fail: '别碰'}),
+  verdicts: Object.freeze({pass: '白牌可进', near: '品牌主导/待审', fail: '别碰'}),
   lines: Object.freeze([
     L({
       key: 'brand.top3ShareMax',
-      label: 'Top3 品牌份额',
+      label: 'Top3 品牌份额（≤30% 更适合白牌）',
       kind: '参考',
       value: 30,
       op: 'max',
@@ -64,7 +64,7 @@ export const BRAND_STAGE = {
     }),
     L({
       key: 'brand.hasBrand',
-      label: '本品有没有品牌',
+      label: '本品是否已挂品牌名（挂牌须核授权，非自动判品牌资产）',
       kind: '参考',
       value: null,
       op: 'bool',

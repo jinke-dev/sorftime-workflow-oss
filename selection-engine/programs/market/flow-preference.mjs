@@ -2,7 +2,8 @@
 
 import * as amazon from '../../platforms/amazon/index.mjs';
 
-import {BudgetExceeded} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
+import {usdOf} from '../../economics/config.mjs';
 import {createSelectAdapter} from '../select/adapters/index.mjs';
 import {PREFERENCE_DEFAULT_SITES, PREFERENCE_PLATFORMS, categoryReport, context} from './flow-core.mjs';
 
@@ -55,23 +56,41 @@ export function aggregatePreferenceTopics(voice, side = 'positive', limit = 5) {
     .slice(0, limit);
 }
 
+export function parsePreferenceTerms(input) {
+  const out = {};
+  for (const part of String(input ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    const idx = part.indexOf(':');
+    if (idx <= 0) continue;
+    const site = part.slice(0, idx).trim().toUpperCase();
+    const val = part.slice(idx + 1).trim();
+    if (/^[A-Z]{2}$/.test(site) && val) out[site] = val;
+  }
+  return out;
+}
+
 /**
  * 全球消费者偏好分析（2026-12-15）：官方工具只给分析指令，本入口自动把各站的类目、头部商品、
  * 买家原声和关键词取成证据包。文化/审美/生活方式的最终文字仍按官方指令交给 AI，不把推断写成数据。
  */
-export async function preferenceReport(ctx, {term, definition, sites = null}) {
+export async function preferenceReport(ctx, {term, definition, sites = null, terms = null}) {
   if (!definition) throw new Error('全球消费者偏好分析需要 --definition（产品/场景定义）');
   if (!ctx.cacheRoot || !ctx.day) throw new Error('全球消费者偏好分析需要上下文带 cacheRoot / day');
   const specs = parsePreferenceSites(sites, ctx.platform);
+  const siteTerms = parsePreferenceTerms(terms);
   const out = {
     view: 'preference',
     term,
+    siteTerms,
     definition,
     platform: ctx.platform,
     site: ctx.site,
     sites: [],
     summary: [],
     globalPreference: null,
+    stopped: null,
     sellerPrompts: [
       `${term}更适合先做哪些市场？`,
       `这些市场的买家最在意什么、最常抱怨什么？`,
@@ -80,7 +99,7 @@ export async function preferenceReport(ctx, {term, definition, sites = null}) {
     notes: [
       '这是跨站证据包：每站定位类目、取类目大盘/头部商品/平台汇总买家原声（亚马逊按头部 3 个商品）和类目关键词；官方分析指令另存。',
       '程序只把取到的数字和原话摆出来；文化、审美、生活方式等完整结论按官方 global-preference 指令由 AI 继续写，证据不够的地方要写"待核"。',
-      '官方指令覆盖 Amazon 8 站 + Shopee 3 国；本入口默认跑 Amazon 的 US/GB/DE/JP/FR，其余站点用 --sites=... 加。',
+      '官方指令覆盖 Amazon 8 站 + Shopee 3 国；本入口默认跑 Amazon 的 US/GB/DE/JP/FR，其余站点用 --sites=... 加，非英语站可用 --terms="US:...,DE:..." 传本地检索词。',
     ],
   };
   try {
@@ -88,13 +107,19 @@ export async function preferenceReport(ctx, {term, definition, sites = null}) {
       amazon.fetchGlobalPreferenceInstructions(term, definition),
     );
   } catch (err) {
-    if (err instanceof BudgetExceeded) throw err;
+    if (isBudgetStopError(err)) {
+      out.stopped = String(err?.message ?? err).slice(0, 160);
+      out.notes.push(`额度/预算熔断提前结束，已保留部分证据：${out.stopped}`);
+      return out;
+    }
     ctx.errors.push({step: 'global_consumer_preference_analysis', error: String(err?.message ?? err).slice(0, 200)});
   }
   for (const spec of specs) {
+    const localTerm = siteTerms[spec.site] ?? term;
     const siteOut = {
       platform: spec.platform,
       site: spec.site,
+      termUsed: localTerm,
       category: null,
       candidates: [],
       market: null,
@@ -121,7 +146,7 @@ export async function preferenceReport(ctx, {term, definition, sites = null}) {
         log: ctx.log,
         cli: ctx.cli,
       });
-      const r = await categoryReport(subCtx, {term, voice: true});
+      const r = await categoryReport(subCtx, {term: localTerm, voice: true});
       for (const e of subCtx.errors) {
         ctx.errors.push({step: `${spec.platform}:${spec.site}:${e.step}`, error: String(e.error).slice(0, 200)});
       }
@@ -143,26 +168,45 @@ export async function preferenceReport(ctx, {term, definition, sites = null}) {
       siteOut.platformReport = r.platformReport ?? null;
       siteOut.notes = r.notes ?? [];
     } catch (err) {
-      if (err instanceof BudgetExceeded) throw err;
+      if (isBudgetStopError(err)) {
+        const msg = String(err?.message ?? err).slice(0, 160);
+        siteOut.error = msg;
+        out.sites.push(siteOut);
+        out.stopped = msg;
+        out.notes.push(`额度/预算熔断提前结束，已保留前 ${out.sites.length} 个站点的部分证据：${msg}`);
+        break;
+      }
       siteOut.error = String(err?.message ?? err).slice(0, 200);
     }
     out.sites.push(siteOut);
   }
-  out.summary = out.sites.map((s) => ({
-    platform: s.platform,
-    site: s.site,
-    category: s.category?.name ?? null,
-    categoryId: s.category?.id ?? null,
-    currency: s.market?.currency ?? null,
-    monthlySalesVolume: s.market?.demand?.monthlySalesVolume ?? null,
-    avgPrice: s.market?.demand?.avgPrice ?? null,
-    top3ProductShare: s.market?.competition?.top3ProductShare ?? null,
-    avgReviewCount: s.market?.competition?.avgReviewCount ?? null,
-    reviewHeadroomPct: s.market?.competition?.reviewHeadroomPct ?? null,
-    newProduct3mShare: s.market?.competition?.newProduct3mShare ?? null,
-    positiveTopics: s.voiceSummary?.positive ?? [],
-    negativeTopics: s.voiceSummary?.negative ?? [],
-    error: s.error ?? null,
-  }));
+  out.summary = out.sites.map((s) => {
+    const currency = s.market?.currency ?? null;
+    const avgPrice = s.market?.demand?.avgPrice ?? null;
+    const avgPriceUsd =
+      avgPrice === null || !Number.isFinite(Number(avgPrice))
+        ? null
+        : !currency || currency === 'USD'
+          ? Number(avgPrice)
+          : (usdOf(Number(avgPrice), currency) ?? null);
+    return {
+      platform: s.platform,
+      site: s.site,
+      termUsed: s.termUsed ?? term,
+      category: s.category?.name ?? null,
+      categoryId: s.category?.id ?? null,
+      currency,
+      monthlySalesVolume: s.market?.demand?.monthlySalesVolume ?? null,
+      avgPrice,
+      avgPriceUsd,
+      top3ProductShare: s.market?.competition?.top3ProductShare ?? null,
+      avgReviewCount: s.market?.competition?.avgReviewCount ?? null,
+      reviewHeadroomPct: s.market?.competition?.reviewHeadroomPct ?? null,
+      newProduct3mShare: s.market?.competition?.newProduct3mShare ?? null,
+      positiveTopics: s.voiceSummary?.positive ?? [],
+      negativeTopics: s.voiceSummary?.negative ?? [],
+      error: s.error ?? null,
+    };
+  });
   return out;
 }

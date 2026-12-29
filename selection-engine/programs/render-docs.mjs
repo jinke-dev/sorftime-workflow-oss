@@ -14,22 +14,25 @@ import {repoRoot} from '../platforms/core/mcp.mjs';
 
 export const CATALOG_DOC = join(repoRoot, 'docs/工作流总表.md');
 
-const HEAD = [
-  '# 环节总表（路由只看这里）',
-  '',
-  '> **本文件由程序生成，不要手改。** 跑 `node selection-engine/programs/render-docs.mjs` 重新生成。',
-  '> 数据源是仓库根 `workflows.json`；改了总表就重新生成，测试会卡住漂移。',
-  '> AGENTS.md 里只留一句指针——总表 18KB，塞进每轮都要读的 AGENTS.md 等于每轮白烧 8 千 token。',
-  '',
-  '> 结构：环节（一整套，占主编号 1..13）/ 数据面（取数通道，不占编号）/ 选品 38 个打法预设（挂在环节 1 下）。',
-  '> 数据源是 `workflows.json` 的 stages / dataSurfaces / aliases 三块，由 `catalog.mjs` 的 `renderCatalog` 生成。',
-  '> `<…>` 是占位符，跑之前必须换成真实的词 / 编号。',
-  '',
-];
-
-/** 总表 → 完整 Markdown 文档（表头 + 生成结果 + 末尾换行） */
-export function renderCatalogDoc(list) {
-  return [...HEAD, renderCatalog(list), ''].join('\n');
+export function renderCatalogDoc(list = loadCatalog()) {
+  const stageCount = Array.isArray(list?.stages) ? list.stages.length : 0;
+  const presetCount = (Array.isArray(list?.stages) ? list.stages : []).reduce(
+    (sum, s) => sum + (Array.isArray(s?.presets) ? s.presets.length : 0),
+    0,
+  );
+  const head = [
+    '# 环节总表（路由只看这里）',
+    '',
+    '> **本文件由程序生成，不要手改。** 跑 `node selection-engine/programs/render-docs.mjs` 重新生成。',
+    '> 数据源是仓库根 `workflows.json`；改了总表就重新生成，测试会卡住漂移。',
+    '> AGENTS.md 里只留一句指针——总表 18KB，塞进每轮都要读的 AGENTS.md 等于每轮白烧 8 千 token。',
+    '',
+    `> 结构：环节（一整套，占主编号 1..${stageCount}）/ 数据面（取数通道，不占编号）/ 选品 ${presetCount} 个打法预设（挂在环节 1 下）。`,
+    '> 数据源是 `workflows.json` 的 stages / dataSurfaces / aliases 三块，由 `catalog.mjs` 的 `renderCatalog` 生成。',
+    '> `<…>` 是占位符，跑之前必须换成真实的词 / 编号。',
+    '',
+  ];
+  return [...head, renderCatalog(list), ''].join('\n');
 }
 
 /** 渲染并写盘；返回写出的路径。--dry 只返回内容不写 */

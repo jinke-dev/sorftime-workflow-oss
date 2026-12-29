@@ -76,6 +76,22 @@ test('测试文件不能悄悄 skip/only', () => {
   assert.deepEqual(findings, []);
 });
 
+test('测试文件不许裸调 mkdtempSync(tmpdir()) 泄漏临时目录（一律走 _tmpdir.mjs）', () => {
+  const findings = [];
+  for (const file of walk(join(repoRoot, 'selection-engine', 'tests'), ['.test.mjs'])) {
+    const text = readFileSync(file, 'utf8');
+    if (/\brmSync\s*\(/.test(text)) continue;
+    const lines = text.split('\n');
+    lines.forEach((line, idx) => {
+      if (isComment(line)) return;
+      if (/mkdtempSync\s*\(\s*(?:path\.)?join\s*\(\s*(?:os\.)?tmpdir\s*\(/.test(line)) {
+        findings.push(relOf(file) + ':' + (idx + 1));
+      }
+    });
+  }
+  assert.deepEqual(findings, []);
+});
+
 test('生产代码与文档没有硬编码密钥/令牌', () => {
   const patterns = [
     /-----BEGIN [A-Z ]*PRIVATE KEY-----/,

@@ -1,7 +1,7 @@
 // 从 flow.mjs 拆出的子模块（F-008 文件规模治理）：stage-economics.mjs
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {BudgetExceeded, stats as budgetStats} from '../../../platforms/core/budget.mjs';
+import {BudgetExceeded, isBudgetStopError, stats as budgetStats} from '../../../platforms/core/budget.mjs';
 import {runBatch} from '../../../analyzers/supply-batch.mjs';
 import {styleTrend} from '../../../economics/sales-caliber.mjs';
 import {liveDutyFor, resolveHtsForProduct} from '../../../economics/duty-live.mjs';
@@ -24,7 +24,11 @@ import {numOrNull} from './capital.mjs';
  * @param {{feeShareMax?: number, weightKgMax?: number}} [opts]
  * @returns {{filled:number, downgraded:number}}
  */
-export function applyWeightTopup(targets = [], found = new Map(), {feeShareMax = 0.25, weightKgMax = 2} = {}) {
+export function applyWeightTopup(
+  targets = [],
+  found = new Map(),
+  {feeShareMax = 0.25, weightKgMax = 2, symbol = '$'} = {},
+) {
   let filled = 0;
   let downgraded = 0;
   for (const x of targets ?? []) {
@@ -45,7 +49,7 @@ export function applyWeightTopup(targets = [], found = new Map(), {feeShareMax =
       Number.isFinite(w) && w > 0 && w < 0.05
         ? `重量 ${Math.round(w * 1000) / 1000}kg 明显偏轻（像解析错），按没采到处理（补查详情后才拿到重量）`
         : share !== null && share > feeShareMax
-          ? `履约费 $${Math.round(fee * 100) / 100} 占售价 $${Math.round(price * 100) / 100} 的 ${Math.round(share * 100)}%，超 ${Math.round(feeShareMax * 100)}%（补查详情后才发现）`
+          ? `履约费 ${symbol}${Math.round(fee * 100) / 100} 占售价 ${symbol}${Math.round(price * 100) / 100} 的 ${Math.round(share * 100)}%，超 ${Math.round(feeShareMax * 100)}%（补查详情后才发现）`
           : Number.isFinite(w) && w > weightKgMax
             ? `单件 ${Math.round(w * 10) / 10}kg，超 ${weightKgMax}kg：头程、仓储、退货都比轻货贵（补查详情后才拿到重量）`
             : null;
@@ -83,14 +87,16 @@ export async function stageEconomics(
   },
 ) {
   const ids = picks.map((x) => x.row.id);
-  // 税号（2026-12-02，与深挖档案同一套）：没给 --hts 就自动联网查美国海关官网完整税表（本地模型定 4 位品目 → 拉官表 → 挑 8 位）；
-  // 离线 / 没开本地模型时退回本地快捷表。查到的都是候选，归类以报关行为准。
+  // 税号（2026-12-02，与深挖档案同一套）：仅美国站亚马逊查美国海关官网税表；非美站/其它平台不套 US HTS
+  const isUsDutyScope =
+    String(adapter.platform ?? 'amazon').toLowerCase() === 'amazon' &&
+    String(adapter.site ?? 'US').toUpperCase() === 'US';
   const dutyCacheDir = join(adapter.cacheRoot, 'duty');
   const resolvedHts = [];
   for (const x of picks) {
     resolvedHts.push(
-      // Temu 全托管走供货价账（跨境段归平台，卖家不出进口关税）：不查税号、不查税率
-      temuSupply
+      // Temu 全托管走供货价账（跨境段归平台，卖家不出进口关税）或非美国站：不查 US HTS
+      temuSupply || !isUsDutyScope
         ? {hts: null, basis: 'given', note: ''}
         : await resolveHtsForProduct({
             hts,
@@ -106,7 +112,7 @@ export async function stageEconomics(
   }
   const autoHts = resolvedHts.map((r) => (r.basis === 'given' ? null : r.hts));
   // 税号定了就联网核实当前税率（2026-12-02）：官方税表公开接口、不花积分；同一个税号一轮只查一次（缓存 7 天）
-  const htsInUse = [...new Set(resolvedHts.map((r) => r.hts).filter(Boolean))];
+  const htsInUse = isUsDutyScope ? [...new Set(resolvedHts.map((r) => r.hts).filter(Boolean))] : [];
   const liveByHts = new Map();
   for (const code of htsInUse) {
     liveByHts.set(code, await liveDutyFor({hts: code, origin, cacheDir: dutyCacheDir, ...(dutyWeb ?? {}), log}));
@@ -253,7 +259,7 @@ export async function stageEconomics(
       getCalls: () => budgetStats().calls,
     }));
   } catch (err) {
-    if (!(err instanceof BudgetExceeded)) throw err;
+    if (!(err instanceof BudgetExceeded) && !isBudgetStopError(err)) throw err;
     stoppedBy = '调用上限';
   }
   rows = fillAdCost(rows).map((r, i) =>
@@ -273,7 +279,7 @@ export async function stageEconomics(
     // 这笔账用到的人工假设（跟着缓存走：读缓存时报告照样知道当时按什么估的）
     assumptions: {returnRate: assumedReturn, fulfillmentUsd: assumeFulfillmentUsd, adShare: assumeAdShare},
   };
-  writeJson(file, out);
+  if (!stoppedBy) writeJson(file, out);
   return {...out, cached: false};
 }
 

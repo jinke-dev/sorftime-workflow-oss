@@ -10,7 +10,7 @@ const read = (p) => fs.readFileSync(join(ROOT, p), 'utf8');
 
 test('amazon-ip-review skill 存在且有触发说明', () => {
   const s = read('SKILL.md');
-  assert.match(s, /^---\nname: amazon-ip-review\n/m);
+  assert.match(s, /^---\r?\nname: amazon-ip-review\r?\n/m);
   assert.match(s, /description: .*亚马逊选品的知识产权/);
   assert.match(s, /不提供律师法律意见/);
   assert.match(s, /不能替代律师/);

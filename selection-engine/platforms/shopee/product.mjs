@@ -8,7 +8,8 @@
 //   his_sales_count = **Cumulative** sales volume。累计≠年度，所以 salesYearly 必须 null（不许混算）。
 // 陷阱：product_search 的 data 是**裸数组**；但 `shopee_product_search`（多维筛选版）的响应是 `data.products[]`
 //   嵌套（端点文档 2026-10-10 实测），两种都要能吃。
-import {productRecord, num, int, money, provenance} from '../core/schema.mjs';
+import {productRecord, num, int, money, provenance, dataArrayOrThrow} from '../core/schema.mjs';
+import {SHOPEE_CURRENCY} from './market.mjs';
 import {starOf} from '../../knowledge/data-caliber.mjs';
 
 /** bsr_category 实测 [["Water Bottles","11012052","11"]] → taxonomy */
@@ -35,6 +36,7 @@ export function fromProductSearchItem(p, {platform = 'shopee', site = 'SG'} = {}
     brand: p.brand ? String(p.brand) : null,
     price: money(p.price),
     listPrice: money(p.list_price),
+    currency: SHOPEE_CURRENCY[site] ?? null,
     salesMonthly: int(p.sales_count),
     salesMonthlyAmount: money(p.sales_amount),
     salesYearly: null, // his_sales_count 是累计，不是年度 → 不混算
@@ -104,8 +106,7 @@ export function shopSignals(p) {
  *          product_count / cpc / season。没有点击/转化率，所以只能回答"量多大、贵不贵"。
  */
 export function fromKeywordSearch(raw, {site = 'SG'} = {}) {
-  const rows = raw?.data ?? [];
-  if (!Array.isArray(rows)) throw new Error('shopee_keyword_search 响应的 data 不是数组');
+  const rows = dataArrayOrThrow(raw, 'shopee_keyword_search');
   const trend = (arr) => {
     if (!Array.isArray(arr)) return [];
     const out = [];
@@ -136,7 +137,10 @@ export function fromKeywordSearch(raw, {site = 'SG'} = {}) {
 
 /** shopee_product_content → Listing 内容（图片数/优惠券/发货地）；字段实测 2026-11-27 */
 export function fromProductContent(raw, {site = 'SG'} = {}) {
-  const d = raw?.data ?? raw ?? {};
+  const d = raw?.data ?? raw;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) {
+    throw new Error(`shopee_product_content 响应不是对象：${String(d).slice(0, 80)}`);
+  }
   return {
     productId: d.product_id ? String(d.product_id) : null,
     photoCount: Array.isArray(d.photo) ? d.photo.length : null,

@@ -40,12 +40,20 @@ const report = {
     available_product_count: 90,
     avg_listing_days: 300,
     product_age_avg_days: 300,
-    ratings_list: [
-      {star_range: '0-50', monthly_sales_share: 30},
-      {star_range: '51-100', monthly_sales_share: 10},
-      {star_range: '501-1000', monthly_sales_share: 30},
-      {star_range: '1001+', monthly_sales_share: 30},
-    ],
+    ratings_list:
+      scenario === 'fresh-stale' || scenario === 'fresh-no-age'
+        ? [
+            {star_range: '0-50', monthly_sales_share: 10},
+            {star_range: '51-100', monthly_sales_share: 5},
+            {star_range: '501-1000', monthly_sales_share: 35},
+            {star_range: '1001+', monthly_sales_share: 50},
+          ]
+        : [
+            {star_range: '0-50', monthly_sales_share: 30},
+            {star_range: '51-100', monthly_sales_share: 10},
+            {star_range: '501-1000', monthly_sales_share: 30},
+            {star_range: '1001+', monthly_sales_share: 30},
+          ],
     stars_list: [],
     category_products_price: [20, 15, 25, 5, 8, 1],
     return_rate: 3,

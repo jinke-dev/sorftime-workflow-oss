@@ -1,3 +1,4 @@
+// @ts-check
 // grade.mjs — 合格候选的 A/B/C 等级 + 淘汰品判定（2026-12-18 定调；2026-12-28 用户改口径）
 //
 // 2026-12-21 口径：A/B/C/D 曾经是“要留意的事项数”：真缺口 + 警示结论各算 1 项
@@ -80,7 +81,7 @@ function collapseAccountCascade(gaps, candidate) {
 
 /**
  * @param {object} c 蓝海候选（已有 account / adBill / patentStatus / patentImage / supplyStatus / adEstimate 等）
- * @returns {{letter:'A'|'B'|'C'|null,eliminated:boolean,eliminatedType:'flags'|'high_risk'|null,label:string,estimated:boolean,gapCount:number,gaps:Array<{code:string,text:string}>}}
+ * @returns {Record<string, any>}
  */
 export function gradeCandidate(c = {}) {
   const gaps = [];
@@ -104,7 +105,11 @@ export function gradeCandidate(c = {}) {
   // 完整广告账 unknown 且主词没给出正数估算：后面只记一条 AD_NOT_ESTIMABLE，
   // 不再把“扣广告后利润算不出”当第二个缺口重复扣（同一根因）。
   // addSoftGap(finalAcc) 会先把它写进 gradingGaps，所以早先的 gradingGaps 也要跳过。
-  const adEstimateUnavailable = adLevel === 'unknown' && c.adEstimate != null && !adEstimateOk;
+  const adSourceDisabled =
+    (Array.isArray(c.gradingGaps) &&
+      c.gradingGaps.some((g) => g?.code === 'AD_SOURCE_UNSUPPORTED' || g?.code === 'AD_AUDIT_DISABLED')) ||
+    (c.adValidation?.status === 'pending' && /非美国站|不支持|已关闭/.test(String(c.adValidation?.reason ?? '')));
+  const adEstimateUnavailable = adSourceDisabled || (adLevel === 'unknown' && c.adEstimate != null && !adEstimateOk);
   // 2026-12-21 用户定调：缺证据不再转人工，也不一刀切淘汰；每一步留下的缺口都带进等级。
   // 2026-12-28：累计 3 项以上或红牌改判淘汰品，由调用方转入淘汰流程。
   for (const gap of Array.isArray(c.gradingGaps) ? c.gradingGaps : []) {
@@ -139,9 +144,21 @@ export function gradeCandidate(c = {}) {
     conclusions.some((g) => g.riskLevel === 'high') ||
     c.patentConfirmedBlocking === true ||
     c.patentStatus === 'paused';
+  const canDesign = c?.sellerCapabilities?.design === true;
+  const designMitigated = canDesign
+    ? conclusions.filter((g) => g.code === 'PATENT_IMAGE_RISK' && g.riskLevel === 'medium')
+    : [];
+  if (designMitigated.length) {
+    reminders.push({
+      code: 'PATENT_IMAGE_RISK',
+      text: '外观 B 级相似：你具备改款能力，可通过外观改款避让，不计淘汰项',
+      stage: 'image',
+    });
+  }
   const warnings = conclusions.filter(
     (g) =>
       g.riskLevel !== 'high' &&
+      !designMitigated.includes(g) &&
       (g.code === 'PATENT_WEAK' ||
         g.code === 'AD_WATCH' ||
         (g.code === 'PATENT_IMAGE_RISK' && g.riskLevel === 'medium')),

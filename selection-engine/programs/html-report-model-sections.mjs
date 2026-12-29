@@ -147,6 +147,19 @@ export function blueoceanTokenLine(j, d) {
   const senseTokens = senseEntries.reduce((sum, x) => sum + (numOrNull(x?.tokens) ?? 0), 0);
   const transports = new Set();
   for (const x of senseEntries) for (const k of Object.keys(x?.transports ?? {})) transports.add(k);
+  const localStats = j.local && typeof j.local === 'object' ? j.local : null;
+  if (localStats) {
+    const localTokens = numOrNull(localStats.tokens) ?? 0;
+    const apiTokens = numOrNull(localStats.cloudApi?.tokens) ?? 0;
+    const bridgeAnswered = numOrNull(localStats.cloud?.answered) ?? 0;
+    if (localTokens > 0 || apiTokens > 0) {
+      return `实测 ${fmtInt(localTokens + apiTokens)} tokens（本地 ${fmtInt(localTokens)} + 云端 API ${fmtInt(apiTokens)}）${bridgeAnswered > 0 ? `；另有 harness 文件桥作答 ${fmtInt(bridgeAnswered)} 次（未计量）` : ''}`;
+    }
+    if (bridgeAnswered > 0) {
+      return `harness 文件桥作答 ${fmtInt(bridgeAnswered)} 次（token 未计量）`;
+    }
+    if (senseTokens === 0 && transports.size === 0) return '本轮没用到 AI（0 tokens）';
+  }
   const tokenLine =
     senseTokens > 0
       ? `AI 小任务实测 ${fmtInt(senseTokens)} tokens（本地模型/云端 API 的实报汇总；harness 文件桥补做不计量）`
@@ -297,6 +310,13 @@ export function selectKpis(state, d) {
 export function selectTables(sorted, state, d) {
   const {textOf, fmtDec, fmtInt} = d;
   const {rowsKnown, hasMarkets, markets, currency} = state;
+  const rowNote = (r) => {
+    if (r.why) return r.why;
+    if (Array.isArray(r.hard) && r.hard.length) return r.hard.join('；');
+    if (Array.isArray(r.pending) && r.pending.length) return r.pending.join('；');
+    if (Array.isArray(r.notes)) return r.notes.join('；');
+    return r.notes ?? '';
+  };
   const rowTable = sorted
     .slice(0, 80)
     .map((r) => [
@@ -308,7 +328,7 @@ export function selectTables(sorted, state, d) {
       fmtInt(r.reviewCount ?? r.reviews),
       fmtDec(r.star ?? r.rating, 1),
       textOf(r.market ?? r.marketName ?? r.category, '缺'),
-      textOf(r.why ?? r.notes ?? '', ''),
+      textOf(rowNote(r), ''),
     ]);
   const tables = [
     {
@@ -333,7 +353,7 @@ export function selectTables(sorted, state, d) {
     const catRows = markets.map((m) => [
       textOf(m.name ?? m.market ?? m.nodeName ?? m.title ?? m.id, '未命名'),
       textOf(m.status, '缺'),
-      fmtInt(m.monthlySales ?? m.sales),
+      fmtInt(m.monthlySales ?? (typeof m.sales === 'number' ? m.sales : null)),
       textOf(m.reason ?? m.note ?? '', ''),
     ]);
     tables.push({

@@ -7,9 +7,7 @@
 //   ④ 全程离线：执行器一律注入，不跑任何真实程序、不花积分、不发请求。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync} from 'node:fs';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import {tempDir} from './_tmpdir.mjs';
 import {offlineEnv} from './_offline.mjs';
 import {loadCatalog, validateCatalog, validateChains} from '../programs/catalog.mjs';
 import {NODE_KINDS, END} from '../runtime/graph.mjs';
@@ -144,7 +142,7 @@ test('人工确认：停在断点、落检查点；批准后续跑跑完，拒�
     input: 'ASIN',
     steps: [{stage: 'listing'}, {stage: 'keywords', approval: {reason: '这一步要花钱，先确认'}}, {stage: 'ads'}],
   };
-  const stateDir = mkdtempSync(join(tmpdir(), 'chain-state-'));
+  const stateDir = tempDir('chain-state-');
   const {calls, runStage} = recorder();
   const first = await runChain(withChain(chain), chain, {user: USER, runStage, stateDir});
   assert.equal(first.status, 'waiting_approval');

@@ -22,7 +22,16 @@ delete process.env.SORFTIME_OFFLINE;
 
 test('domain 表：各平台编号必须对（省略或传错会直接 401/404）', () => {
   assert.equal(domainFor('amazon', 'US'), 1);
-  assert.equal(domainFor('amazon', 'DE'), 5);
+  assert.equal(domainFor('amazon', 'GB'), 2);
+  assert.equal(domainFor('amazon', 'UK'), 2);
+  assert.equal(domainFor('amazon', 'DE'), 3);
+  assert.equal(domainFor('amazon', 'FR'), 4);
+  assert.equal(domainFor('amazon', 'IN'), 5);
+  assert.equal(domainFor('amazon', 'CA'), 6);
+  assert.equal(domainFor('amazon', 'JP'), 7);
+  assert.equal(domainFor('amazon', 'ES'), 8);
+  assert.equal(domainFor('amazon', 'IT'), 9);
+  assert.equal(domainFor('amazon', 'MX'), 10);
   assert.equal(domainFor('walmart', 'US'), 21);
   assert.equal(domainFor('temu', 'US'), 701);
   assert.equal(domainFor('temu', 'EU'), 705);
@@ -137,7 +146,7 @@ test('cliCall：业务错误把业务码和回包挂在错误上（异步任务"
 });
 
 test('cliCall："采集中"的 code=99 照样抛给调用方（带得上业务码和回包），但台账里不算失败——等一轮异步任务不该"失败十几次"', () => {
-  const ledger = process.env.SORFTIME_CLI_LEDGER;
+  const ledger = process.env.SORFTIME_CALL_LEDGER;
   const before = fsRaw.existsSync(ledger) ? fsRaw.readFileSync(ledger, 'utf8').split('\n').filter(Boolean).length : 0;
   assert.throws(
     () => cliCall('Collecting', {asin: 'B0TEST'}, {domain: 1}),
@@ -149,7 +158,7 @@ test('cliCall："采集中"的 code=99 照样抛给调用方（带得上业务�
     .filter(Boolean)
     .slice(before)
     .map((l) => JSON.parse(l));
-  const entry = lines.find((l) => l.endpoint === 'Collecting');
+  const entry = lines.find((l) => l.tool === 'cli:Collecting');
   assert.equal(entry.ok, true, '在途不是失败');
   assert.equal(entry.code, 99);
 });

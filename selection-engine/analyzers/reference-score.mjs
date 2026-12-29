@@ -8,12 +8,16 @@
 //   · 阈值全部标「自定参考线」，其中品牌/自营/新品触发线默认复用 MARKET_SIGNAL_LINES（65 / 35 / 5），
 //     调用方传入本轮生效值时以传入为准。
 
+import {SELECTION_LINES} from '../knowledge/thresholds.mjs';
+
 export const REF_SCORE_LINES = Object.freeze({
   top3BrandMaxPct: 65, // 沿用 --top3-brand-max 默认
   amazonOwnedMaxPct: 35, // 沿用 --amazon-owned-max 默认
   newProductMinPct: 5, // 沿用 --new-product-min 默认（此处比 Top100 样本近 3 月新品商品数占比，非平台报告口径）
   top3MaxPct: 50, // 沿用 --top3-max 默认
   headroomMinPct: 10, // 沿用 --headroom-min 默认
+  fulfillmentShareMaxPct: SELECTION_LINES.fulfillmentShareMaxPct,
+  adShareMaxPct: SELECTION_LINES.adShareMaxPct,
   lowReviewSalesGoodPct: 25, // 自定线：样本内低评论商品月销占比 ≥25% 视为对新人较友好
   lowReviewSalesWeakPct: 5, // 自定线：<5% 说明低评论商品分到的量很少
 });
@@ -87,7 +91,7 @@ function addReviewAndAgingParts(p, add) {
   }
 }
 
-function addSignalParts(p, bsrDelta, add) {
+function addSignalParts(p, L, bsrDelta, add) {
   // BSR 在不同类目量级差异极大，不做绝对值硬切线；由 cohort 内相对位置给 [-1, +1] 分
   if (numOrNull(bsrDelta) !== null && Number(bsrDelta) !== 0) add('BSR同类池相对位置', round2(Number(bsrDelta)));
 
@@ -96,9 +100,9 @@ function addSignalParts(p, bsrDelta, add) {
   if (gap !== null && gap >= 30) add('原价差≥30%', -1);
 
   const cost = numOrNull(p.costPct);
-  if (cost !== null && cost > 30) add('履约费占比>30%', -1);
+  if (cost !== null && cost > Number(L.fulfillmentShareMaxPct)) add(`履约费占比>${L.fulfillmentShareMaxPct}%`, -1);
   const ad = numOrNull(p.adSharePct);
-  if (ad !== null && ad > 30) add('主词广告占比>30%', -1);
+  if (ad !== null && ad > Number(L.adShareMaxPct)) add(`主词广告占比>${L.adShareMaxPct}%`, -1);
 
   const warnN = Array.isArray(p.softWarnings) ? p.softWarnings.length : 0;
   if (warnN) add(`软提醒×${warnN}`, -0.5 * Math.min(4, warnN));
@@ -139,7 +143,7 @@ export function referenceScoreOf(p = {}, {salesMin = 100, lines = {}, bsrDelta =
   const missing = addDemandBaselineParts(p, floor, add);
   addCategoryStructureParts(p, L, add);
   addReviewAndAgingParts(p, add);
-  addSignalParts(p, bsrDelta, add);
+  addSignalParts(p, L, bsrDelta, add);
   addCompetitionParts(p.competition, L, add);
 
   const score = round2(parts.reduce((s, x) => s + x.delta, 0));

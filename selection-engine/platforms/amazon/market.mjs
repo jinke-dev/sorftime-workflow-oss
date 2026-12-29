@@ -3,8 +3,9 @@
 //   category_search_from_product_name → 名字反查 node_id + 集中度/中国卖家占比/新品占比
 //   category_report                  → 退货率/转化率/利润分布/上架时长（利润侧锚点）
 // 这样分工的原因：category_search 便宜且能做种子发现；category_report 才有利润字段。
-import {marketRecord, num, int, pct, money, provenance} from '../core/schema.mjs';
+import {marketRecord, num, int, pct, money, provenance, amazonSiteMeta} from '../core/schema.mjs';
 import {entryHeadroom} from '../../analyzers/entry-headroom.mjs';
+import {starOf} from '../../knowledge/data-caliber.mjs';
 
 /**
  * category_report 的 category_products_price 是裸数组，
@@ -53,7 +54,7 @@ export function parseForecast(v) {
 }
 
 /** 把 category_report 的 data 归一化成 marketRecord 的组成部分 */
-export function fromCategoryReport(raw, {platform = 'amazon', reviewCap = 500} = {}) {
+export function fromCategoryReport(raw, {platform = 'amazon', site = 'US', reviewCap = 500} = {}) {
   const d = raw?.data ?? raw;
   if (!d || !d.node_id) throw new Error('category_report 响应缺少 data.node_id');
   const economics = parsePriceProfitArray(d.category_products_price);
@@ -73,8 +74,8 @@ export function fromCategoryReport(raw, {platform = 'amazon', reviewCap = 500} =
     kind: 'category',
     id: String(d.node_id),
     name: d.category_name ?? null,
-    currency: 'USD',
-    locale: 'US',
+    currency: amazonSiteMeta(site).currency,
+    locale: site,
     demand: {
       monthlySalesVolume: d.top100_monthly_sales_volume,
       monthlySalesAmount: d.top100_monthly_sales_amount,
@@ -124,7 +125,7 @@ export function mergeCategorySearch(rec, row) {
   rec.demand.monthlySalesVolume ??= int(row.top100_monthly_sales_volume);
   rec.demand.monthlySalesAmount ??= money(row.top100_monthly_sales_amount);
   rec.demand.avgPrice ??= money(row.average_price);
-  rec.competition.avgStar ??= num(row.average_star_rating);
+  rec.competition.avgStar ??= starOf('amazon', row.average_star_rating);
   rec.competition.avgReviewCount ??= int(row.average_review_count);
   rec.competition.top3ProductShare ??= pct(row.top3_product_sales_share);
   rec.competition.top3BrandShare ??= pct(row.top3_brand_sales_share);

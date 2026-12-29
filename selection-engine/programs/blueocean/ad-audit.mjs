@@ -15,7 +15,7 @@
 //
 // 这个文件只负责"算"和"查"，怎么写进报告由 report.mjs / 调用方决定（纯函数可单测）。
 
-import {guardedCall, stats} from '../../platforms/core/budget.mjs';
+import {guardedCall, stats, isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {fromTrafficTerms, fromRankingTrend} from '../../platforms/amazon/product.mjs';
 import {summarizeAdStructure} from '../../platforms/amazon/ads.mjs';
 import {fromKeywordDetail, parseKeywordTrend} from '../../platforms/amazon/keyword.mjs';
@@ -86,8 +86,8 @@ export function buildAdBillModel({trafficRows = [], keywordRecs = [], structure 
       costPerOrder: costOf({cpc, cvr}),
       monthlySearchVolume: volume,
       clickSharePct: clickShare,
-      page1AdBudgetDaily: num(rec?.keywords?.page1AdBudgetDaily),
-      acosDerived: num(rec?.keywords?.acosDerived),
+      page1AdBudgetDaily: numOrNull(rec?.keywords?.page1AdBudgetDaily),
+      acosDerived: numOrNull(rec?.keywords?.acosDerived),
       from: 'traffic',
     });
     seen.add(key);
@@ -100,8 +100,8 @@ export function buildAdBillModel({trafficRows = [], keywordRecs = [], structure 
         if (seen.has(key)) continue;
         const rec = recByWord.get(key);
         if (!rec) continue;
-        const cpc = num(rec.keywords?.cpc);
-        const cvr = num(rec.keywords?.purchaseCvr);
+        const cpc = numOrNull(rec.keywords?.cpc);
+        const cvr = numOrNull(rec.keywords?.purchaseCvr);
         words.push({
           keyword: key,
           hasAd: true,
@@ -112,10 +112,10 @@ export function buildAdBillModel({trafficRows = [], keywordRecs = [], structure 
           cpc,
           cvrPct: cvr,
           costPerOrder: costOf({cpc, cvr}),
-          monthlySearchVolume: num(rec.keywords?.monthlySearchVolume),
+          monthlySearchVolume: numOrNull(rec.keywords?.monthlySearchVolume),
           clickSharePct: null,
-          page1AdBudgetDaily: num(rec.keywords?.page1AdBudgetDaily),
-          acosDerived: num(rec.keywords?.acosDerived),
+          page1AdBudgetDaily: numOrNull(rec.keywords?.page1AdBudgetDaily),
+          acosDerived: numOrNull(rec.keywords?.acosDerived),
           from: 'structure',
         });
         seen.add(key);
@@ -193,14 +193,27 @@ export function adBillVerdict(model, {price = null, adShareMaxPct = 35, lines = 
   if (adShare !== null && adShare >= lines.watchAdWordSharePct) {
     watch.push(`这个链接 ${adShare}% 的点击来自广告：销量是买来的，新人进来也得买`);
   }
-  if (riskyWords.length) {
+  const totalClicks = numOrNull(model?.totalAdClicks) ?? 0;
+  const riskyClicks = riskyWords.reduce((s, w) => s + (numOrNull(w.adClicks) ?? 0), 0);
+  if (riskyWords.length && (totalClicks <= 0 || riskyClicks / totalClicks >= 0.3)) {
     const list = riskyWords
       .slice(0, 3)
       .map((w) => `${w.keyword} $${w.costPerOrder ?? '缺'}/单`)
       .join('、');
-    watch.push(`${riskyWords.length} 个词打一单亏一单：${list}${riskyWords.length > 3 ? ' 等' : ''}`);
+    watch.push(
+      `${riskyWords.length} 个词打一单亏一单（占广告点击 ${totalClicks > 0 ? Math.round((riskyClicks / totalClicks) * 100) : '?'}%）：${list}${riskyWords.length > 3 ? ' 等' : ''}`,
+    );
   }
   if (blended === null) {
+    // 自然流量为主且广告点击占比 <5%、无已计价广告词：不当 AD_ESTIMATED 缺口
+    if (adShare !== null && adShare < 5 && (numbers.pricedWordCount ?? 0) === 0) {
+      return {
+        level: 'ok',
+        reasons: [`自然流量为主（广告点击占比 ${adShare}%），广告花费极低，按 $0 估算（仍需人工确认）`],
+        riskyWords,
+        numbers: {...numbers, blendedCostPerAdOrder: 0, allAdSharePct: 0, tacosPct: 0},
+      };
+    }
     reasons.push(
       adShare === null
         ? '广告账算不出：缺"月搜索量×点击份额"或转化率'
@@ -243,6 +256,7 @@ export async function collectAdBill({
   maxWords = 8,
   serpWords = 0,
   trendWords = 0,
+  includeRankingTrend = true,
   withCli = false,
   trafficRows = null,
   log = () => {},
@@ -254,11 +268,12 @@ export async function collectAdBill({
   const out = {
     asin: ASIN,
     site: SITE,
-    price: num(price),
+    price: numOrNull(price),
     at: new Date().toISOString(),
     calls: [],
     traffic: null,
     structure: null,
+    spNoData: false,
     keywords: [],
     serpAds: [],
     trends: [],
@@ -291,19 +306,23 @@ export async function collectAdBill({
     keyword: r.keyword,
     hasAd: r.hasAd,
     hasOrganic: r.hasOrganic,
-    adSharePct: num(r.adTrafficRatio),
-    organicSharePct: num(r.organicTrafficRatio),
-    clickConversionRate90d: num(r.clickConversionRate90d),
-    clickSharePct: num(r.shareClickRate),
-    bid: num(r.recommendedBid),
-    monthlySearchVolume: num(r.monthlySearchVolume),
-    theoreticalAcos: num(r.theoreticalAcos),
+    adSharePct: numOrNull(r.adTrafficRatio),
+    organicSharePct: numOrNull(r.organicTrafficRatio),
+    clickConversionRate90d: numOrNull(r.clickConversionRate90d),
+    clickSharePct: numOrNull(r.shareClickRate),
+    bid: numOrNull(r.recommendedBid),
+    monthlySearchVolume: numOrNull(r.monthlySearchVolume),
+    theoreticalAcos: numOrNull(r.theoreticalAcos),
     adPosition: r.ad?.position ?? null,
     organicPosition: r.organic?.position ?? null,
   }));
 
   // ② 对手广告结构（活动 / 广告组 / 在投词）
   const adRaw = await call('product_sp_ad_structure', {asin: ASIN, site: SITE, page: 1}, '广告结构');
+  out.spNoData =
+    typeof adRaw === 'string'
+      ? /No SP ad structure data|No relevant data|No data available/i.test(adRaw)
+      : /No SP ad structure data|No relevant data|No data available/i.test(JSON.stringify(adRaw ?? ''));
   let structure = {campaigns: [], campaignCount: 0, adGroupCount: 0, keywordCount: 0, asins: [], dataAvailable: false};
   try {
     structure = summarizeAdStructure(adRaw?.data ?? [], {asin: ASIN, site: SITE});
@@ -343,7 +362,7 @@ export async function collectAdBill({
         purchasesPerClick: rec.keywords.purchaseCvrSource ?? null,
       });
     } catch (e) {
-      if (e?.name === 'BudgetExceeded') throw e;
+      if (isBudgetStopError(e)) throw e;
       out.keywords.push({keyword: kw, error: String(e?.message ?? e).slice(0, 100)});
     }
   }
@@ -366,7 +385,7 @@ export async function collectAdBill({
           .map((r) => ({asin: r?.asin ?? r?.ASIN ?? null, title: String(r?.title ?? '').slice(0, 40)})),
       });
     } catch (e) {
-      if (e?.name === 'BudgetExceeded') throw e;
+      if (isBudgetStopError(e)) throw e;
       out.serpAds.push({keyword: t.keyword, error: String(e?.message ?? e).slice(0, 100)});
     }
   }
@@ -382,9 +401,10 @@ export async function collectAdBill({
       const tr = parseKeywordTrend(raw, {keyword: t.keyword, site: SITE});
       out.trends.push(trendRecordFromParsed(t.keyword, tr));
     } catch (e) {
-      if (e?.name === 'BudgetExceeded') throw e;
+      if (isBudgetStopError(e)) throw e;
       out.trends.push({keyword: t.keyword, error: String(e?.message ?? e).slice(0, 100)});
     }
+    if (!includeRankingTrend) continue;
     try {
       const raw = await call(
         'product_ranking_trend_by_keyword',
@@ -398,7 +418,7 @@ export async function collectAdBill({
         newest: r.rows.slice(0, 3).map((x) => ({type: x.type, page: x.page, position: x.position, time: x.time})),
       });
     } catch (e) {
-      if (e?.name === 'BudgetExceeded') throw e;
+      if (isBudgetStopError(e)) throw e;
       out.ranking.push({keyword: t.keyword, error: String(e?.message ?? e).slice(0, 100)});
     }
   }

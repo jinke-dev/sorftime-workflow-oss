@@ -97,7 +97,7 @@ export function duplicateKey(word) {
   const raw = String(word ?? '')
     .toLowerCase()
     .trim();
-  let t = raw.split(/[^a-z0-9]+/).filter(Boolean);
+  let t = raw.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   for (const tok of ['for', 'with']) {
     const i = t.indexOf(tok);
     if (i > 0) t = t.slice(0, i);
@@ -119,7 +119,7 @@ export function duplicateKey(word) {
  * @param {{site?:string}} [opts] site=DE 时停用/降权"单个纯泛词"（德语复合词都是一个词，按英语泛词规则会误杀）
  * @returns {{action:'stop'|'down'|'keep', factor:number, reason:string}}
  */
-export function seedDisposition(word, entry = {}, {site = 'US'} = {}) {
+export function seedDisposition(word, entry = {}, {site = 'US', allowElectric = false} = {}) {
   const w = String(word ?? '')
     .toLowerCase()
     .trim();
@@ -127,14 +127,19 @@ export function seedDisposition(word, entry = {}, {site = 'US'} = {}) {
   const cats = Math.max(0, Number(entry?.cats) || 0);
   if (ALWAYS_STOP_RE.test(w)) return {action: 'stop', factor: 0, reason: 'restricted'};
   const single = String(site ?? 'US').toUpperCase() !== 'DE' && /^[a-z]+$/.test(w);
+  const isElectric = ELECTRIC_RISK_RE.test(w);
   if (yielded === 0) {
     if (SEASONAL_RE.test(w)) return {action: 'stop', factor: 0, reason: 'seasonal'};
-    if (ELECTRIC_RISK_RE.test(w)) return {action: 'stop', factor: 0, reason: 'electric'};
+    if (isElectric && !allowElectric) return {action: 'stop', factor: 0, reason: 'electric'};
     if (BRAND_RE.test(w)) return {action: 'stop', factor: 0, reason: 'brand'};
     if (single) return {action: 'stop', factor: 0, reason: 'generic'};
   }
   if (SEASONAL_RE.test(w)) return {action: 'down', factor: 0.4, reason: 'seasonal'};
-  if (ELECTRIC_RISK_RE.test(w)) return {action: 'down', factor: 0.5, reason: 'electric'};
+  if (isElectric) {
+    return allowElectric
+      ? {action: 'keep', factor: 1.3, reason: 'electric-boost'}
+      : {action: 'down', factor: 0.5, reason: 'electric'};
+  }
   if (BRAND_RE.test(w)) return {action: 'down', factor: 0.4, reason: 'brand'};
   if (single) return {action: 'down', factor: 0.4, reason: 'generic'};
   if (yielded === 0 && cats >= WIDE_WORD_CATS) return {action: 'down', factor: 0.35, reason: 'broad-none'};
@@ -257,7 +262,15 @@ function mulberry32(seed) {
  */
 export function pickWeightedWords(
   entries = [],
-  {count = 0, seedTag = '1', suggested = [], isTaboo = null, exploreShare = EXPLORE_SHARE, site = 'US'} = {},
+  {
+    count = 0,
+    seedTag = '1',
+    suggested = [],
+    isTaboo = null,
+    exploreShare = EXPLORE_SHARE,
+    site = 'US',
+    allowElectric = false,
+  } = {},
 ) {
   const suggestedSet = new Set(
     [...suggested]
@@ -298,7 +311,7 @@ export function pickWeightedWords(
     // 画像建议词不经过清理（评审重要-2）：即使它在词库里、零产出、是单个词，也保留并只吃 ×2.5 加权
     if (item.bank && !isSuggested) {
       // 词库条目先过清理规则（2026-12-23 用户定调）：停用词不花积分；降权词保留在池里
-      const disp = seedDisposition(item.word, item, {site});
+      const disp = seedDisposition(item.word, item, {site, allowElectric});
       if (disp.action === 'stop') {
         stopped.push({word: item.word, reason: disp.reason});
         continue;

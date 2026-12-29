@@ -12,6 +12,7 @@
 // （同一行 cumulative_sale_count 有数；12-01 之前有数）——这个 0 是"没采到"，读成 null 不当真 0，
 // 规则在 knowledge/data-caliber.mjs 的 temuProductMonthlySales。类目级（temu_category_search）月销不受影响。
 import {productRecord, num, int, money, provenance} from '../core/schema.mjs';
+import {TEMU_CURRENCY} from './market.mjs';
 import {starOf, temuProductMonthlySales} from '../../knowledge/data-caliber.mjs';
 
 /** department + bsr_category → taxonomy（与 amazon 的 {category, subCategory} 同构） */
@@ -29,6 +30,9 @@ export function parseTemuTaxonomy(department, bsrCategory) {
 const nonEmpty = (v) => (v == null || String(v).trim() === '' ? null : String(v));
 
 export function fromProductSearchItem(p, {platform = 'temu', site = 'US'} = {}) {
+  const salesMonthly = temuProductMonthlySales(p.monthly_sale_count, p.cumulative_sale_count);
+  const rawMonthlyAmt = money(p.monthly_sale_amount);
+  const salesMonthlyAmount = salesMonthly === null && rawMonthlyAmt === 0 ? null : rawMonthlyAmt;
   return productRecord({
     platform,
     id: p.product_id,
@@ -37,9 +41,10 @@ export function fromProductSearchItem(p, {platform = 'temu', site = 'US'} = {}) 
     brand: nonEmpty(p.brand_name),
     price: money(p.price),
     listPrice: null, // 无划线价字段
+    currency: TEMU_CURRENCY[site] ?? null,
     // 月销 0 且同一行累计销量有数 = 平台没给月销（哨兵，2026-12-08 起），读成 null 不当真 0
-    salesMonthly: temuProductMonthlySales(p.monthly_sale_count, p.cumulative_sale_count),
-    salesMonthlyAmount: money(p.monthly_sale_amount),
+    salesMonthly,
+    salesMonthlyAmount,
     salesYearly: null, // cumulative_sale_count 是累计，不是年度
     // star=0 是"还没有评分"的哨兵（见 knowledge/data-caliber.mjs），不是 0 分
     star: starOf('temu', p.star),
@@ -51,6 +56,10 @@ export function fromProductSearchItem(p, {platform = 'temu', site = 'US'} = {}) 
     variationCount: null,
     sellerCount: null, // 单店一个 listing
     buyboxSeller: nonEmpty(p.store_name),
+    channel: {
+      managedType: nonEmpty(p.managed_type),
+      shopName: nonEmpty(p.store_name),
+    },
     onlineDate: p.sale_time ? String(p.sale_time) : null,
     rank: null, // bsr_category 无排名
     taxonomy: parseTemuTaxonomy(p.department, p.bsr_category),

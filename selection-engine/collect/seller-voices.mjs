@@ -26,6 +26,7 @@
 //   - 抓下来的内容版权归原作者，**只做提炼，不要原文转载**
 
 import {isMainModule} from '../platforms/core/is-main.mjs';
+import {shanghaiDay} from '../programs/shared.mjs';
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {dirname, resolve as resolvePath} from 'node:path';
 
@@ -438,6 +439,11 @@ export async function main(argv = process.argv.slice(2)) {
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (!a.startsWith('--')) continue;
+    const eq = a.indexOf('=');
+    if (eq > 2) {
+      args[a.slice(2, eq)] = a.slice(eq + 1);
+      continue;
+    }
     const k = a.slice(2);
     const v = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[(i += 1)] : true;
     args[k] = v;
@@ -468,7 +474,7 @@ export async function main(argv = process.argv.slice(2)) {
   else if (source === 'reddit') rows = await scrapeReddit({...opt, q: args.q});
   else throw new Error(`未知 --source：${source}（wearesellers / cocoloop / reddit）`);
 
-  const day = new Date().toISOString().slice(0, 10);
+  const day = shanghaiDay();
   const out = resolvePath(String(args.out ?? `out/seller-voices/${source}-${day}.jsonl`));
   const {count, path} = writeCases(rows, out);
   log(`写入 ${count} 条 → ${path}`);

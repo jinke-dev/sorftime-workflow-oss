@@ -274,7 +274,12 @@ export async function candidateVoiceReport(ctx, a = {}, deps = {}) {
   const log = ctx.log ?? (() => {});
   const probe = flagOn(a.probe, true);
   const doReviews = flagOn(a.reviews, true);
-  const doCs = a.customersSay !== undefined ? flagOn(a.customersSay, true) : !flagOn(a['no-customers-say'], false);
+  const doCs =
+    a['customers-say'] !== undefined
+      ? flagOn(a['customers-say'], true)
+      : a.customersSay !== undefined
+        ? flagOn(a.customersSay, true)
+        : !flagOn(a['no-customers-say'], false);
   const doFeatures = flagOn(a.features, true);
   const doQa = flagOn(a.qa, false);
   const qaPolls = Math.min(60, Math.max(1, intArg(a['qa-polls'], 20)));

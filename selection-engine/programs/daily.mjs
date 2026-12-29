@@ -10,7 +10,6 @@
 //   node selection-engine/programs/daily.mjs                默认 Amazon 隐赚榜（预设 80）
 //   node selection-engine/programs/daily.mjs --platform=walmart
 //   node selection-engine/programs/daily.mjs --platform=tiktok --recon=3     多打探几个品（默认 2 个）
-//   node selection-engine/programs/daily.mjs --platform=walmart --deep=2     扫完给前 2 个品算账（毛利 / 首单 / 回本；每个品多一次专利检索，贵）
 //   node selection-engine/programs/daily.mjs --dry              只看预估，不跑
 //   node selection-engine/programs/daily.mjs --help             看用法，不跑（2026-12-08 补：以前没有帮助，敲了就按默认档真跑）
 //   选品登记在册的其它参数（--assume-weight-kg / --assume-fulfillment-usd / --out …）原样带给选品；不认识的直接拒绝
@@ -33,6 +32,11 @@ export const DAILY_FLAGS = Object.freeze(['platform', 'max', 'recon', 'deep', 'd
 export const DAILY_REFUSED = Object.freeze({
   preset:
     '日常档的预设是按平台定好的，换预设走专项命令：node selection-engine/programs/run.mjs 1 --preset=<预设>（--help 看全部）',
+  spread: '日常档只做轻量初筛，不开精铺批量深挖；请直接走 run.mjs 1 --spread',
+  'final-checks': '日常档不做入围付费复检（外观图搜等），请直接走 run.mjs 1 或 dive',
+  'patent-image-checks': '日常档不做外观专利图搜（450 积分/次），请走 blueocean 或 dive',
+  'patent-image-status-lookups': '日常档不做外观专利状态核实，请走 blueocean 或 dive',
+  'patent-keyword-lookups': '日常档不做官方关键词专利核对，请走 run.mjs 12 或 dive',
 });
 
 export const DAILY_USAGE = `日常跑一轮：按平台走一条已验证的默认选品，调用上限卡死，预估超 1500 积分拒绝（显式 --yes 才跑）。

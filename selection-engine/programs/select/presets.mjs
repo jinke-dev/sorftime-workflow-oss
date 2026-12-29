@@ -146,7 +146,8 @@ export const SELECT_PRESETS = Object.freeze({
     num: 2,
     name: '高门槛选品筛查',
     platform: 'amazon',
-    basis: '门槛来自重量与价格：单件 ≥1.5kg 或售价 ≥$40，小卖家嫌重嫌贵不愿碰；要求上架 ≥6 个月（需求已被验证）',
+    basis:
+      '门槛来自重量与价格（同时满足）：单件 ≥1.5kg 且售价 $40–$150，小卖家嫌重嫌贵不愿碰；要求上架 ≥6 个月（需求已被验证）',
     product: {priceMin: 40, priceMax: 150, weightKgMin: 1.5, fulfillmentShareMax: 0.4, ageMonthsMin: 6, reviewMax: 500},
     market: {priceMin: 30, priceMax: 150},
   },
@@ -155,22 +156,22 @@ export const SELECT_PRESETS = Object.freeze({
     name: '快周转选品',
     platform: 'amazon',
     basis: '周转 = 月销 ≥300 且月销售额 ≥$6,000；只要 3–12 个月上架的在卖品（老品不算快）',
-    product: {salesMin: 300, revenueMin: 6000, ageMonthsMin: 3, ageMonthsMax: 12},
+    product: {salesMin: 300, salesMax: null, revenueMin: 6000, ageMonthsMin: 3, ageMonthsMax: 12},
   },
   'selection-long-profit': {
     num: 4,
     name: '长期利润选品',
     platform: 'amazon',
     basis: '利润线：售价 ≥$20、月销售额 ≥$5,000、履约费占售价 ≤25%；类目新品占比 ≥10%（还有人能进来，不是死市场）',
-    product: {priceMin: 20, revenueMin: 5000, fulfillmentShareMax: 0.25},
-    market: {priceMin: 20, newShareMin: 10},
+    product: {priceMin: 20, priceMax: null, revenueMin: 5000, fulfillmentShareMax: 0.25},
+    market: {priceMin: 20, priceMax: null, newShareMin: 10},
   },
   'selection-scale': {
     num: 5,
     name: '大体量市场选品',
     platform: 'amazon',
     basis: '体量：类目月销 ≥50,000（默认 3,000）；品级月销 ≥300、月销售额 ≥$8,000',
-    product: {salesMin: 300, revenueMin: 8000},
+    product: {salesMin: 300, salesMax: null, revenueMin: 8000},
     market: {monthlySalesMin: 50000},
   },
   'selection-blue-ocean': {
@@ -222,7 +223,7 @@ export const SELECT_PRESETS = Object.freeze({
     name: '大众款选品',
     platform: 'amazon',
     basis: '大众价（≤$25）+ 走量：月销 ≥300、月销售额 ≥$5,000',
-    product: {priceMax: 25, salesMin: 300, revenueMin: 5000},
+    product: {priceMin: null, priceMax: 25, salesMin: 300, salesMax: null, revenueMin: 5000},
   },
   'selection-niche-audience': {
     num: 12,
@@ -250,17 +251,17 @@ export const SELECT_PRESETS = Object.freeze({
     num: 15,
     name: '轻小件选品',
     platform: 'amazon',
-    basis: '单件 ≤0.5kg、履约费占售价 ≤20%；售价下限放到 $12',
-    product: {priceMin: 12, weightKgMax: 0.5, fulfillmentShareMax: 0.2},
-    market: {priceMin: 12},
+    basis: '单件 ≤0.5kg、履约费占售价 ≤20%；售价下限放到 $12（不设上限）',
+    product: {priceMin: 12, priceMax: null, weightKgMax: 0.5, fulfillmentShareMax: 0.2},
+    market: {priceMin: 12, priceMax: null},
   },
   'selection-heavy': {
     num: 16,
     name: '重大件选品',
     platform: 'amazon',
     basis: '单件 ≥2kg、售价 ≥$30、上架 ≥6 个月；履约费上限放到 40%（大件本来就高）',
-    product: {priceMin: 30, weightKgMin: 2, fulfillmentShareMax: 0.4, ageMonthsMin: 6},
-    market: {priceMin: 30},
+    product: {priceMin: 30, priceMax: null, weightKgMin: 2, fulfillmentShareMax: 0.4, ageMonthsMin: 6},
+    market: {priceMin: 30, priceMax: null},
   },
   'selection-consumable': {
     num: 17,
@@ -269,8 +270,8 @@ export const SELECT_PRESETS = Object.freeze({
     basis:
       '方向词圈定非食品非危化的复购品（海绵/抹布/鞋套/咖啡滤纸/粘毛器/垃圾袋，curated）；消耗品单价低，售价下限放到 $8、评论上限放到 1,000',
     directions: CONSUMABLE,
-    product: {priceMin: 8, reviewMax: 1000},
-    market: {priceMin: 8},
+    product: {priceMin: 8, priceMax: null, reviewMax: 1000},
+    market: {priceMin: 8, priceMax: null},
   },
   'selection-durable': {
     num: 18,
@@ -300,8 +301,8 @@ export const SELECT_PRESETS = Object.freeze({
     name: '品牌精品选品',
     platform: 'amazon',
     basis: '精品线：售价 ≥$30、评分 ≥4.3、月销售额 ≥$6,000、履约费占售价 ≤25%；评论上限放到 500（精品不怕多评论）',
-    product: {priceMin: 30, starMin: 4.3, revenueMin: 6000, fulfillmentShareMax: 0.25},
-    market: {priceMin: 30},
+    product: {priceMin: 30, priceMax: null, starMin: 4.3, revenueMin: 6000, fulfillmentShareMax: 0.25},
+    market: {priceMin: 30, priceMax: null},
     // 精品线（2026-12-01）：mode=premium 会启用「精品单品评审」报告段
     mode: 'premium',
     deep: 6,
@@ -316,9 +317,9 @@ export const SELECT_PRESETS = Object.freeze({
     name: '跟卖爆款选品',
     platform: 'amazon',
     basis:
-      '只看月销榜：月销 ≥500、月销售额 ≥$15,000、上架 ≥6 个月的已验证爆款；不要求"未进 Top100"（爆款本来就在榜上）',
+      '只看月销榜：月销 ≥500、月销售额 ≥$15,000、上架 ≥6 个月的已验证爆款；不要求"未进 Top100"（爆款本来就在榜上）。注意：仅作需求对标参考，跟卖他人品牌/商标/独家经销链接有封店侵权风险，下单前必核授权与 IP',
     source: 'sales',
-    product: {salesMin: 500, revenueMin: 15000, ageMonthsMin: 6, reviewMax: 5000, requireRank: false},
+    product: {salesMin: 500, salesMax: null, revenueMin: 15000, ageMonthsMin: 6, reviewMax: 5000, requireRank: false},
   },
   'selection-original': {
     num: 22,
@@ -327,8 +328,8 @@ export const SELECT_PRESETS = Object.freeze({
     basis:
       '留给原创的缝：售价 ≥$25、同款评论 ≤200、类目 Top3 品牌份额 ≤40%、进入余量 ≥10%（没被大牌焊死）；两路货源都看',
     source: 'both',
-    product: {priceMin: 25, reviewMax: 200},
-    market: {priceMin: 25, top3BrandMax: 40, headroomMin: 10},
+    product: {priceMin: 25, priceMax: null, reviewMax: 200},
+    market: {priceMin: 25, priceMax: null, top3BrandMax: 40, headroomMin: 10},
   },
   'selection-tiktok-trend': {
     num: 49,
@@ -341,8 +342,17 @@ export const SELECT_PRESETS = Object.freeze({
     num: 55,
     name: 'Temu 趋势选品',
     platform: 'temu',
-    basis: 'Temu 畅销榜里上架 1–9 个月、月销 ≥300 的新品；Temu 没有趋势接口，只看当前月销',
-    product: {ageMonthsMin: 1, ageMonthsMax: 9, salesMin: 300, fulfillmentShareMax: null},
+    basis:
+      'Temu 畅销榜里上架 1–9 个月、月销 ≥300 的新品；售价线不设（自己传 --price-floor/--price-ceiling）；Temu 没有趋势接口，只看当前月销',
+    product: {
+      ageMonthsMin: 1,
+      ageMonthsMax: 9,
+      salesMin: 300,
+      salesMax: null,
+      priceMin: null,
+      priceMax: null,
+      fulfillmentShareMax: null,
+    },
   },
   'shopee-trend-selection': {
     num: 59,
@@ -365,7 +375,7 @@ export const SELECT_PRESETS = Object.freeze({
     name: 'TikTok 视频带货选品',
     platform: 'tiktok',
     basis:
-      'TikTok 畅销榜默认线选品（只选品）；带货视频（播放/点赞/达人数）不随选品一起采——省积分，入选名单定了再按报告末尾给的 dive 命令单独查',
+      'TikTok 畅销榜默认线选品，默认顺手对前 3 个入选品采带货视频证据（每品 2 次调用，--content-checks=0 可关）；更多品可按报告末尾的 dive 命令单独查',
     dive: {videos: true},
   },
   'tiktok-similar-product': {
@@ -388,8 +398,8 @@ export const SELECT_PRESETS = Object.freeze({
     name: 'Temu 筛选蓝海扫描',
     platform: 'temu',
     basis:
-      'Temu 畅销榜按品级硬线筛：月销 ≥300、评论 ≤200 的低评高销品（原"40+ 维穷举扫描"的说法作废：平台没给那么多可筛维度）',
-    product: {salesMin: 300, reviewMax: 200, fulfillmentShareMax: null},
+      'Temu 畅销榜按品级硬线筛：月销 ≥300、评论 ≤200 的低评高销品；售价线不设（自己传 --price-floor/--price-ceiling；原"40+ 维穷举扫描"的说法作废：平台没给那么多可筛维度）',
+    product: {salesMin: 300, salesMax: null, reviewMax: 200, priceMin: null, priceMax: null, fulfillmentShareMax: null},
   },
   'walmart-hot-keyword-scan': {
     num: 75,
@@ -465,7 +475,7 @@ export const SELECT_PRESETS = Object.freeze({
     name: 'TikTok Shop 蓝海选品与达人寻源',
     platform: 'tiktok',
     basis:
-      'TikTok 畅销榜默认线选品（只选品）；带货达人清单（谁在带、粉丝多少）不随选品一起采——省积分，入选名单定了再按报告末尾给的 dive 命令单独查',
+      'TikTok 畅销榜默认线选品，默认顺手对前 3 个入选品采带货达人/视频证据（每品 2 次调用，--content-checks=0 可关）；更多品可按报告末尾的 dive 命令单独查',
     dive: {creators: true},
   },
 });

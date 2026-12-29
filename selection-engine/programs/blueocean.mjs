@@ -65,11 +65,11 @@ import {attachFinalistVoicePack} from './blueocean/stage4-finalist-voice.mjs';
 import {attachReferenceScores} from '../analyzers/reference-score.mjs';
 import {buildRunReportLines} from './blueocean/run-report.mjs';
 import {emitHtmlReport, recordCompletedAttempt, appendSeenLedger, logRunSummary} from './blueocean/run-output.mjs';
-import {createVerifyCandidate} from './blueocean/verify-candidate.mjs';
+import {createVerifyPhases} from './blueocean/verify-candidate.mjs';
 import {prepareResumeRun} from './blueocean/resume-run.mjs';
 import {isMainModule} from '../platforms/core/is-main.mjs';
 import {BLUEOCEAN_FLAGS} from './catalog.mjs';
-import {parseReuseDays, DEFAULT_REUSE_DAYS} from './blueocean/reuse-cache.mjs';
+import {parseReuseDays} from './blueocean/reuse-cache.mjs';
 import {estimateWantCredits, formatWantEstimate} from './blueocean/credit-estimate.mjs';
 
 // 2026-12-10 补：以前不认 --help、也不拒生参数——敲错一个开关它会直接开跑、照样花积分
@@ -79,38 +79,38 @@ export const isMain = isMainModule(import.meta.url);
 
 /** 蓝海主流程；直接运行时由 isMain 触发，被 import 时只加载声明不执行。 */
 export async function main() {
-  if (process.argv.includes('--help')) {
+  const argv = process.argv.slice(2);
+  if (argv.includes('--help')) {
     console.log(HELP_TEXT);
-    process.exit(0);
+    return 0;
   }
-  const badFlags = process.argv
-    .slice(2)
+  const badFlags = argv
     .filter((a) => a.startsWith('--'))
     .map((a) => a.replace(/^--/, '').split('=')[0])
     .filter((n) => !KNOWN_FLAGS.has(n));
   if (badFlags.length) {
     console.error(`不认识的参数：${badFlags.map((f) => `--${f}`).join('、')}\n什么都不跑。看用法加 --help。`);
-    process.exit(2);
+    return 2;
   }
   // 深审参数格式校验放在最前面：联网查汇率 / startRun / 任何付费调用之前就拦掉非法值。
   if (normalizeAutoPatentDeepMode(arg('auto-patent-deep', 'auto')) === null) {
     console.error(
       `不认识的 --auto-patent-deep 值：${String(arg('auto-patent-deep', 'auto'))}（可选 auto|off）\n什么都不跑。看用法加 --help。`,
     );
-    process.exit(2);
+    return 2;
   }
   const deepMaxRaw = Number(arg('auto-patent-deep-max', String(AUTO_PATENT_DEEP_DEFAULT_MAX)));
   if (!Number.isInteger(deepMaxRaw) || deepMaxRaw < 0) {
     console.error(`--auto-patent-deep-max 必须是非负整数（0 = 不自动新查）\n什么都不跑。看用法加 --help。`);
-    process.exit(2);
+    return 2;
   }
   // 跨轮复用窗口（2026-12-28）：非负数字（0=关）；非法值在联网 / startRun / 任何付费调用之前拦掉
-  let REUSE_DAYS = DEFAULT_REUSE_DAYS;
+  let REUSE_DAYS;
   try {
     REUSE_DAYS = parseReuseDays(arg('reuse-days', null));
   } catch (err) {
     console.error(`${String(err?.message ?? err)}\n什么都不跑。看用法加 --help。`);
-    process.exit(2);
+    return 2;
   }
   assertClosureCliArgs(arg);
 
@@ -217,16 +217,17 @@ export async function main() {
   // ④ 批次递补：池子里按排序取，每批最多 PATENT_BATCH 个，淘汰自动补位
   const poolSizeTotal = ctx.pickedPool.length;
   ctx.poolSizeTotal = poolSizeTotal;
-  const verifyCandidate = createVerifyCandidate(ctx);
+  const {verifyCheapPhase, verifyPatentPhase, verifyCandidate} = createVerifyPhases(ctx);
   ctx.verifyCandidate = verifyCandidate;
   const pipeline = await ctx.runBatches({
     queue: ctx.pickedPool,
     want: ctx.WANT,
     batchSize: ctx.LEGACY_SINGLE_SHOT ? ctx.poolTarget : ctx.PATENT_BATCH,
-    verify: verifyCandidate,
+    preVerify: verifyCheapPhase,
+    verify: verifyPatentPhase,
     state: {credits: () => ctx.actualCredits(), callsLeft: () => ctx.stats().remaining, budget: ctx.CREDIT_BUDGET},
     stopLoss: {maxAccountFailures: 0},
-    evaluateAll: true,
+    evaluateAll: false,
     log: ctx.log,
   });
   ctx.pipeline = pipeline;
@@ -332,8 +333,10 @@ export async function main() {
   });
 
   await runDiveStage(ctx, outDir);
+  return {outDir, result, picks, candidateData, calls: resultData.s.calls, credits: ctx.actualCredits()};
 }
 
 if (isMain) {
-  await main();
+  const code = await main();
+  if (typeof code === 'number' && code !== 0) process.exit(code);
 }

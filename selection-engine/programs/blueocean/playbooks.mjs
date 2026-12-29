@@ -22,11 +22,11 @@ export const BASE_LINES = Object.freeze({
   top3Max: 50, // 前三产品份额上限 %
   avgReviewMax: 1000, // Top100 平均评论（仅报告展示）
   headroomMin: 10, // 进入余量下限 %（评论 ≤500 的品能分到类目月销的几成）
-  reviewMax: 300, // 单品评论上限
+  reviewMax: 1000, // 单品评论上限（2026-12-30 与画像默认对齐）
   salesMin: 100, // 月销下限
-  salesMax: 3000, // 月销上限（超过是爆款，不是新人能挤的位置）
-  priceMin: 15, // 售价下限（当地货币）
-  priceMax: 50, // 售价上限（当地货币）
+  salesMax: null, // 月销上限（null = 不设上限；>3000 只打标签交竞争结构分析）
+  priceMin: 25, // 售价下限（当地货币）
+  priceMax: 60, // 售价上限（当地货币）
   ageMaxMonths: 24, // 上架月数上限
   feeShareMax: SELECTION_LINES.fulfillmentShareMaxPct, // 履约费占售价上限 %
   adShareMax: SELECTION_LINES.adShareMaxPct, // 每单广告费占售价上限 %（只美国站算得出）
@@ -34,7 +34,7 @@ export const BASE_LINES = Object.freeze({
   patentImageGate: 100, // 外观图搜前 N 件（2026-12-11 用户定调"全部补死"：默认 100 = 覆盖当前所有候选；每个约 450 积分 + 状态核实 150/件×2）
   blockSeasonal: true, // 季节脉冲闸
   blockFestival: true, // 节日词闸
-  ratingMin: 4, // 评分下限
+  ratingMin: 3.8, // 评分下限
 });
 
 /**
@@ -152,11 +152,13 @@ export function describeLines(keys = [], lines = {}) {
   return keys.map((k) => `${LINE_LABELS[k] ?? k} ${fmtValue(lines[k])}`).join('、');
 }
 
+const NULLABLE_LINE_KEYS = new Set(['salesMax', 'ageMaxMonths']);
+
 /**
  * 算出本轮真正生效的线。
  * @param {{mode?: string|null, given?: object}} input
  *   mode  : 四档之一；null / '' = 不加档（锁死：等于 BASE_LINES）
- *   given : 卖家显式传的参数（已经是数字 / 布尔），压过档位默认值
+ *   given : 卖家显式传的参数（已经是数字 / 布尔；salesMax/ageMaxMonths 允许 null 表示不限），压过档位默认值
  * @returns {{mode: string|null, lines: object, changed: string[], overridden: string[]}}
  */
 export function resolveLines({mode = null, given = {}} = {}) {
@@ -168,9 +170,15 @@ export function resolveLines({mode = null, given = {}} = {}) {
   const merged = {...BASE_LINES, ...modeLines};
   const overridden = [];
   for (const [k, v] of Object.entries(given ?? {})) {
-    if (v === undefined || v === null) continue;
+    if (v === undefined) continue;
     if (!(k in BASE_LINES)) throw new Error(`内部错误：没有这条判定线 ${k}`);
-    if (typeof v !== typeof BASE_LINES[k]) {
+    if (v === null) {
+      if (!NULLABLE_LINE_KEYS.has(k)) continue;
+    } else if (NULLABLE_LINE_KEYS.has(k)) {
+      if (typeof v !== 'number') {
+        throw new Error(`内部错误：${k} 的类型不对（要 number 或 null，给了 ${typeof v}）`);
+      }
+    } else if (typeof v !== typeof BASE_LINES[k]) {
       throw new Error(`内部错误：${k} 的类型不对（要 ${typeof BASE_LINES[k]}，给了 ${typeof v}）`);
     }
     merged[k] = v;

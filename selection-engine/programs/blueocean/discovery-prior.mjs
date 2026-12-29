@@ -1,7 +1,7 @@
 // discovery-prior.mjs — 蓝海发现层 0 成本粗排与类目覆盖统计（2026-12-20，纯函数，可离线测）
 // 粗排只改先验先后（送给类目预排模型之前 / 模型失败时的顺序），不改后面的类目硬门与验证数量。
 
-/** 0 成本粗排分：命中数 × 方向词数（多方向词共同指向的类目优先；0 词按 1 词算）。 */
+/** 0 成本粗排分：有 viableRows 时按 viableRows × log2(2 + 方向词数)；否则沿用 命中数 × 方向词数。 */
 export function marketPriorScore(market = {}) {
   const hits = Math.max(0, Number(market?.hits) || 0);
   const rawWords = market?.words;
@@ -12,7 +12,11 @@ export function marketPriorScore(market = {}) {
         ? rawWords.size
         : (rawWords?.size ?? 0),
   );
-  return hits * Math.max(1, Number.isFinite(words) ? words : 1);
+  const wCount = Number.isFinite(words) ? words : 0;
+  if (Number.isFinite(Number(market?.viableRows)) && market?.viableRows !== null && market?.viableRows !== '') {
+    return Math.max(0, Number(market.viableRows)) * Math.log2(2 + Math.max(0, wCount));
+  }
+  return hits * Math.max(1, wCount || 1);
 }
 
 /** 按 命中数×方向词数 降序；同分再按命中数降序（保持确定性）。 */

@@ -1,3 +1,4 @@
+// @ts-check
 // qualification.mjs — 蓝海候选的单一资格出口。
 //
 // 最终合格不再由 verify 返回的字符串、队列状态或某个计数决定，只由这里的证据规则算出。
@@ -27,6 +28,7 @@ export function hasEntryGate(candidate) {
  */
 export function transferEntryGate(source, target) {
   if (!hasEntryGate(source)) {
+    /** @type {any} */
     const err = new Error(`入口准入凭证不变量破坏：${String(source?.asin ?? '未知')} 没有凭证，不能移交`);
     err.code = 'ENTRY_GATE_MISSING';
     throw err;
@@ -38,7 +40,7 @@ export function transferEntryGate(source, target) {
 
 /**
  * 唯一最终资格判定。只读已落地的证据字段，不读传入的 status 或队列标签。
- * @returns {{qualified:boolean, reasons:string[]}}
+ * @returns {{qualified:boolean, reasons:string[], grade?:string|null}}
  */
 export function qualificationOf(candidate) {
   if (!candidate || typeof candidate !== 'object') return {qualified: false, reasons: ['候选不是对象']};
@@ -118,10 +120,19 @@ export function hardRejectionReasons(candidate) {
   ]);
   const failureCodes = (Array.isArray(account.failureCodes) ? account.failureCodes : []).map(String);
   const codes = [...failureCodes, ...(Array.isArray(account.missingCodes) ? account.missingCodes : [])].map(String);
+  const hasSupplyChain = candidate.sellerCapabilities?.supplyChain === true;
   if (candidate.economicsStatus === 'rejected' || account.level === 'bad') {
     reasons.push('经营账已判失败');
   }
-  if (codes.some((code) => hardQuoteCodes.has(code))) reasons.push('1688 没有可用报价或报价明显不可信');
+  if (
+    codes.some(
+      (code) =>
+        hardQuoteCodes.has(code) &&
+        !(code === 'QUOTE_MISSING' && hasSupplyChain && !codes.includes('QUOTE_PLACEHOLDER')),
+    )
+  ) {
+    reasons.push('1688 没有可用报价或报价明显不可信');
+  }
   if (failureCodes.some((code) => code.startsWith('MARGIN_') || code === 'NET_AFTER_AD_NONPOSITIVE')) {
     reasons.push('毛利或扣广告后利润已核实不达标');
   }
@@ -150,6 +161,7 @@ export function hardRejectionReasons(candidate) {
 export function assertQualifiedCandidate(candidate) {
   const q = qualificationOf(candidate);
   if (!q.qualified) {
+    /** @type {any} */
     const err = new Error(`候选资格证据不完整（${String(candidate?.asin ?? '未知')}）：${q.reasons.join('；')}`);
     err.code = QUALIFICATION_EVIDENCE_INCOMPLETE;
     err.reasons = q.reasons;

@@ -19,17 +19,18 @@ function cliEntryRow(c, e) {
   const code = raw?.Code ?? raw?.code ?? null;
   const data = raw?.Data ?? raw?.data ?? null;
   // 99 = 任务已受理、正在采集（异步）；11 = 这批参数没有数据（没订阅 / 没任务）——都不是失败
-  const pending = code === 99;
-  const noData = code === 11;
+  const codeNum = code == null ? null : Number(code);
+  const pending = codeNum === 99;
+  const noData = codeNum === 11;
   const hasData =
     !pending &&
     !noData &&
-    code === 0 &&
+    codeNum === 0 &&
     data != null &&
     !(Array.isArray(data) && data.length === 0) &&
     !(typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length === 0);
   const codeError =
-    !pending && !noData && code != null && code !== 0
+    !pending && !noData && codeNum != null && codeNum !== 0
       ? `Code ${code}: ${String(raw?.Message ?? '').slice(0, 60)}`
       : null;
   // 没登记契约的端点只核"回包有没有数据"（不算验证过）；登记了就跑程序真正读数用的那个解析器

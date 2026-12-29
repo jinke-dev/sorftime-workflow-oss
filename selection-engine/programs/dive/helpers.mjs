@@ -95,6 +95,7 @@ export function manualCostLines({
     promoXtra: Boolean(o.promoXtra),
     mall: Boolean(o.mall),
     mode: o.mode ?? null,
+    manualCommissionPct: o.manualCommissionPct ?? (o.mode === 'semi' ? o.referralPct : null),
     date: o.date ?? null,
   });
   const pick = (manualKey, label, prof) => {

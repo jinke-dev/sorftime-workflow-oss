@@ -19,13 +19,41 @@ function useKeywordAdFallback(acc) {
   }
 }
 
-export function applyQuoteGradeGates(v, q, P_MOQ_MAX) {
+export function applyQuoteGradeGates(v, q, P_MOQ_MAX, opts = {}) {
   // 2026-12-21 用户定调：1688 拿到 A 同款实价 / B 相似参考价都可入账；
   // 只有完全没报价（含全零占位）或价格明显不可信（C/D、低于售价 2%、规格件数不符）才硬拒。
-  // 这些原来只在 missingCodes 里，会被当作“证据待核”；这里明确提升为硬失败。
+  // 2026-12-30 画像赋能：有合作工厂/供应链能力的卖家，单纯 1688 没查到同款报价（QUOTE_MISSING，非占位/不可信）时，
+  // 反推目标到岸/出厂价上限并记非致命缺口 QUOTE_TARGET_FOB_ONLY，不硬砍。
+  const hasSupplyChain = Boolean(opts?.hasSupplyChain);
   const hardQuoteCodes = ['QUOTE_MISSING', 'QUOTE_PLACEHOLDER', 'QUOTE_IMPLAUSIBLE', 'QUOTE_MISMATCH'];
   for (const code of hardQuoteCodes) {
-    if ((v.missingCodes ?? []).includes(code) && !(v.failureCodes ?? []).includes(code)) {
+    if (!(v.missingCodes ?? []).includes(code)) continue;
+    if (code === 'QUOTE_MISSING' && hasSupplyChain) {
+      const price = numericOrNull(opts.price);
+      const referralPct = numericOrNull(opts.referralPct) ?? 15;
+      const feePct = numericOrNull(opts.feePct) ?? 20;
+      const marginPct = numericOrNull(opts.minMarginPct) ?? 20;
+      const freightEst = numericOrNull(opts.freightUsd) ?? 2;
+      const targetFob =
+        price !== null && price > 0
+          ? Math.max(0, Math.round((price * (1 - (referralPct + feePct + marginPct) / 100) - freightEst) * 100) / 100)
+          : null;
+      v.missingCodes = [
+        ...new Set([...(v.missingCodes ?? []).filter((x) => x !== 'QUOTE_MISSING'), 'QUOTE_TARGET_FOB_ONLY']),
+      ];
+      v.failureCodes = (v.failureCodes ?? []).filter((x) => x !== 'QUOTE_MISSING');
+      v.targetFobUsd = targetFob;
+      v.reasons = [
+        ...new Set([
+          ...(v.reasons ?? []),
+          targetFob !== null
+            ? `1688 未查到同款报价；你具备自有工厂/供应链能力，按目标毛利反推目标到岸/出厂价上限 $${targetFob}，直接找工厂打样核价`
+            : '1688 未查到同款报价；你具备自有工厂/供应链能力，可跳过 1688 找工厂打样核价',
+        ]),
+      ];
+      continue;
+    }
+    if (!(v.failureCodes ?? []).includes(code)) {
       v.failureCodes = [...new Set([...(v.failureCodes ?? []), code])];
     }
   }

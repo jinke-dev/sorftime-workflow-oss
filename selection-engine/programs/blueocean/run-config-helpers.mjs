@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {arg, numArg, hasArg, boolArg} from './run-cli.mjs';
 import {SCAN_DEFAULTS} from './scan-counts.mjs';
 import {REPO, mod} from './run-paths.mjs';
+import {loadProfileFile} from '../seller-profile.mjs';
 
 const RULES_KEYS = [
   'parseCategoryTrend',
@@ -183,7 +184,7 @@ export async function resolveSiteAndFx() {
   };
 }
 
-export function readProfileInput(SITE, CAPITAL_CAP_CNY) {
+export function readProfileInput(SITE, CAPITAL_CAP_CNY, USD_CNY_RATE = null) {
   // 画像：用户说了就按说的；没说按"没有能力、最低预算、没经验"（2026-12-11 用户定调）
   const capInput = {};
   for (const [flag, key] of [
@@ -202,6 +203,26 @@ export function readProfileInput(SITE, CAPITAL_CAP_CNY) {
     } catch (e) {
       console.error(`画像文件读不了：${String(e?.message ?? e).slice(0, 120)}`);
       process.exit(2);
+    }
+  } else if (
+    !hasArg('profile-text') &&
+    !hasArg('budget-cny') &&
+    !hasArg('capital-cap') &&
+    process.env.SORFTIME_OFFLINE !== '1'
+  ) {
+    // 没显式给任何画像/预算参数时，回退读取仓库根 .seller-profile.json（offline 测试不读宿主机文件）
+    const saved = loadProfileFile(REPO);
+    if (saved) {
+      const rate = Number(USD_CNY_RATE);
+      PROFILE_BASE = {
+        ...(Number.isFinite(Number(saved.capitalCapUsd)) && Number.isFinite(rate) && rate > 0
+          ? {budget: {firstOrderCny: Math.round(Number(saved.capitalCapUsd) * rate)}}
+          : {}),
+        capabilities: {
+          ...(saved.factory === true ? {supplyChain: true} : {}),
+          ...(saved.ownBrand === true ? {design: true} : {}),
+        },
+      };
     }
   }
   let MAX_VARIATIONS_OVERRIDE;

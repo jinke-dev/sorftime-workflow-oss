@@ -6,10 +6,10 @@
 // 但 delivered=false，别把"记了本地台账"当成"人已经收到"。
 import {appendFileSync, mkdirSync} from 'node:fs';
 import {dirname, join} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {redactSensitive} from '../runtime/trace.mjs';
+import {REPO_ROOT} from './raw-log-store.mjs';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const repoRoot = REPO_ROOT;
 export const DEFAULT_ALERT_LEDGER = join(repoRoot, 'out', 'audit', 'alerts.jsonl');
 export const ALERT_FORMATS = Object.freeze(['generic', 'slack', 'feishu', 'dingtalk']);
 

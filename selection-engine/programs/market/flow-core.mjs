@@ -1,5 +1,6 @@
 // flow-core.mjs — 市场体检共用上下文、类目解析与类目体检（context/resolveCategory/headTable/categoryReport/偏好平台常量）（从 flow.mjs 按职责拆出）
 
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {makeCache, fileSafe} from '../select/adapters/common.mjs';
 import {join} from 'node:path';
 import {excludeCategory, nameRelevance, toRow} from '../select/rules.mjs';
@@ -122,6 +123,7 @@ export async function categoryReport(
     try {
       out.platformReport = await ctx.cache(`platform-report-${categoryId}`, platformReportFetcher);
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: `${ctx.platform}_category_report`, error: String(err?.message ?? err)});
     }
   }
@@ -134,6 +136,7 @@ export async function categoryReport(
         tiktok.categoryRequest({nodeId: String(resolved.category.id), page: 1, site: ctx.site}),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'tiktok_category_request', error: String(err?.message ?? err)});
     }
     try {
@@ -141,6 +144,7 @@ export async function categoryReport(
         tiktok.shopSearch({node_id: String(resolved.category.id), page: 1, site: ctx.site}),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'tiktok_shop_search', error: String(err?.message ?? err)});
     }
   }
@@ -157,6 +161,7 @@ export async function categoryReport(
         amazon.fetchLowPriceCategories({site: ctx.site, page: 1, nodeId: String(resolved.category.id)}),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'lowPrice', error: String(err?.message ?? err)});
     }
     // 低价商城产品榜（category_low_price_products，2026-12-15 接入）：只支持 US，按当前细分类目节点取第一页
@@ -166,6 +171,7 @@ export async function categoryReport(
           fetchLowPriceProducts(categoryId, {site: ctx.site, page: 1}),
         );
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: 'category_low_price_products', error: String(err?.message ?? err)});
       }
     }
@@ -178,6 +184,7 @@ export async function categoryReport(
         const rec = await ctx.cache(`voice-${row.id}`, () => amazon.fetchCustomersSay(row.id, {site: ctx.site}));
         out.voice.push({id: row.id, title: String(row.title ?? '').slice(0, 60), ...analyzeCustomersSay(rec)});
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: `voice:${row.id}`, error: String(err?.message ?? err)});
       }
     }
@@ -187,6 +194,7 @@ export async function categoryReport(
     try {
       out.similar = await ctx.cache(`similar-${term}`, () => fetchSimilarFeatures(term, {site: ctx.site}));
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'similar_product_feature', error: String(err?.message ?? err)});
     }
   }
@@ -202,6 +210,7 @@ export async function categoryReport(
           amazon.fetchCategoryVoc({site: ctx.site}),
         );
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: 'category_voc', error: String(err?.message ?? err)});
       }
       try {
@@ -209,6 +218,7 @@ export async function categoryReport(
           amazon.fetchCategoryVocBasedata(categoryId, {site: ctx.site}),
         );
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         ctx.errors.push({step: 'category_voc_basedata', error: String(err?.message ?? err)});
       }
     }
@@ -222,6 +232,7 @@ export async function categoryReport(
         amazon.fetchGlobalPreferenceInstructions(term, definition),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'global_consumer_preference_analysis', error: String(err?.message ?? err)});
     }
   }

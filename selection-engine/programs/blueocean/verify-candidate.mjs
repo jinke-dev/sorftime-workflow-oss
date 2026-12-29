@@ -5,7 +5,7 @@ import {salesBandReason} from './rules.mjs';
 import {ageMonthsOf} from './rules.mjs';
 import {buildPatentDeepReview} from './auto-patent-deep.mjs';
 import {runAutoPatentUtilityDeep} from './auto-patent-deep-run.mjs';
-import {ELIMINATED_REASON} from './grade.mjs';
+import {ELIMINATED_REASON, gradeCandidate as computePreImageGrade} from './grade.mjs';
 
 /**
  * 2026-12-24 花钱顺序：进价格最贵的专利核查之前，用便宜字段再核一次用户硬门（月销带 / 上架月数）。
@@ -56,7 +56,7 @@ export function adEstimateForUnknownBill({account = {}, adBill = {}} = {}) {
   };
 }
 
-export function createVerifyCandidate(runtime) {
+export function createVerifyPhases(runtime) {
   const {
     beginSpan,
     endSpan,
@@ -72,12 +72,134 @@ export function createVerifyCandidate(runtime) {
     gradeCandidate,
   } = runtime;
 
-  return async function verifyCandidate(p, state) {
-    const plan =
-      runtime.RESUME_PLAN?.get(String(p.asin ?? '')) ??
-      runtime.INHERIT_PLAN?.get(String(p.asin ?? '')) ??
-      runtime.REUSE_PLAN?.get(String(p.asin ?? '')) ??
-      null;
+  const getPlan = (p) =>
+    runtime.RESUME_PLAN?.get(String(p.asin ?? '')) ??
+    runtime.INHERIT_PLAN?.get(String(p.asin ?? '')) ??
+    runtime.REUSE_PLAN?.get(String(p.asin ?? '')) ??
+    null;
+
+  async function verifyCheapPhase(p, state) {
+    const plan = getPlan(p);
+    if (plan?.result) return {done: true, result: plan.result};
+    p.gradingGaps = Array.isArray(plan?.gaps) ? plan.gaps.map((g) => ({...g})) : [];
+    // 存入卖家能力快照，保证 qualificationOf 重算等级时与 verifyCandidate 完全一致
+    if (runtime.PROFILE?.capabilities && !p.sellerCapabilities) {
+      p.sellerCapabilities = {...runtime.PROFILE.capabilities};
+    }
+    if (!hasEntryGate(p)) {
+      return {
+        done: true,
+        result: {
+          status: 'manual',
+          stage: 'entry',
+          reason: '入口准入凭证缺失，拒绝付费核查',
+          reasonCodes: ['ENTRY_GATE_MISSING'],
+        },
+      };
+    }
+    await refreshBalanceIfSpent();
+    if (!plan?.skipAccount) {
+      const accSpan = beginSpan('candidate_account_before_ads', {asin: p.asin});
+      const acc = await accountScreen(p, state, {beforeAds: true});
+      endSpan(accSpan, {data: {status: acc.status}});
+      const accStop = stopOrRecordGap(p, acc);
+      if (accStop) return {done: true, result: accStop};
+      await refreshBalanceIfSpent();
+    }
+    if (!plan?.skipAds) {
+      const adsSpan = beginSpan('candidate_ads_audit', {asin: p.asin});
+      const ads = await adsScreen(p, state);
+      endSpan(adsSpan, {data: {status: ads.status}});
+      const adsStop = stopOrRecordGap(p, ads);
+      if (adsStop) return {done: true, result: adsStop};
+      await refreshBalanceIfSpent();
+    }
+    if (p.adBill) p.demand = analyzeDemand(p);
+    const finalAccSpan = beginSpan('candidate_account_after_ads', {asin: p.asin});
+    const finalAcc = finalizeAccountAfterAds(p);
+    endSpan(finalAccSpan, {data: {status: finalAcc.status}});
+    const finalStop = stopOrRecordGap(p, finalAcc);
+    if (finalStop) return {done: true, result: finalStop};
+    const settleStop = applyCommercialSettlements(p, {capitalSnapshotFor, budgetScreen});
+    if (settleStop) return {done: true, result: settleStop};
+    const cheapBlock = cheapGateBeforePatent(p, runtime);
+    if (cheapBlock) {
+      return {
+        done: true,
+        result: {status: 'rejected', stage: 'entry', reason: cheapBlock, reasonCodes: ['PRE_PATENT_CHEAP_GATE']},
+      };
+    }
+    return {done: false};
+  }
+
+  async function verifyPatentPhase(p, state) {
+    const plan = getPlan(p);
+    if (plan?.result) return plan.result;
+    if (runtime.PROFILE?.capabilities && !p.sellerCapabilities) {
+      p.sellerCapabilities = {...runtime.PROFILE.capabilities};
+    }
+    await refreshBalanceIfSpent();
+    const keywordSpan = beginSpan('candidate_keyword_patent', {asin: p.asin});
+    const kw = await keywordPatentScreen(p, state);
+    endSpan(keywordSpan, {data: {status: kw.status}});
+    const autoDeepOn = runtime.AUTO_PATENT_DEEP !== false && runtime.AUTO_PATENT_DEEP !== 'off';
+    const utilityReview = runtime.UTILITY_REVIEW ?? null;
+    const refreshDeepReview = (run = null) => {
+      if (autoDeepOn) p.patentDeepReview = buildPatentDeepReview(p, {autoEnabled: true, run, utilityReview});
+    };
+    const kwStop = applyKeywordOutcome(p, kw, refreshDeepReview);
+    if (kwStop) return kwStop;
+    // 2026-12-24 用户定调：有关键词在权未闭合疑点的品，定级前自动做权利要求全文深审。
+    let autoDeepRun = null;
+    if (autoDeepOn) {
+      const deepOutcome = await runAutoPatentDeepStage({
+        p,
+        runtime,
+        state,
+        beginSpan,
+        endSpan,
+        refreshDeepReview,
+      });
+      autoDeepRun = deepOutcome.autoDeepRun;
+      if (deepOutcome.stop) return deepOutcome.stop;
+    }
+    // 外观图搜前止损（2026-12-30）：进图搜前已经 ≥3 项要留意或红牌高危时，不再白烧 450–900 积分图搜
+    if (!plan?.skipImage) {
+      const preImg = computePreImageGrade(p);
+      if (preImg.highRisk || preImg.totalFlags >= 3) {
+        p.grade = preImg;
+        refreshDeepReview(autoDeepRun);
+        return {
+          status: 'rejected',
+          stage: 'grade',
+          reason: preImg.label,
+          reasonCodes: [preImg.eliminatedType === 'high_risk' ? ELIMINATED_REASON.HIGH_RISK : ELIMINATED_REASON.FLAGS],
+        };
+      }
+      await refreshBalanceIfSpent();
+      const imageSpan = beginSpan('candidate_image_patent', {asin: p.asin});
+      const img = await imagePatentScreen(p, state);
+      endSpan(imageSpan, {data: {status: img.status}});
+      const imgStop = applyImageOutcome(p, img);
+      if (imgStop) {
+        refreshDeepReview(autoDeepRun);
+        return imgStop;
+      }
+    }
+    p.grade = gradeCandidate(p);
+    refreshDeepReview(autoDeepRun);
+    if (p.grade.eliminated) {
+      return {
+        status: 'rejected',
+        stage: 'grade',
+        reason: p.grade.label,
+        reasonCodes: [p.grade.eliminatedType === 'high_risk' ? ELIMINATED_REASON.HIGH_RISK : ELIMINATED_REASON.FLAGS],
+      };
+    }
+    return {status: 'passed', stage: 'account', reason: p.grade.label};
+  }
+
+  async function verifyCandidate(p, state) {
     const candidateSpan = beginSpan('candidate_verify', {
       asin: p.asin,
       market: p.market,
@@ -85,102 +207,22 @@ export function createVerifyCandidate(runtime) {
     });
     let candidateError = null;
     try {
-      if (plan?.result) return plan.result;
-      p.gradingGaps = Array.isArray(plan?.gaps) ? plan.gaps.map((g) => ({...g})) : [];
-      if (!hasEntryGate(p)) {
-        return {
-          status: 'manual',
-          stage: 'entry',
-          reason: '入口准入凭证缺失，拒绝付费核查',
-          reasonCodes: ['ENTRY_GATE_MISSING'],
-        };
-      }
-      await refreshBalanceIfSpent();
-      if (!plan?.skipAccount) {
-        const accSpan = beginSpan('candidate_account_before_ads', {asin: p.asin});
-        const acc = await accountScreen(p, state, {beforeAds: true});
-        endSpan(accSpan, {data: {status: acc.status}});
-        const accStop = stopOrRecordGap(p, acc);
-        if (accStop) return accStop;
-        await refreshBalanceIfSpent();
-      }
-      if (!plan?.skipAds) {
-        const adsSpan = beginSpan('candidate_ads_audit', {asin: p.asin});
-        const ads = await adsScreen(p, state);
-        endSpan(adsSpan, {data: {status: ads.status}});
-        const adsStop = stopOrRecordGap(p, ads);
-        if (adsStop) return adsStop;
-        await refreshBalanceIfSpent();
-      }
-      if (p.adBill) p.demand = analyzeDemand(p);
-      const finalAccSpan = beginSpan('candidate_account_after_ads', {asin: p.asin});
-      const finalAcc = finalizeAccountAfterAds(p);
-      endSpan(finalAccSpan, {data: {status: finalAcc.status}});
-      const finalStop = stopOrRecordGap(p, finalAcc);
-      if (finalStop) return finalStop;
-      const settleStop = applyCommercialSettlements(p, {capitalSnapshotFor, budgetScreen});
-      if (settleStop) return settleStop;
-      const cheapBlock = cheapGateBeforePatent(p, runtime);
-      if (cheapBlock)
-        return {status: 'rejected', stage: 'entry', reason: cheapBlock, reasonCodes: ['PRE_PATENT_CHEAP_GATE']};
-      await refreshBalanceIfSpent();
-      const keywordSpan = beginSpan('candidate_keyword_patent', {asin: p.asin});
-      const kw = await keywordPatentScreen(p, state);
-      endSpan(keywordSpan, {data: {status: kw.status}});
-      const autoDeepOn = runtime.AUTO_PATENT_DEEP !== false && runtime.AUTO_PATENT_DEEP !== 'off';
-      const utilityReview = runtime.UTILITY_REVIEW ?? null;
-      const refreshDeepReview = (run = null) => {
-        if (autoDeepOn) p.patentDeepReview = buildPatentDeepReview(p, {autoEnabled: true, run, utilityReview});
-      };
-      const kwStop = applyKeywordOutcome(p, kw, refreshDeepReview);
-      if (kwStop) return kwStop;
-      // 2026-12-24 用户定调：不让卖家挑要不要用律师 skill——有关键词在权未闭合疑点的品，定级前自动做权利要求全文深审。
-      // 只占用本轮自定名额与预算余量；本地对照失败/预算到线只记缺口继续，绝不把已进专利关的候选误标 unchecked 丢掉。
-      let autoDeepRun = null;
-      if (autoDeepOn) {
-        const deepOutcome = await runAutoPatentDeepStage({
-          p,
-          runtime,
-          state,
-          beginSpan,
-          endSpan,
-          refreshDeepReview,
-        });
-        autoDeepRun = deepOutcome.autoDeepRun;
-        if (deepOutcome.stop) return deepOutcome.stop;
-      }
-      await refreshBalanceIfSpent();
-      // 只补关键词专利时保留上一轮已经落盘的外观证据，不重复花图搜/视觉的钱。
-      if (!plan?.skipImage) {
-        const imageSpan = beginSpan('candidate_image_patent', {asin: p.asin});
-        const img = await imagePatentScreen(p, state);
-        endSpan(imageSpan, {data: {status: img.status}});
-        const imgStop = applyImageOutcome(p, img);
-        if (imgStop) {
-          refreshDeepReview(autoDeepRun);
-          return imgStop;
-        }
-      }
-      p.grade = gradeCandidate(p);
-      refreshDeepReview(autoDeepRun);
-      // 2026-12-28 用户定调：D 级取消。缺口/提醒合计 3 项以上或红牌高危 = 淘汰品，转淘汰、不进最终候选。
-      // queueReason/outcome.reason 必须和最终等级/淘汰品文案同字；contradictions 闸门逐字核对。
-      if (p.grade.eliminated) {
-        return {
-          status: 'rejected',
-          stage: 'grade',
-          reason: p.grade.label,
-          reasonCodes: [p.grade.eliminatedType === 'high_risk' ? ELIMINATED_REASON.HIGH_RISK : ELIMINATED_REASON.FLAGS],
-        };
-      }
-      return {status: 'passed', stage: 'account', reason: p.grade.label};
+      const cheap = await verifyCheapPhase(p, state);
+      if (cheap.done) return cheap.result;
+      return await verifyPatentPhase(p, state);
     } catch (err) {
       candidateError = String(err?.message ?? err).slice(0, 300);
       throw err;
     } finally {
       endSpan(candidateSpan, candidateError ? {status: 'error', data: {error: candidateError}} : {});
     }
-  };
+  }
+
+  return {verifyCheapPhase, verifyPatentPhase, verifyCandidate};
+}
+
+export function createVerifyCandidate(runtime) {
+  return createVerifyPhases(runtime).verifyCandidate;
 }
 
 function stopOrRecordGap(p, res) {

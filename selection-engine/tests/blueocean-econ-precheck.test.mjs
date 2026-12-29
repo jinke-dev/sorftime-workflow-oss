@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {econPrecheck, ECON_PRECHECK} from '../programs/blueocean/econ-precheck.mjs';
 import {readBlueoceanSourceSync, readBlueoceanVerifierSourceSync} from './_blueocean-source.mjs';
 
-test('经济预检：主词广告缺数据时不能按 0 当已通过；只有佣金+履约+毛利已 ≥100% 才可提前淘汰', () => {
+test('经济预检：主词广告缺数据时不能按 0 当已通过；只有佣金+履约+毛利已 ≥95% 才可提前淘汰', () => {
   const noAd = econPrecheck({
     price: 29.99,
     feePct: 29.9,
@@ -20,46 +20,64 @@ test('经济预检：主词广告缺数据时不能按 0 当已通过；只有�
   assert.equal(noAd.remainingPct, null);
   assert.match(noAd.reason, /经济预检判不了/);
   assert.match(noAd.reason, /不按 0 广告下结论/);
-  // 即使广告缺，佣金 15 + 履约 70 + 目标毛利 20 = 105 ≥ 100 已经够提前淘汰
-  const hopeless = econPrecheck({price: 20, feePct: 70, adSharePct: null, minMarginPct: 20});
+  // 即使广告缺，佣金 15 + 履约 65 + 目标毛利 20 = 100 ≥ 95 已经够提前淘汰
+  const hopeless = econPrecheck({price: 20, feePct: 65, adSharePct: null, minMarginPct: 20});
   assert.equal(hopeless.checked, true);
   assert.equal(hopeless.pass, false);
   assert.match(hopeless.reason, /经济预检不过/);
-  // 广告占比拿到时正常算余量
+  // 广告占比拿到时双轨独立检查：广告前 15+20+20=55，扣估算广告 15+20+10×0.8=43 → 余量 45%
   const withAd = econPrecheck({price: 29.99, feePct: 20, adSharePct: 10, minMarginPct: 20, category: 'Car Organizers'});
   assert.equal(withAd.checked, true);
   assert.equal(withAd.pass, true);
   assert.equal(withAd.referralPct, 15);
-  assert.equal(withAd.adEstimatePct, 15);
-  assert.equal(withAd.remainingPct, 30);
-  assert.match(withAd.reason, /经济预检余量 30%/);
+  assert.equal(withAd.adEstimatePct, 8);
+  assert.equal(withAd.preAdUsedPct, 55);
+  assert.equal(withAd.postAdUsedPct, 43);
+  assert.equal(withAd.remainingPct, 45);
+  assert.match(withAd.reason, /经济预检余量 45%/);
 });
 
-test('经济预检：主词广告×1.5 后装不下（≥100%）直接判不过，且明说还没算拿货成本', () => {
-  // 39.99、履约 29.9%、主词广告 25% → 15 + 29.9 + 37.5 + 20 = 102.4% ≥ 100
-  const r = econPrecheck({price: 39.99, feePct: 29.9, adSharePct: 25, minMarginPct: 20, category: 'Others'});
-  assert.equal(r.checked, true);
-  assert.equal(r.pass, false);
-  assert.equal(r.adEstimatePct, 37.5);
-  assert.equal(r.remainingPct, -2.4);
-  assert.match(r.reason, /经济预检不过/);
-  assert.match(r.reason, /主词广告 25%×1\.5=37\.5%/);
-  assert.match(r.reason, /还没算拿货成本/);
+test('经济预检：双轨独立不双重扣减——中等广告能过，高广告（计入 adClickRatio 后 ≥95%）才淘汰', () => {
+  // 旧逻辑：15 + 29.9 + 25×1.5 + 20 = 102.4% 误杀；新双轨：广告前 64.9%，扣广告(默认0.8) 64.9%，正常放行
+  const ok = econPrecheck({price: 39.99, feePct: 29.9, adSharePct: 25, minMarginPct: 20, category: 'Others'});
+  assert.equal(ok.checked, true);
+  assert.equal(ok.pass, true);
+  assert.equal(ok.adEstimatePct, 20);
+  // 显式传 adMultiplier 时保留旧乘数行为
+  const legacy = econPrecheck({
+    price: 39.99,
+    feePct: 29.9,
+    adSharePct: 25,
+    minMarginPct: 20,
+    category: 'Others',
+    adMultiplier: 1.5,
+  });
+  assert.equal(legacy.adEstimatePct, 37.5);
+  assert.match(legacy.reason, /主词广告 25%×1\.5=37\.5%/);
   assert.equal(ECON_PRECHECK.adMultiplier, 1.5);
 });
 
-test('入口广告占比超线改软标签后仍有兜底：经济预检对高广告占比直接判不过', () => {
-  // 佣金 15 + 履约 20 + 主词广告 40×1.5=60 + 目标毛利 20 = 115 ≥ 100
-  const r = econPrecheck({price: 30, feePct: 20, adSharePct: 40, minMarginPct: 20, category: 'Others'});
+test('入口广告占比超线改软标签后仍有兜底：高广告占比（扣估算广告 ≥95%）直接判不过', () => {
+  // adClickRatio=100% → adFactor=1；佣金 15 + 履约 25 + 广告 60×1=60 = 100% ≥ 95%
+  const r = econPrecheck({
+    price: 30,
+    feePct: 25,
+    adSharePct: 60,
+    adClickRatio: 100,
+    minMarginPct: 20,
+    category: 'Others',
+  });
   assert.equal(r.checked, true);
   assert.equal(r.pass, false);
-  assert.match(r.reason, /主词广告 40%×1\.5=60%/);
+  assert.equal(r.adEstimatePct, 60);
+  assert.match(r.reason, /估算广告占比 60%×1=60%/);
 });
 
-test('经济预检：主词广告占比刚好把空间吃满也算不过（<=0）；缺售价/缺履约费判不了不拦', () => {
-  const edge = econPrecheck({price: 20, feePct: 30, adSharePct: 23.333333, minMarginPct: 20});
+test('经济预检：扣估算广告刚好 95% 也算不过；缺售价/缺履约费判不了不拦', () => {
+  // 15 + 30 + 62.5×0.8=50 → 95% ≥ 95%
+  const edge = econPrecheck({price: 20, feePct: 30, adSharePct: 62.5, minMarginPct: 20});
   assert.equal(edge.pass, false);
-  assert.ok(edge.remainingPct <= 0);
+  assert.equal(edge.postAdUsedPct, 95);
   assert.equal(econPrecheck({price: 0, feePct: 25}).checked, false);
   assert.equal(econPrecheck({price: 20, feePct: null}).checked, false);
   assert.equal(econPrecheck({price: 20, feePct: null}).pass, true, '判不了不提前拦，交给后面的硬门');

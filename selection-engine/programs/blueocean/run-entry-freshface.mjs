@@ -13,9 +13,10 @@
 import {ageMonthsOf} from './rules.mjs';
 import {MARKET_SIGNAL_LINES} from './signals.mjs';
 
-/** 纯函数：类目新品占比低时，候选上架月数是否够新。 */
+/** 纯函数：类目新品占比低且低评余量不足（<20% 或未知）时，候选上架月数是否够新。 */
 export function freshFaceVerdict({
   categoryNewSharePct = null,
+  headroomPct = null,
   ageMonths = null,
   newProductMinPct = 5,
   newFaceMonths = 12,
@@ -24,6 +25,8 @@ export function freshFaceVerdict({
   const known = categoryNewSharePct !== null && categoryNewSharePct !== '' && Number.isFinite(share);
   if (!known) return {status: 'not-applicable', triggered: false};
   if (share >= Number(newProductMinPct)) return {status: 'pass', triggered: false};
+  const hr = headroomPct === null || headroomPct === undefined || headroomPct === '' ? null : Number(headroomPct);
+  if (hr !== null && Number.isFinite(hr) && hr >= 20) return {status: 'pass', triggered: false};
   const age = Number(ageMonths);
   const ageKnown = ageMonths !== null && ageMonths !== undefined && ageMonths !== '' && Number.isFinite(age);
   if (!ageKnown) return {status: 'age-unknown', triggered: true};
@@ -53,6 +56,7 @@ export function applyFreshFaceGate({
   const ageMonths = p.ageMonths ?? ageMonthsOf(p.online_date) ?? null;
   const verdict = freshFaceVerdict({
     categoryNewSharePct: m?.marketSignals?.newProduct3mShare ?? null,
+    headroomPct: m?.headroomPct ?? null,
     ageMonths,
     newProductMinPct,
     newFaceMonths,

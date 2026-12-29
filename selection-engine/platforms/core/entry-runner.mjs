@@ -1,3 +1,4 @@
+// @ts-check
 // entry-runner.mjs — 脚本入口收尾的共用写法（是否直接运行仍由 isMainModule 判断）
 import {isMainModule} from './is-main.mjs';
 

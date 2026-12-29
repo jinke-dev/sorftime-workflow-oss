@@ -1,5 +1,5 @@
 // adapters/amazon-helpers.mjs — 亚马逊适配器的常量与纯解析函数
-import {int, money} from '../../../platforms/core/schema.mjs';
+import {int, money, amazonSiteMeta} from '../../../platforms/core/schema.mjs';
 import {starOf} from '../../../knowledge/data-caliber.mjs';
 import {positive} from './common.mjs';
 
@@ -47,12 +47,15 @@ export const SAFE_AMAZON_TOP_NODES = Object.freeze([
  */
 export function fromProductDetail(raw) {
   const d = raw?.data ?? raw ?? {};
-  // 实测既可能是 ["30 x 20 x 12"] 这种单串数组，也可能是 [30, 20, 12]：拼成一个串再拆，不能只取第一个数
+  // 实测既可能是 ["30 x 20 x 12"] 这种单串数组，也可能是 [30, 20, 12] 或 ["-1", "-1", "-1"] 哨兵：保留负号再滤 >0
   const sizeRaw = Array.isArray(d.package_size_cm) ? d.package_size_cm.join(' ') : d.package_size_cm;
-  const dims = String(sizeRaw ?? '')
-    .split(/[^0-9.]+/)
-    .map(Number)
-    .filter((n) => Number.isFinite(n) && n > 0);
+  const rawDims = String(sizeRaw ?? '').match(/-?\d+(?:\.\d+)?/g) ?? [];
+  const dims = rawDims.map(Number).filter((n) => Number.isFinite(n) && n > 0);
+  const cleanNum = (v) => {
+    const n = typeof v === 'number' ? v : Number(v);
+    if (!Number.isFinite(n) || n === -1 || n === -9999 || n === -999) return null;
+    return n;
+  };
   return {
     id: d.asin ?? null,
     platformFulfilled: typeof d.is_fba === 'boolean' ? d.is_fba : null,
@@ -60,15 +63,15 @@ export function fromProductDetail(raw) {
     // 就是卖家自己出的那笔运费，按售价一除就是履约费占比——不认它，洗衣篮那种 44% 的品会被放成"可做"。
     fulfillmentFee: positive(d.fba_fee) ?? (d.is_fba === false ? positive(d.ship_cost) : null),
     weightKg: positive(d.weight_g) !== null ? Math.round(d.weight_g) / 1000 : null,
-    dimsCm: dims.length === 3 ? dims : null,
+    dimsCm: rawDims.length === 3 && dims.length === 3 ? dims : null,
     sellerCountry: d.seller_country ?? null,
     sellerName: d.seller_name ?? null,
     // 以下只作参考，不进判定
     shipCost: positive(d.ship_cost),
     platformFee: positive(d.platform_fee),
-    profitRate: typeof d.profit_rate === 'number' && Number.isFinite(d.profit_rate) ? d.profit_rate : null,
-    sellerCount: typeof d.seller_count === 'number' ? d.seller_count : null,
-    variationCount: typeof d.variation_count === 'number' ? d.variation_count : null,
+    profitRate: cleanNum(d.profit_rate),
+    sellerCount: cleanNum(d.seller_count),
+    variationCount: cleanNum(d.variation_count),
     imageUrl: Array.isArray(d.main_image)
       ? (d.main_image[0] ?? null)
       : typeof d.main_image === 'string'
@@ -78,8 +81,9 @@ export function fromProductDetail(raw) {
 }
 
 /** product_detail → 商品记录（深挖用：标题、售价、上架日、卖家、链接） */
-export function productFromDetail(raw) {
+export function productFromDetail(raw, {site = 'US'} = {}) {
   const d = raw?.data ?? raw ?? {};
+  const meta = amazonSiteMeta(site);
   return {
     platform: 'amazon',
     id: d.asin ?? null,
@@ -88,9 +92,9 @@ export function productFromDetail(raw) {
     title: d.title ?? null,
     brand: d.brand ?? null,
     price: money(d.price),
-    currency: 'USD',
+    currency: meta.currency,
     onlineDate: d.online_date ?? null,
-    buyboxSeller: d.seller_name ?? null,
+    buyboxSeller: d.buybox_seller ?? d.seller_name ?? null,
     // 2026-12-02 补：product_detail 其实回 star_rating / review_count / monthly_sales_volume /
     // monthly_sales_amount / a_plus / has_video / variation_count / badges / days_on_shelf，
     // 以前这个映射一个都没搬 → "给一个 ASIN 做环节诊断"时评分、评论、月销全显示"没采到"，
@@ -109,7 +113,7 @@ export function productFromDetail(raw) {
     category: d.category ?? null,
     // product_detail 的 category 实测是 [大类名, 英文别名] 这样的数组，sub_category 才是细分类（定价/竞争要看细分类）
     subCategory: d.sub_category ?? null,
-    url: d.asin ? `https://www.amazon.com/dp/${d.asin}` : null,
+    url: d.asin ? `https://${meta.host}/dp/${d.asin}` : null,
     raw: d,
   };
 }

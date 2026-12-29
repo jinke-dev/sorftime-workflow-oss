@@ -5,7 +5,7 @@ import {callCapability} from '../../platforms/core/protocol.mjs';
 import {analyzeCategoryCompetition} from '../../analyzers/competition-structure.mjs';
 import {intArg} from '../shared.mjs';
 import {flagOn, readCreditBalance, probeUnitCall, summarizeProbes, loadFromRun} from './stage34-probe.mjs';
-import {guardedCall} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../platforms/core/budget.mjs';
 
 /** 阶段 3：类目竞争结构（market structure） */
 export async function competitionStructureReport(ctx, a = {}, deps = {}) {
@@ -97,6 +97,7 @@ export async function competitionStructureReport(ctx, a = {}, deps = {}) {
         source: res?.provenance ?? {tool: 'category_products'},
       });
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       if (err?.probeRow) probes.push(err.probeRow);
       const msg = String(err?.message ?? err).slice(0, 180);
       nodes.push({

@@ -3,8 +3,8 @@ import test from 'node:test';
 import {readBlueoceanSourceSync} from './_blueocean-source.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 import {buildFtoTriage, renderFtoTriageMarkdown, writeFtoTriage} from '../programs/blueocean/fto-triage.mjs';
 
 const base = {
@@ -299,7 +299,7 @@ test('blueocean 主流程把 FTO triage 固化进合格候选输出', () => {
 });
 
 test('writeFtoTriage：写 fto-triage/<ASIN>.md 与 .json，摘要带文件与缺口数', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fto-triage-'));
+  const dir = tempDir('fto-triage-');
   const r = writeFtoTriage({outDir: dir, candidate: base, generatedAt: '2026-12-18T00:00:00.000Z'});
   assert.equal(r.summary.result, 'YELLOW');
   assert.equal(r.summary.file, 'fto-triage/B0TEST0001.md');
@@ -308,7 +308,6 @@ test('writeFtoTriage：写 fto-triage/<ASIN>.md 与 .json，摘要带文件与�
   assert.equal(j.notLegalOpinion, true);
   assert.equal(j.design.blocking, 5);
   assert.ok(Array.isArray(j.openQuestions) && j.openQuestions.length >= 3);
-  fs.rmSync(dir, {recursive: true, force: true});
 });
 
 test('FTO 底稿：自动第二遍无对应特征仍保留真实在权命中并写“待律师核”，不抹成未发现', () => {

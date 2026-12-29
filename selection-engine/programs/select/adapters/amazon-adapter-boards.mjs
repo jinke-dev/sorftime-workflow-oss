@@ -1,4 +1,6 @@
 // adapters/amazon-adapter-boards.mjs — 亚马逊适配器：榜单、单品与深挖取数方法
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
+
 /** 造亚马逊适配器的榜单/单品/深挖取数方法；平台取数函数由入口注入 */
 export function amazonBoardMethods({
   site,
@@ -47,23 +49,29 @@ export function amazonBoardMethods({
   return {
     // 隐赚榜：不带 search_name 的池子是另一个池子（上架中位 61.8 个月），所以 term 必填。
     // 2026-12-02 补：把价格带和月销带也传给服务端过滤，不再全站乱捞 $3.99 和 $399 的噪音。
-    async listBoard({nodeId, term, page, priceMin: pMin, priceMax: pMax, salesMin, salesMax} = {}) {
+    async listBoard({term, page, priceMin: pMin, priceMax: pMax, salesMin, salesMax} = {}) {
       if (!term) return null;
       const effPMin = pMin !== undefined ? pMin : priceMin;
       const effPMax = pMax !== undefined ? pMax : priceMax;
       const effSMin = salesMin !== undefined ? salesMin : salesFloor;
       const effSMax = salesMax !== undefined ? salesMax : salesCeiling;
-      const hasP = effPMin !== null && effPMin !== undefined && effPMax !== null && effPMax !== undefined;
-      const hasS = effSMin !== null && effSMin !== undefined;
+      const hasPMin = effPMin !== null && effPMin !== undefined;
+      const hasPMax = effPMax !== null && effPMax !== undefined;
+      const hasP = hasPMin || hasPMax;
+      const hasS = (effSMin !== null && effSMin !== undefined) || (effSMax !== null && effSMax !== undefined);
       const band =
-        hasP || hasS ? `-p${hasP ? `${effPMin}-${effPMax}` : 'any'}-s${effSMin ?? 'x'}-${effSMax ?? 'x'}` : '';
+        hasP || hasS
+          ? `-p${hasP ? `${effPMin ?? 'x'}-${effPMax ?? 'x'}` : 'any'}-s${effSMin ?? 'x'}-${effSMax ?? 'x'}`
+          : '';
+      // potential_product 没有 node_id 参数：缓存不按 nodeId 分桶，跨类目复用同词同页回包，避免重复扣积分
       const raw = await cache(
-        join(cacheRoot, 'boards', day, String(nodeId), `index-${slug(term)}${band}-p${page}.json`),
+        join(cacheRoot, 'boards', day, 'index-pool', `index-${slug(term)}${band}-p${page}.json`),
         () =>
           guardedCall('potential_product', {
             amz_site: site,
             search_name: term,
-            ...(hasP ? {price_min: effPMin, price_max: effPMax} : {}),
+            ...(hasPMin ? {price_min: effPMin} : {}),
+            ...(hasPMax ? {price_max: effPMax} : {}),
             ...(effSMin !== null && effSMin !== undefined ? {month_sales_volume_min: effSMin} : {}),
             ...(effSMax !== null && effSMax !== undefined ? {month_sales_volume_max: effSMax} : {}),
             page,
@@ -89,13 +97,15 @@ export function amazonBoardMethods({
       const effPMax = pMax !== undefined ? pMax : priceMax;
       const effSMin = salesMin !== undefined ? salesMin : salesFloor;
       const effSMax = salesMax !== undefined ? salesMax : salesCeiling;
-      const hasPrice = effPMin !== null && effPMin !== undefined && effPMax !== null && effPMax !== undefined;
+      const hasPMin = effPMin !== null && effPMin !== undefined;
+      const hasPMax = effPMax !== null && effPMax !== undefined;
+      const hasPrice = hasPMin || hasPMax;
       const hasRev = Number.isFinite(Number(reviewMax)) && Number(reviewMax) > 0;
       const hasStar = Number.isFinite(Number(starMin)) && Number(starMin) > 0;
       const hasShip = typeof shippingType === 'string' && shippingType.trim() !== '';
       const band = [
         `s${effSMin ?? 'x'}-${effSMax ?? 'x'}`,
-        `p${hasPrice ? `${effPMin}-${effPMax}` : 'any'}`,
+        `p${hasPrice ? `${effPMin ?? 'x'}-${effPMax ?? 'x'}` : 'any'}`,
         hasRev ? `r${Math.trunc(Number(reviewMax))}` : null,
         hasStar ? `st${Number(starMin)}` : null,
         hasShip ? shippingType.trim() : null,
@@ -108,7 +118,8 @@ export function amazonBoardMethods({
           node_id: String(nodeId),
           ...(effSMin !== null && effSMin !== undefined ? {month_sale_volume_range_min: effSMin} : {}),
           ...(effSMax !== null && effSMax !== undefined ? {month_sale_volume_range_max: effSMax} : {}),
-          ...(hasPrice ? {price_range_min: effPMin, price_range_max: effPMax} : {}),
+          ...(hasPMin ? {price_range_min: effPMin} : {}),
+          ...(hasPMax ? {price_range_max: effPMax} : {}),
           ...(hasRev ? {comment_count_range_max: Math.trunc(Number(reviewMax))} : {}),
           ...(hasStar ? {star_range_min: Number(starMin)} : {}),
           ...(hasShip ? {shipping_type: shippingType.trim()} : {}),
@@ -123,7 +134,7 @@ export function amazonBoardMethods({
       const raw = await cache(join(cacheRoot, 'detail', day, `${slug(String(id), 24)}.json`), () =>
         guardedCall('product_detail', {asin: String(id), amz_site: site}),
       );
-      return productFromDetail(raw);
+      return productFromDetail(raw, {site});
     },
     async getDetail(id) {
       const raw = await cache(join(cacheRoot, 'detail', day, `${slug(String(id), 24)}.json`), () =>
@@ -132,9 +143,9 @@ export function amazonBoardMethods({
       return fromProductDetail(raw);
     },
     // 流量词（2026-12-02 补）：product_traffic_terms 一次给曝光词 + 自然位/广告位 + 推荐出价。
-    // 以前只在 dive 的对手信号里用过，诊断类环节拿不到 → 关键词覆盖没法判。
+    // 使用独立键 traffic-parsed，避免与 amazon-adapter-review.mjs signals() 存的原始回包互相覆盖。
     async getTrafficTerms(id) {
-      const raw = await deep(day, 'traffic', slug(String(id), 24), () => fetchTrafficTerms(String(id), {site}));
+      const raw = await deep(day, 'traffic-parsed', slug(String(id), 24), () => fetchTrafficTerms(String(id), {site}));
       return raw?.data ?? raw ?? null;
     },
     // 对手 SP 广告结构（2026-12-02 补）：product_sp_ad_structure 一次给在投词/广告组。
@@ -181,7 +192,7 @@ export function amazonBoardMethods({
         const list = fromProductSearchFromName(raw, {site}).products;
         if (list.length) return list;
       } catch (err) {
-        if (err instanceof BudgetExceeded) throw err;
+        if (err instanceof BudgetExceeded || isBudgetStopError(err)) throw err;
         // 按名搜失败（无数据/服务端错误）不拖垮盘同款：落回 product_search
       }
       const raw = await cache(join(cacheRoot, 'search', day, 'kw', `${slug(String(keyword), 40)}-p${page}.json`), () =>
@@ -223,7 +234,9 @@ export function amazonBoardMethods({
     },
     // 买家会问什么（命令行通道，2026-12-09 接）：平台助手收到的提问，差评之外的另一条买家原声。按天缓存，同上
     async getBuyerQuestions(id) {
-      return deep(day, 'buyer-questions', String(id), () => fetchBuyerQuestions({asin: String(id), site}));
+      return deep(day, 'buyer-questions', String(id), () =>
+        fetchBuyerQuestions({asin: String(id), site, reuseExisting: true}),
+      );
     },
     // 品牌画像（命令行通道，2026-12-09 接）：本品品牌名下铺了多少品、谁在卖、铺在哪些类目。按品牌名按天缓存
     async getBrandProfile(brand) {

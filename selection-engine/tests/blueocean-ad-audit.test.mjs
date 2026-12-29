@@ -63,12 +63,12 @@ test('判读：广告点击占比过线 = 要注意（不是判死刑，但销�
   assert.ok(AD_BILL_LINES.watchAdWordSharePct <= 80);
 });
 
-test('判读：单个词打一单亏一单，样本够才点名', () => {
-  // 直接给模型字段：总账算得平（$8/单、TACOS 4%），但有一个词样本够、理论 ACOS 160%
+test('判读：单个词打一单亏一单，样本够且占广告点击 ≥30% 才点名提醒', () => {
+  // 总广告点击 200，亏钱词占 60（30%）→ 提醒；另测小占比（10.7%）→ 不误报 watch
   const m = {
     price: 40,
     words: [
-      {keyword: 'a', adClicks: 500, costPerOrder: 8, acosDerived: 20},
+      {keyword: 'a', adClicks: 140, costPerOrder: 8, acosDerived: 20},
       {keyword: 'bad', adClicks: 60, costPerOrder: 50, acosDerived: 160},
     ],
     pricedWordCount: 2,
@@ -76,12 +76,22 @@ test('判读：单个词打一单亏一单，样本够才点名', () => {
     adWordSharePct: 20,
     allAdSharePct: 20,
     tacosPct: 4,
-    totalAdClicks: 560,
+    totalAdClicks: 200,
   };
   const v = adBillVerdict(m, {price: 40, adShareMaxPct: 35});
   assert.equal(v.level, 'watch');
   assert.ok(v.riskyWords.some((w) => w.keyword === 'bad'));
   assert.match(v.reasons.join('；'), /打一单亏一单/);
+
+  const tiny = {
+    ...m,
+    totalAdClicks: 560,
+    words: [
+      {keyword: 'a', adClicks: 500, costPerOrder: 8, acosDerived: 20},
+      {keyword: 'bad', adClicks: 60, costPerOrder: 50, acosDerived: 160},
+    ],
+  };
+  assert.equal(adBillVerdict(tiny, {price: 40, adShareMaxPct: 35}).level, 'ok');
 });
 
 test('判读：缺转化率 = 算不出，不编 0、不当作"广告打得动"', () => {

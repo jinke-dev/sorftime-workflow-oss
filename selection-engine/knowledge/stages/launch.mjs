@@ -15,7 +15,7 @@ export const LAUNCH_STAGE = {
     tiktok: 'TikTok 没有趋势接口',
   }),
   needs: ['product', 'trend', 'market'],
-  verdicts: Object.freeze({pass: '现在上', near: '等等', fail: '别上'}),
+  verdicts: Object.freeze({pass: '市场窗口尚可（缺交期/预算待核）', near: '等等', fail: '别上', insufficient: '待核'}),
   lines: Object.freeze([
     L({
       key: 'launch.trendMin',
@@ -96,7 +96,7 @@ export const LAUNCH_STAGE = {
   cadence: Object.freeze({
     when: '上新前做一次；旺季前 3–4 个月必须已经上架测试（第三方实操口径）',
     check: '看走势与新品占比；旺季前先积累评价，再加大推广',
-    note: '倒推：上架日 = 目标销售日 − 海运 30 天 − 入仓 3–5 天 − 评价积累 30 天以上（第三方口径，按自己的物流改）',
+    note: '范围诚实说明：本环节只看市场/走势窗口，库存、生产交期、头程与广告预算不在 Sorftime 接口内，实际排期请补参数用 dive 算账。倒推：上架日 = 目标销售日 − 海运 30 天 − 入仓 3–5 天 − 评价积累 30 天以上（第三方口径，按自己的物流改）',
   }),
   exits: Object.freeze([
     {condition: '上架 14 天无销量且走势向下', action: '停补货，把预算挪给下一个'},

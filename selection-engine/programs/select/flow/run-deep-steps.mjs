@@ -1,5 +1,5 @@
 // run-deep-steps.mjs — runDeepStage 的深挖准备/补数/图搜专利闸 helper（从 run-deep.mjs 拆出，行为逐字不变）
-import {BudgetExceeded, reserveCallsForLater, stats as budgetStats} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError, reserveCallsForLater, stats as budgetStats} from '../../../platforms/core/budget.mjs';
 import {decide} from '../rules.mjs';
 import {usdOf} from '../../../economics/config.mjs';
 import {deepQueue} from './call-budget.mjs';
@@ -45,7 +45,7 @@ export async function fillMissingWeights(byMarket, {adapter, caps, log}) {
             missing += 1;
           }
         } catch (err) {
-          if (err instanceof BudgetExceeded || err?.quota) break;
+          if (isBudgetStopError(err)) break;
           missing += 1;
         }
       }
@@ -95,7 +95,7 @@ export async function fillCandidateDetails(
         try {
           c.trend = trendSummary(await adapter.getTrend(c.id), now);
         } catch (err) {
-          if (err instanceof BudgetExceeded) {
+          if (isBudgetStopError(err)) {
             c.trend = {points: 0, growthPct: null, note: '调用上限'};
           } else {
             // 2026-12-01 实测（Temu）：某个平台的一种走势数组回了奇数长度，解析直接抛错，
@@ -108,7 +108,7 @@ export async function fillCandidateDetails(
         try {
           c.patent = await adapter.checkPatent(c.mainKeyword);
         } catch (err) {
-          if (err instanceof BudgetExceeded) {
+          if (isBudgetStopError(err)) {
             c.patent = {riskLevel: null, reason: null, counts: null, error: '调用上限', caveats: []};
           } else {
             c.patent = {
@@ -124,7 +124,7 @@ export async function fillCandidateDetails(
       if (typeof adapter.signals === 'function')
         c.signals = await adapter.signals({id: c.id, keyword: c.mainKeyword, sellerName: c.sellerName});
     } catch (err) {
-      if (err instanceof BudgetExceeded || err?.quota) {
+      if (isBudgetStopError(err)) {
         log?.('调用上限触发，深挖提前停止');
         break;
       }

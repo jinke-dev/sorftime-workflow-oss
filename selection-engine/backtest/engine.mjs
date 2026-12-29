@@ -303,7 +303,7 @@ function axisOf(value, fixed = null) {
  * @returns {Array<object>} 每行：{gates, passCount, withOutcome, up, down, flat, upRate, downRate,
  *   avgChangePct, medianChangePct, insufficient, note}
  */
-export function sweepThresholds(pool, outcomes, grid = {}) {
+export function sweepThresholds(pool, outcomes, grid = {}, {upPct = 20} = {}) {
   const rows = Array.isArray(pool) ? pool : [];
   const lookup = outcomes instanceof Map ? (asin) => outcomes.get(asin) : (asin) => outcomes?.[asin];
   const base = grid?.base ?? {};
@@ -327,7 +327,7 @@ export function sweepThresholds(pool, outcomes, grid = {}) {
           const changePct = num(outcome?.changePct);
           if (outcome?.ok && changePct !== null) records.push({asin: row.asin, changePct});
         }
-        const hit = computeHitRate(records);
+        const hit = computeHitRate(records, {upPct});
         table.push({
           gates: Object.freeze(gates),
           passCount: gated.passCount,

@@ -1,6 +1,7 @@
 // programs/select/select-finalize.mjs — 选品跑后处理：组合视图、完成度、余额、报告落盘与摘要日志
 import {writeFileSync} from 'node:fs';
 import {resolve as resolvePath} from 'node:path';
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {intArg, numArg} from '../shared.mjs';
 import {fxFreshness, usdOf} from '../../economics/config.mjs';
 import {METHODOLOGY} from '../../knowledge/methodology.mjs';
@@ -186,7 +187,7 @@ async function resolveCreditAfter({
     try {
       creditAfter = (await adapter.credits())?.creditLeft ?? null;
     } catch (err) {
-      if (!(err instanceof BudgetExceeded)) throw err;
+      if (!(err instanceof BudgetExceeded) && !isBudgetStopError(err)) throw err;
       creditSkipReason =
         budgetStats().stopReason === 'credit_line'
           ? `停在 ${CREDIT_APPROVAL_LIMIT} 积分额度线，余额没再查`

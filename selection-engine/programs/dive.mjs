@@ -149,7 +149,7 @@ export async function main(argv = process.argv.slice(2)) {
   const maxCalls = intArg(args.max, defaultMaxCalls('dive'));
   const outDir = here(args.out ?? `out/dive/${day}`);
   mkdirSync(outDir, {recursive: true});
-  startRun({label: `${LABEL}:${platform}:${id}`, maxCalls});
+  startRun({label: `${LABEL}:${platform}:${id}`, maxCalls, platform});
   log(`单品深挖 ${platform} ${site} / ${id}：调用上限 ${maxCalls} 次；输出 ${outDir}`);
   const keyword = args.keyword ? String(args.keyword) : null;
   // 法律状态核实（2026-12-10 接，用户要求）：只按关键词初筛只能拿到"命中 N 条"，
@@ -344,7 +344,7 @@ function persistAuxReports({d, base, platform, site, id}) {
   if (d.aiReport?.ok && d.aiReport.report) {
     const aiFile = `${platform}-${site}-${id}.ai-report.md`;
     writeFileSync(
-      `${base}.${aiFile}`,
+      `${base}.ai-report.md`,
       `<!-- 平台 AI 解读（任务 ${d.aiReport.taskId}）：平台用 AI 写的，不是本工作流的判断；里面的数字没经过接口核对 -->\n${d.aiReport.report}\n`,
     );
     d.aiReport.file = aiFile;
@@ -352,7 +352,7 @@ function persistAuxReports({d, base, platform, site, id}) {
   if (d.financialInstructions?.text) {
     const fiFile = `${platform}-${site}-${id}.financial-instructions.md`;
     writeFileSync(
-      `${base}.${fiFile}`,
+      `${base}.financial-instructions.md`,
       `<!-- 平台给的产品财务测算指令（${d.financialInstructions.tool ?? 'product_financial_analysis'}）：只给框架，不是算好的账；本档案的账仍由程序算 -->\n${d.financialInstructions.text}\n`,
     );
     d.financialInstructions.file = fiFile;

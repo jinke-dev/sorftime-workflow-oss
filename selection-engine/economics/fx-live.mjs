@@ -1,3 +1,4 @@
+// @ts-check
 // fx-live.mjs — 实时汇率提供者（2026-12-11 用户要求"接上实时汇率"，同日扩成全链路）
 //
 // 定位：**汇率只有一个来源**。所有要折汇的地方（到岸成本 / 关税 / 头程 / 目标成本 /
@@ -63,8 +64,8 @@ export function fxNetworkAllowed() {
 
 /**
  * 取实时汇率（USD 基准）。
- * @param {{cacheFile?:string, fetchImpl?:Function, now?:number, ttlMs?:number, timeoutMs?:number}} opts
- * @returns {Promise<{ok:boolean, base:'USD', rates?:object, date?:string, source?:string, cached?:boolean, stale?:boolean, error?:string}>}
+ * @param {{cacheFile?:string, fetchImpl?:Function, now?:number, ttlMs?:number, timeoutMs?:number, force?:boolean}} [opts]
+ * @returns {Promise<{ok:boolean, base:'USD', rates?:object, date?:string, dateRaw?:string|null, source?:string, cached?:boolean, stale?:boolean, error?:string}>}
  */
 export async function loadLiveFx(opts = {}) {
   const cacheFile = opts.cacheFile ?? FX_CACHE_FILE;
@@ -172,6 +173,7 @@ export async function loadLiveFx(opts = {}) {
 /**
  * 进程内单例：跑一趟程序只打一次网络，各模块读同一份快照。
  * 离线 / 测试 / 已关掉时直接返回 null，不发请求也不报错。
+ * @param {{cacheFile?:string, fetchImpl?:Function, now?:number, ttlMs?:number, timeoutMs?:number, force?:boolean}} [opts]
  * @returns {Promise<object|null>} 成功或旧缓存的快照；没取到返回 null
  */
 export async function ensureFx(opts = {}) {
@@ -214,7 +216,7 @@ export function clearFxSnapshot() {
 /**
  * 1 单位币种 = 多少人民币。
  * @param {object} fx loadLiveFx / ensureFx 的返回
- * @param {'USD'|'GBP'|'EUR'|'CNY'} currency
+ * @param {string} currency
  * @returns {number|null}
  */
 export function cnyPerCurrency(fx, currency) {

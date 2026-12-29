@@ -44,7 +44,7 @@ export const TABOO_LABELS = Object.freeze({
 
 /** 标题命中规则。默认禁区只用于画像筛选，不是平台禁售结论。 */
 export const TABOO_RE = Object.freeze({
-  food_contact: /食品|food|kitchen|杯|碗|餐具|菜板|砧板|cutting board|chopping board|托盘|coffee|茶/i,
+  food_contact: /食品|food|杯|碗|餐具|菜板|砧板|cutting board|chopping board|托盘|coffee|茶/i,
   electronics:
     /带电|电池|充电|电子|电器|电动|插电|电源|蓝牙|wi-?fi|灯|\b(?:electronics?|electric(?:al)?|batter(?:y|ies)|rechargeable|cordless|charger|charging|usb|led|lamp|lantern|lightbulb|flashlight|headlamp|power bank|bluetooth|speaker|headphones?|earbuds?)\b/i,
   kids: /儿童|婴儿|宝宝|玩具|\b(?:kids?|children|child|baby|toys?)\b/i,
@@ -59,6 +59,21 @@ export const TABOO_RE = Object.freeze({
   bulky:
     /大件|重货|家具|沙发|床垫|衣柜|跑步机|\b(?:furniture|sofa|couch|mattress|wardrobe|bookcase|bookshelf|treadmill|elliptical|exercise bike)\b/i,
 });
+
+const BULKY_SCENE_EXCLUDE_RE =
+  /\b(?:for\s+(?:the\s+)?(?:couch|sofa|bookshelf|bookcase|furniture|bed|mattress)|(?:couch|sofa)\s+(?:cup\s+holder|caddy|tray|armrest|organi[sz]er|cover|slipcover|blanket|throw|pillow|cushion|coasters?|pocket|remote\s+holder)|(?:bookshelf|bookcase)\s+(?:photo\s+album|scrapbook|decor|speaker|bookend|organi[sz]er|light|vase|lamp|box|planter|figurine|gift|album|puzzle|miniature)|(?:under|behind|beside)\s+(?:the\s+)?(?:couch|sofa|bed))\b/i;
+
+/** 单个标题是否命中某画像禁忌（对 bulky 排除“for couch / bookshelf photo album”等场景修饰语误伤） */
+export function titleHitsTaboo(tabooKey, title = '') {
+  const text = String(title ?? '');
+  const re = TABOO_RE[tabooKey];
+  if (!re || !re.test(text)) return false;
+  if (tabooKey === 'bulky' && BULKY_SCENE_EXCLUDE_RE.test(text)) {
+    const stripped = text.replace(BULKY_SCENE_EXCLUDE_RE, ' ');
+    return re.test(stripped);
+  }
+  return true;
+}
 
 const num = (v) => {
   if (v === null || v === undefined || v === '') return null;
@@ -114,14 +129,6 @@ export function buildProfile(input = {}) {
   }
   const allowedTaboos = [...allowedSet].filter((key) => !explicitTaboos.has(key));
 
-  const budget = {
-    firstOrderCny: num(b.firstOrderCny) ?? PROFILE_DEFAULTS.budget.firstOrderCny,
-    adCny: num(b.adCny) ?? PROFILE_DEFAULTS.budget.adCny,
-    ...(num(b.totalCny) !== null ? {totalCny: num(b.totalCny)} : {}),
-  };
-  if (num(b.firstOrderCny) === null) assumptions.push(`没说首批预算，按最低档 ¥${budget.firstOrderCny}`);
-  if (num(b.adCny) === null) assumptions.push(`没说广告预算，按 ¥${budget.adCny}`);
-
   const capabilities = {
     supplyChain: bool(c.supplyChain, PROFILE_DEFAULTS.capabilities.supplyChain),
     design: bool(c.design, PROFILE_DEFAULTS.capabilities.design),
@@ -135,6 +142,33 @@ export function buildProfile(input = {}) {
     ['certification', '认证'],
   ]) {
     if (!(key in c)) assumptions.push(`没说${label}能力，按没有`);
+  }
+
+  const firstOrderCny = num(b.firstOrderCny) ?? PROFILE_DEFAULTS.budget.firstOrderCny;
+  const dynAdCny =
+    firstOrderCny >= 200000
+      ? 30000
+      : firstOrderCny >= 100000
+        ? 15000
+        : firstOrderCny >= 30000
+          ? 5000
+          : PROFILE_DEFAULTS.budget.adCny;
+  const dynUnits = firstOrderCny >= 200000 ? 200 : firstOrderCny >= 30000 ? 100 : 50;
+
+  const budget = {
+    firstOrderCny,
+    adCny: num(b.adCny) ?? dynAdCny,
+    ...(num(b.totalCny) !== null ? {totalCny: num(b.totalCny)} : {}),
+  };
+  if (num(b.firstOrderCny) === null) assumptions.push(`没说首批预算，按最低档 ¥${budget.firstOrderCny}`);
+  if (num(b.adCny) === null) assumptions.push(`没说广告预算，按资金档估算 ¥${budget.adCny}`);
+
+  // 能力自动解锁默认禁区（显式写入 input.taboos 的禁忌仍优先）
+  if (capabilities.certification && !explicitTaboos.has('electronics')) {
+    blockedSet.delete('electronics');
+  }
+  if (capabilities.supplyChain && budget.firstOrderCny >= 200000 && !explicitTaboos.has('bulky')) {
+    blockedSet.delete('bulky');
   }
 
   const experience = ['none', 'some', 'pro'].includes(input.experience)
@@ -181,10 +215,11 @@ export function buildProfile(input = {}) {
   if (num(g.minMarginPct) === null) assumptions.push(`没说目标毛利，按 ${goals.minMarginPct}%`);
 
   const test = {
-    units: num(t.units) ?? PROFILE_DEFAULTS.test.units,
+    units: num(t.units) ?? dynUnits,
     days: num(t.days) ?? PROFILE_DEFAULTS.test.days,
     stopSellThroughPct: num(t.stopSellThroughPct) ?? PROFILE_DEFAULTS.test.stopSellThroughPct,
   };
+  if (num(t.units) === null) assumptions.push(`没说测试件数，按资金档估算 ${test.units} 件`);
 
   const profile = {
     site: String(input.site ?? 'US').toUpperCase(),
@@ -211,20 +246,34 @@ export function buildProfile(input = {}) {
  */
 export function policyOf(profile) {
   const c = profile.capabilities;
-  const pro = profile.experience === 'pro' || c.supplyChain;
-  const highBudget = profile.budget.firstOrderCny >= 20000;
+  const firstOrder = Number(profile.budget?.firstOrderCny) || 0;
+  const pro = profile.experience === 'pro' || Boolean(c.supplyChain) || firstOrder >= 200000;
+  const mid = !pro && firstOrder >= 30000;
+  const highBudget = firstOrder >= 20000;
+  const tier = pro ? 'pro' : mid ? 'mid' : 'newbie';
+  const basePrice = tier === 'pro' ? {min: 30, max: 90} : tier === 'mid' ? {min: 25, max: 60} : {min: 18, max: 45};
+  const baseReviewMax = tier === 'pro' ? 1500 : tier === 'mid' ? 1000 : 600;
+  const reviewMax = c.content ? Math.round(baseReviewMax * 1.25) : baseReviewMax;
+  const risk = profile.risk ?? 'conservative';
+  const adShareMax = risk === 'aggressive' ? 45 : 35;
+  const contrarianQuota = risk === 'aggressive' ? 8 : risk === 'conservative' ? 3 : 5;
   return {
     want: pro ? 10 : highBudget ? 5 : 3,
-    priceMin: profile.preferences?.priceMin ?? 25,
-    priceMax: profile.preferences?.priceMax ?? 60,
-    reviewMax: 1000,
+    priceMin: profile.preferences?.priceMin ?? basePrice.min,
+    priceMax: profile.preferences?.priceMax ?? basePrice.max,
+    reviewMax,
     // 2026-12-23 用户确认：月销硬门 ≥100（<100 淘汰）；>3000 不再自动淘汰，只打标签交竞争结构分析
     salesMin: 100,
     salesMax: null,
-    ageMaxMonths: 24, // 2026-12-23 用户再次明确（恢复 12-18 定调）：上架超过 24 个月（2 年）直接硬筛淘汰，agent 不得改软或放宽
-    ratingMin: 3.8,
+    ageMaxMonths: 24,
+    ratingMin: c.design ? 3.3 : 3.8,
     feeShareMax: 35,
-    adShareMax: 35,
+    adShareMax,
+    top3Max: tier === 'pro' ? 60 : tier === 'mid' ? 50 : 45,
+    headroomMin: tier === 'pro' ? 5 : tier === 'mid' ? 10 : 15,
+    newFaceGate: tier !== 'pro',
+    newFaceMonths: tier === 'pro' ? 24 : tier === 'mid' ? 15 : 12,
+    contrarianQuota,
     maxWeightKg: profile.constraints.maxWeightKg,
     moqMax: profile.constraints.moqMax,
     maxVariationCount: profile.constraints.maxVariationCount,

@@ -2,6 +2,7 @@
 // 为什么 Amazon 是先做的样板：45 个工具里既有市场需求、又有退货率/转化率/利润分布、
 // 还有 CPC 与竞品广告结构，是唯一能用实测数据把"利润"算出来的平台。
 import {guardedCall as callTool} from '../core/budget.mjs';
+import {dataArrayOrThrow} from '../core/schema.mjs';
 import {fromCategoryReport, mergeCategorySearch} from './market.mjs';
 import {fromProductSearch} from './product.mjs';
 import {fromKeywordDetail} from './keyword.mjs';
@@ -46,7 +47,7 @@ export function capabilities() {
  */
 export async function fetchSeeds(keyword, {site = 'US'} = {}) {
   const raw = await callTool('category_search_from_product_name', {product_name: keyword, amz_site: site});
-  return (raw?.data ?? []).map((row) => ({
+  return dataArrayOrThrow(raw, 'category_search_from_product_name').map((row) => ({
     nodeId: String(row.node_id),
     name: row.category_name,
     monthlySalesVolume: row.top100_monthly_sales_volume,
@@ -63,7 +64,7 @@ export async function fetchSeeds(keyword, {site = 'US'} = {}) {
 /** 类目市场：优先 category_report（含利润），可选叠加 category_search 的集中度 */
 export async function fetchMarket(nodeId, {site = 'US', withSearch = true, keyword} = {}) {
   const report = await callTool('category_report', {node_id: String(nodeId), amz_site: site});
-  const rec = fromCategoryReport(report, {platform: 'amazon'});
+  const rec = fromCategoryReport(report, {platform: 'amazon', site});
   // 只在有关键词时补搜集中度；而且只认 node 完全对得上的那条（2026-11-30 修：
   // 以前 keyword 为空也去搜，搜不到同 node 就退到第一条，把别的类目的名字和占比盖过来）
   if (withSearch && keyword) {

@@ -11,6 +11,7 @@
 //   - 情绪与 post_type 是平台标注，不是我们的判断。
 const round1 = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
 const int = (v) => {
+  if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? Math.round(n) : null;
 };

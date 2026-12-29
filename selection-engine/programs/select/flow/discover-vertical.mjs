@@ -1,5 +1,5 @@
 // 从 flow.mjs 的 runFlow 拆出的阶段子模块（F-008 文件规模治理）：discoverVerticalMarkets
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {excludeCategory} from '../rules.mjs';
 import {chooseSeed, pickDepartments, pickVerticalAttempts, scoreCluster, VERTICAL_SEEDS} from '../vertical.mjs';
 import {productVetoReasons} from '../product-rules.mjs';
@@ -12,7 +12,7 @@ async function examineDepartmentPlan({adapter, deptPlan, settings, seasonalCat, 
     try {
       kids = await adapter.categoryChildren(v.id);
     } catch (err) {
-      if (err instanceof BudgetExceeded) throw err;
+      if (isBudgetStopError(err)) throw err;
     }
     const usableAll = kids.filter((k) => !excludeCategory({name: k.name}, settings.excludeWords ?? []).reasons.length);
     // 类目只降权、不封杀（2026-12-01 用户指正）：Bedding 里也有床单扣、被褥压缩袋这种轻小件，
@@ -48,7 +48,7 @@ async function scoreTreeCandidates({adapter, candidatesV}) {
           : []),
       ];
     } catch (err) {
-      if (err instanceof BudgetExceeded) throw err;
+      if (isBudgetStopError(err)) throw err;
       x.score = 0;
       x.reasons = ['类目数据没取到'];
     }
@@ -82,7 +82,7 @@ async function sampleTreeCleanRates({adapter, candidatesV, productNarrow}) {
         `取样 ${seenRows} 个品，干净的 ${cleanRows} 个（${Math.round((x.clean.rate ?? 0) * 100)}%）`,
       ];
     } catch (err) {
-      if (err instanceof BudgetExceeded) throw err;
+      if (isBudgetStopError(err)) throw err;
       x.clean = {rows: 0, clean: 0, rate: null};
       x.reasons = [...(x.reasons ?? []), '干净率取样失败（不因此排除，分数不变）'];
     }
@@ -196,7 +196,7 @@ async function discoverVerticalFromTree(ctx) {
     }
     return built;
   } catch (err) {
-    if (err instanceof BudgetExceeded) throw err;
+    if (isBudgetStopError(err)) throw err;
     log?.(`垂类展开（类目树）失败：${String(err?.message ?? err).slice(0, 80)}，退回种子词`);
     return built;
   }
@@ -214,7 +214,7 @@ async function discoverVerticalFromSeedSearch(ctx) {
       results.push({seed: seedWord, rows});
     } catch (err) {
       if (err?.quota) throw err;
-      if (err instanceof BudgetExceeded) break;
+      if (isBudgetStopError(err)) break;
       results.push({seed: seedWord, rows: []});
     }
   }

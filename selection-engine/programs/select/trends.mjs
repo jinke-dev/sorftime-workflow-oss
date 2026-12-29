@@ -39,7 +39,16 @@ export function dailySnapshotTrend(
   {days = TREND_THRESHOLDS.days, minUnits = TREND_THRESHOLDS.minUnits, kind = 'monthly'} = {},
 ) {
   const all = (Array.isArray(points) ? points : [])
-    .filter((p) => p && p.date && Number.isFinite(Number(p.sales)) && (!p.kind || p.kind === kind))
+    .filter(
+      (p) =>
+        p &&
+        p.date &&
+        p.sales !== null &&
+        p.sales !== undefined &&
+        p.sales !== '' &&
+        Number.isFinite(Number(p.sales)) &&
+        (!p.kind || p.kind === kind),
+    )
     .map((p) => ({date: String(p.date).slice(0, 10), sales: Number(p.sales), t: parseDay(p.date)}))
     .filter((p) => p.t !== null)
     .sort((a, b) => a.t - b.t);
@@ -89,7 +98,8 @@ export function categoryTrend(
   const rows = (Array.isArray(points) ? points : [])
     .map((p) => {
       const m = /^(\d{4})-(\d{2})$/.exec(String(p?.period ?? ''));
-      const value = Number(p?.value);
+      if (p?.value === null || p?.value === undefined || p?.value === '') return null;
+      const value = Number(p.value);
       if (!m || !Number.isFinite(value) || value < 0) return null;
       return {period: String(p.period), value, key: Number(m[1]) * 12 + Number(m[2])};
     })

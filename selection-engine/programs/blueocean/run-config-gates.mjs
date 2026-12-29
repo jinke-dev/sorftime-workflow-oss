@@ -8,15 +8,29 @@ import {parsePatentLegalLookups} from './patent-lookup-limit.mjs';
 import {ipDepth, ipDepthKeyIsKnown} from './ip-depth.mjs';
 
 export async function loadConfigGates(core) {
-  const {SITE, SITE_LABEL, MODE, RESOLVED, POLICY, BASE_LINES, USD_CNY_RATE, switchOn} = core;
+  const {SITE, SITE_LABEL, RESOLVED, POLICY, PROFILE, BASE_LINES, USD_CNY_RATE, switchOn} = core;
+  const modeChanged = new Set(RESOLVED.changed ?? []);
+  const profilePrefs = PROFILE?.parsed?.preferences ?? null;
+  const hasPref = (k) => profilePrefs && profilePrefs[k] !== undefined && profilePrefs[k] !== null;
+  // 优先级：CLI 参数 > 画像显式偏好 > 打法实际改动的线（精铺 changed=[] 不压画像）> 画像 POLICY
+  const pickLine = (flag, lineKey, policyKey, prefKey = null) => {
+    if (hasArg(flag)) return RESOLVED.lines[lineKey];
+    if (prefKey && hasPref(prefKey)) return profilePrefs[prefKey];
+    if (modeChanged.has(lineKey)) return RESOLVED.lines[lineKey];
+    return POLICY[policyKey] !== undefined ? POLICY[policyKey] : RESOLVED.lines[lineKey];
+  };
 
-  // 三道闸（自定线，参数可改）：默认 = BASE_LINES；--mode 换档；同名参数单条压过档位
+  // 三道闸（自定线，参数可改）：CLI > 打法实际改动 > 画像 POLICY > BASE_LINES
   const TREND_MIN = RESOLVED.lines.trendMin; // 同比 > 0 才算在涨
-  const TOP3_MAX = RESOLVED.lines.top3Max; // 前三产品份额上限（%）
+  const TOP3_MAX = pickLine('top3-max', 'top3Max', 'top3Max'); // 前三产品份额上限（%）
   // 进入余量：评论 ≤500 的品能分到类目月销的百分之几（category_report 的 ratings_list 现算，接口直接给）
-  const HEADROOM_MIN = RESOLVED.lines.headroomMin;
-  // 2026-12-24：逆势类目小配额（自定线，默认 5 个；0 = 关）。只放仅类目同比一项没过、其它类目闸都过的类目。
-  const CONTRARIAN_QUOTA = Math.max(0, Math.floor(numArg(arg('contrarian-quota', 5), 5)));
+  const HEADROOM_MIN = pickLine('headroom-min', 'headroomMin', 'headroomMin');
+  // 2026-12-24：逆势类目小配额（自定线，默认跟风险偏好；0 = 关）。只放仅类目同比一项没过、其它类目闸都过的类目。
+  const contrarianDefault = POLICY.contrarianQuota ?? 5;
+  const CONTRARIAN_QUOTA = Math.max(
+    0,
+    Math.floor(numArg(arg('contrarian-quota', contrarianDefault), contrarianDefault)),
+  );
   // 2026-12-25：类目付费验证前的结构预筛（自定线，0 = 关；默认 1 = 榜上至少一条过得了便宜品级线的行才送验证）
   const STRUCT_PREFILTER_MIN = Math.max(0, Math.floor(numArg(arg('struct-prefilter-min', 1), 1)));
   // 季节脉冲闸：默认拦强季节（峰值/淡季 ≥5 倍，或一年 ≥5 个月休眠）；铺货档默认关
@@ -42,7 +56,7 @@ export async function loadConfigGates(core) {
 
   // 成本闸：履约费占售价上限（2026-12-10 真跑补：植物架毛利算完只剩 9%，履约占 35.4%）
   // 默认值从 thresholds.mjs 来（经 BASE_LINES）；铺货档会收到 20、精品放到 35（都是自定线）
-  const FEE_SHARE_MAX = MODE || hasArg('fee-share-max') ? RESOLVED.lines.feeShareMax : POLICY.feeShareMax;
+  const FEE_SHARE_MAX = pickLine('fee-share-max', 'feeShareMax', 'feeShareMax');
   // 对账：四档基线里这两条必须来自 thresholds.mjs，不许在本文件另写一份
   if (
     BASE_LINES.feeShareMax !== SELECTION_LINES.fulfillmentShareMaxPct ||
@@ -52,8 +66,7 @@ export async function loadConfigGates(core) {
   }
   // 广告闸：每单广告费占售价上限（2026-12-10 真跑补：长凳坐垫每单广告 $90.77，毛利才 $18.33）
   // 2026-12-10 用户定调：只有美国站能验证广告；英德数据源没有转化率，未验证就记待核，不装作看过；
-  // 线从 25 放到 35：25 时那一轮 6 个候选全灭（最低 34%），等于每轮空手。
-  const AD_SHARE_MAX = MODE || hasArg('ad-share-max') ? RESOLVED.lines.adShareMax : POLICY.adShareMax;
+  const AD_SHARE_MAX = pickLine('ad-share-max', 'adShareMax', 'adShareMax');
   // 要不要看广告这一关：只有美国站有转化率数据
   const AD_GATE_ON = SITE === 'US';
   // 广告账（2026-12-11 用户定调）：光有"主词广告费"一条粗线不够，说蓝海之前要把这个品的广告查全。
@@ -108,8 +121,13 @@ export async function loadConfigGates(core) {
   // 候选自己必须上架 ≤ --new-face-months 个月才算"新人挤得进去"；否则淘汰（缺上架月数转待核）。
   // 不把"类目新品占比 < 5%"直接当类目硬门：美站日常类目该值普遍很低，单门会把绝大多数过闸类目砍光
   // （具体比例用 node selection-engine/audit/market-new-share-impact.mjs 现算，不写死在代码里）。
-  const NEW_FACE_GATE = !switchOn(process.argv, 'no-new-face-gate');
-  const NEW_FACE_MONTHS = Math.max(1, numArg(arg('new-face-months', 12), 12));
+  const NEW_FACE_GATE = switchOn(process.argv, 'no-new-face-gate')
+    ? false
+    : POLICY.newFaceGate !== undefined
+      ? Boolean(POLICY.newFaceGate)
+      : true;
+  const newFaceMonthsDefault = Number(POLICY.newFaceMonths ?? 12);
+  const NEW_FACE_MONTHS = Math.max(1, numArg(arg('new-face-months', newFaceMonthsDefault), newFaceMonthsDefault));
   // 单品走势：产品趋势接口已经为判季节取过一次，顺手判同比/环比；低于这条线沉底（自定线）
   const PRODUCT_TREND_MIN = numArg(arg('product-trend-min', 0), 0);
   // 专利受理局：默认跟站点（US / GB+EP / DE+EP）；显式给了就按给的查
@@ -198,16 +216,16 @@ export async function loadConfigGates(core) {
   const IP_DEPTH = ipDepth(IP_DEPTH_ARG ?? 'standard');
   // 一条命令跑完：--dive=N 跑完选品自动接着给前 N 个算账（0 = 不算，默认）
   const DIVE_N = Math.max(0, numArg(arg('dive', 0), 0));
-  // 品级线（默认 = 今天的蓝海线；四档各有一套，见 playbooks.mjs）
-  const P_REVIEW_MAX = MODE || hasArg('review-max') ? RESOLVED.lines.reviewMax : POLICY.reviewMax;
-  const P_SALES_MIN = MODE || hasArg('sales-min') ? RESOLVED.lines.salesMin : POLICY.salesMin;
-  // 蓝海不是爆款：月销超过上限的是被卷死的头部，不是新人能挤的位置（精品 / 品牌化档另说）
-  const P_SALES_MAX = MODE || hasArg('sales-max') ? RESOLVED.lines.salesMax : POLICY.salesMax;
+  // 品级线（CLI > 画像显式偏好 > 打法实际改动 > 画像 POLICY）
+  const P_REVIEW_MAX = pickLine('review-max', 'reviewMax', 'reviewMax');
+  const P_SALES_MIN = pickLine('sales-min', 'salesMin', 'salesMin');
+  // 蓝海不是爆款：默认 null = 不设上限（>3000 只打标签交竞争结构分析）
+  const P_SALES_MAX = pickLine('sales-max', 'salesMax', 'salesMax');
   // 太老的链接评论壁垒已经成型；默认只看近两年内上架的
-  const P_AGE_MAX_MONTHS = MODE || hasArg('age-max-months') ? RESOLVED.lines.ageMaxMonths : POLICY.ageMaxMonths;
-  const P_PRICE_MIN = MODE || hasArg('price-min') ? RESOLVED.lines.priceMin : POLICY.priceMin;
-  const P_PRICE_MAX = MODE || hasArg('price-max') ? RESOLVED.lines.priceMax : POLICY.priceMax;
-  const P_RATING_MIN = MODE || hasArg('rating-min') ? RESOLVED.lines.ratingMin : POLICY.ratingMin;
+  const P_AGE_MAX_MONTHS = pickLine('age-max-months', 'ageMaxMonths', 'ageMaxMonths');
+  const P_PRICE_MIN = pickLine('price-min', 'priceMin', 'priceMin', 'priceMin');
+  const P_PRICE_MAX = pickLine('price-max', 'priceMax', 'priceMax', 'priceMax');
+  const P_RATING_MIN = pickLine('rating-min', 'ratingMin', 'ratingMin');
   const P_WEIGHT_MAX = POLICY.maxWeightKg;
   const P_MOQ_MAX = POLICY.moqMax;
   const P_BUDGET_CNY = POLICY.maxFirstOrderCny;

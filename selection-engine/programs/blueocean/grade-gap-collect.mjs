@@ -62,7 +62,7 @@ export function collectAdBudgetGaps(c, add, gaps, state) {
   const adGapPresent = gaps.some((g) => g.code.startsWith('AD_') || g.code === 'AD_VALIDATION_PENDING');
   if (adEstimateOk) {
     add('AD_ESTIMATED', '完整广告账缺数据，按主词广告估算');
-  } else if (adEstimateUnavailable) {
+  } else if (adEstimateUnavailable && !adGapPresent) {
     add('AD_NOT_ESTIMABLE', '完整广告账缺数据，主词也估不出');
   } else if (adLevel === 'unknown' && !adGapPresent) {
     add('AD_UNKNOWN', '完整广告账缺失或没有可用结论');

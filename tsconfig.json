@@ -15,9 +15,19 @@
     "scripts/**/*.mjs",
     "selection-engine/runtime/**/*.mjs",
     "selection-engine/platforms/core/**/*.mjs",
+    "selection-engine/programs/catalog.mjs",
+    "selection-engine/programs/dispatch.mjs",
+    "selection-engine/programs/blueocean/data-dictionary.mjs",
+    "selection-engine/programs/blueocean/grade.mjs",
+    "selection-engine/programs/blueocean/qualification.mjs",
+    "selection-engine/economics/unit-economics.mjs",
+    "selection-engine/economics/formulas.mjs",
+    "selection-engine/economics/fx-live.mjs",
     "selection-engine/audit/backup.mjs",
     "selection-engine/audit/notify.mjs",
     "selection-engine/audit/log-retention.mjs",
-    "selection-engine/audit/series-commit.mjs"
+    "selection-engine/audit/series-commit.mjs",
+    "selection-engine/audit/raw-log-store.mjs",
+    "selection-engine/audit/rawlog-guard.mjs"
   ]
 }

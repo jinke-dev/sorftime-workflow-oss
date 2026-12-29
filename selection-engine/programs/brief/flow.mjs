@@ -153,7 +153,7 @@ export async function buildFlow(args, {day, log, selfcheck = false}) {
       .slice(0, 20)
       .map((p) => `JSON 里有非有限数：${p}`),
   ];
-  const outDir = here(args.out ?? (selfcheck ? `out/boards/${day}/brief-selfcheck` : `out/boards/${day}`));
+  const outDir = here(args.out ?? (selfcheck ? `out/boards/${asOf}/brief-selfcheck` : `out/boards/${asOf}`));
   const files = writeBrief(result, outDir);
 
   const {platformsWithData, platformsTotal} = result.json.overview;

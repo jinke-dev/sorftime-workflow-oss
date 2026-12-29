@@ -100,6 +100,13 @@ export async function fetchProducts({name, page = 1} = {}) {
 export async function fetchProductDetail(productId) {
   const raw = await callTool('walmart_product_detail_by_product_id', {product_id: String(productId)});
   const d = raw?.data ?? raw;
+  if (typeof d === 'string') {
+    if (/no\s+(?:relevant\s+)?data|暂无/i.test(d.trim())) return fromProductSearch([]);
+    throw new Error(`Walmart 商品详情返回错误文本：${d.slice(0, 80)}`);
+  }
+  if (!d || typeof d !== 'object') {
+    return fromProductSearch([]);
+  }
   const list = Array.isArray(d) ? d : [d];
   return fromProductSearch(list);
 }

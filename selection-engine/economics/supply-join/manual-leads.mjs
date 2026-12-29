@@ -1,5 +1,5 @@
 // economics/supply-join/manual-leads.mjs — 「1688 人工核价线索」收集与 B 级参考价未生成原因补全
-// 2026-12-23 确认口径（第一步）：
+// 2026-12-23 用户确认：
 //   只把机器找货/核规格过程中见过、但没成为正式报价的 1688 链接留下来给用户人工看；
 //   不改 QUOTE_MISSING 硬拒、不改 A/B/C/D 规则、不把线索当成本报价，也不进正式候选。
 import {num} from '../../platforms/core/schema.mjs';

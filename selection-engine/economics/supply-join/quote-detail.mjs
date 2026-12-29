@@ -1,5 +1,5 @@
 // economics/supply-join/quote-detail.mjs — 逐条查 1688 详情报价（同 supply-join.mjs 原逻辑抽出）
-import {guardedCall} from '../../platforms/core/budget.mjs';
+import {guardedCall, isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {num} from '../../platforms/core/schema.mjs';
 import {parseWholesaleTiers, unitPriceAtQty} from '../../platforms/ali1688/price-tiers.mjs';
 import {quoteFit, packMultiplier, materialFit} from '../quote-fit.mjs';
@@ -8,10 +8,17 @@ import {recordManualLeadCandidate} from './manual-leads.mjs';
 export function createQuoteFrom(ctx) {
   const {seen, detailTried, detailRejected, screenState, log, logFn, purchase, product, marketRec, opts} = ctx;
   return async (cands, source) => {
+    const maxDetailAttempts = Number.isFinite(Number(opts?.maxDetailAttempts)) ? Number(opts.maxDetailAttempts) : 5;
+    let consecutiveNoData = 0;
+    let attemptedThisSource = 0;
     // 2026-12-11：库存 0 的报价不能直接终结搜索——先留着当兜底，继续看下一条；
     // 整个候选池都没有有货的，才退回库存 0 的那条（并让下游按 watch 处理）。
     let fallbackStock0 = null;
     for (const cand of cands) {
+      if (attemptedThisSource >= maxDetailAttempts) {
+        logFn?.(`1688 详情已达单源上限 ${maxDetailAttempts} 条，停止继续逐条查详情`);
+        break;
+      }
       if (detailTried.has(String(cand.productId))) {
         seen.detailDuplicate += 1;
         log.push({
@@ -23,6 +30,7 @@ export function createQuoteFrom(ctx) {
         continue;
       }
       seen.detailAttempted += 1;
+      attemptedThisSource += 1;
       try {
         const detail = await guardedCall('ali1688_product_request', {product_id: cand.productId});
         // 只有拿到回包才记为“查过”；调用抛错时不拉黑这个 offer，后面搜索里遇到还可以再试
@@ -30,12 +38,22 @@ export function createQuoteFrom(ctx) {
         const d = detail?.data ?? detail ?? {};
         if (typeof d === 'string') {
           // 1688 详情接口会直接回字符串（常见“暂无相关数据”）：按实际回包分开计数，
-          // 不能把所有字符串都写成“暂无相关数据”，也不能混成“本地模型判不同款”或“库存 0”。
-          if (/^暂无相关数据$/.test(d.trim())) seen.detailNoData += 1;
-          else seen.detailBadReply += 1;
+          // 连续 3 次“暂无相关数据”及时止损，退回已拿到的图搜/词搜 B 级参考价，不再连烧 10+ 次详情
+          if (/^暂无相关数据$/.test(d.trim())) {
+            seen.detailNoData += 1;
+            consecutiveNoData += 1;
+          } else {
+            seen.detailBadReply += 1;
+            consecutiveNoData = 0;
+          }
           log.push({step: `ali1688.product_request:${cand.productId}`, ok: false, error: d.slice(0, 80)});
+          if (consecutiveNoData >= 3) {
+            logFn?.('1688 详情连续 3 次返回“暂无相关数据”，提前止损，改用列表挂牌参考价');
+            break;
+          }
           continue;
         }
+        consecutiveNoData = 0;
         // 2026-12-12：件数对不上的报价先判多件装——商品 42 件、报价 7 件一套，就按 6 倍换算；
         // 换算不了（除不尽/倍数离谱）才跳过，宁可不报毛利，也不用小包装的价冒充整套。
         const offerTitle = String(d.title ?? cand.title ?? '');
@@ -96,7 +114,12 @@ export function createQuoteFrom(ctx) {
         const tiers = parseWholesaleTiers(d.wholesale_price_range, {fallbackMoq: d.min_order_quantity ?? cand.moq});
         // 2026-12-12：详情里价格、库存、销量全是空/0，是"链接失效或接口没返回"，不是"没货"。
         // 单列计数，报告里分开写，避免把接口无数据当成库存 0 去砍候选。
-        if (tiers.tierCount === 0 && num(d.stock_count) === 0 && num(d.sales_of_30d) === 0) {
+        if (
+          tiers.tierCount === 0 &&
+          (num(d.price) === 0 || num(d.price) === null) &&
+          num(d.stock_count) === 0 &&
+          num(d.sales_of_30d) === 0
+        ) {
           seen.detailEmpty += 1;
           log.push({
             step: `ali1688.product_request:${cand.productId}`,
@@ -204,6 +227,7 @@ export function createQuoteFrom(ctx) {
           });
         }
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         seen.detailCallError += 1;
         log.push({step: `ali1688.product_request:${cand.productId}`, ok: false, error: String(err.message ?? err)});
       }

@@ -1,5 +1,6 @@
 // flow-discovery.mjs — 市场体检：发现/关键词池/收藏夹/走势视角（从 flow.mjs 按职责拆出）
 
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {
   fetchCategoriesBroadly,
   fetchCategoryNameSearch,
@@ -39,6 +40,7 @@ export async function discoverReport(ctx, {term = null, topNode = null} = {}) {
     try {
       out.name = await ctx.cache(`discover-name-${term}`, () => fetchCategoryNameSearch(term, {site: ctx.site}));
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'category_name_search', error: String(err?.message ?? err)});
     }
   }
@@ -48,12 +50,14 @@ export async function discoverReport(ctx, {term = null, topNode = null} = {}) {
         fetchTopNodeCategories(topNode, {site: ctx.site, page: 1}),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'category_search_from_top_node', error: String(err?.message ?? err)});
     }
   }
   try {
     out.broad = await ctx.cache('discover-broad', () => fetchCategoriesBroadly({site: ctx.site, page: 1}));
   } catch (err) {
+    if (isBudgetStopError(err)) throw err;
     ctx.errors.push({step: 'search_categories_broadly', error: String(err?.message ?? err)});
   }
   if (!term && !topNode) out.notes.push('没给 --term 和 --top-node：只跑了宽类目扫描');
@@ -82,6 +86,7 @@ export async function keywordPoolReport(ctx, {seed = null, date = null, category
       fetchKeywordList({site: ctx.site, page: 1, keywordCategory: category ?? '核心词'}),
     );
   } catch (err) {
+    if (isBudgetStopError(err)) throw err;
     ctx.errors.push({step: 'keyword_list', error: String(err?.message ?? err)});
   }
   if (date) {
@@ -90,6 +95,7 @@ export async function keywordPoolReport(ctx, {seed = null, date = null, category
         fetchKeywordListHistory(date, {site: ctx.site, page: 1}),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'keyword_list_from_history', error: String(err?.message ?? err)});
     }
   }
@@ -99,6 +105,7 @@ export async function keywordPoolReport(ctx, {seed = null, date = null, category
         fetchKeywordSearchFromName(seed, {site: ctx.site, page: 1}),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'keyword_search_from_name', error: String(err?.message ?? err)});
     }
   }
@@ -137,6 +144,7 @@ export async function favoritesReport(
       out.dicts = await api.listFavoriteDicts(siteOpt);
       out.items = await api.listFavorites({...(dict ? {dict} : {}), ...siteOpt});
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'favorites:list', error: String(err?.message ?? err)});
     }
     return out;
@@ -163,6 +171,7 @@ export async function favoritesReport(
             : await api.delFavorite(kw, {dict: dict ?? 'core-words', ...siteOpt});
       out.results.push({keyword: kw, ok: true, response});
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       out.results.push({keyword: kw, ok: false, error: String(err?.message ?? err)});
       ctx.errors.push({step: `favorites:${action}:${kw}`, error: String(err?.message ?? err)});
     }
@@ -190,6 +199,7 @@ export async function trendReport(ctx, {term, top = 5}) {
         fetchCategoryTrend(String(resolved.category.id), {site: ctx.site}),
       );
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: 'category_trend', error: String(err?.message ?? err)});
     }
   }
@@ -211,11 +221,17 @@ export async function trendReport(ctx, {term, top = 5}) {
         points: points.length,
         growthPct: s.ok ? s.growthPct : null,
         takeoffPeriod: s.ok ? s.takeoffPeriod : null,
-        volatilityPct: s.ok ? volatility(s.months) : null,
+        volatilityPct: s.ok
+          ? (() => {
+              const v = volatility(s.months);
+              return v === null ? null : Math.round(v * 1000) / 10;
+            })()
+          : null,
         latestFull: s.ok ? s.latestFull : null,
         note: s.ok ? null : '走势点不足，判断不了',
       });
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       ctx.errors.push({step: `trend:${row.id}`, error: String(err?.message ?? err)});
       out.items.push({
         id: row.id,

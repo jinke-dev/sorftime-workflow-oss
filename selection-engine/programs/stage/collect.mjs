@@ -1,4 +1,5 @@
 // programs/stage/collect.mjs — 环节上下文取数（平台检索函数由入口注入，避免新模块直连平台模块）
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {summarizeSerp} from '../select/recon.mjs';
 import {
   fetchListingSections,
@@ -25,22 +26,31 @@ export async function collectStageDataWith(
     try {
       return await fn();
     } catch (err) {
+      if (isBudgetStopError(err)) throw err;
       errors.push({step: name, error: String(err?.message ?? err).slice(0, 160)});
       log(`${name} 没取到：${errors.at(-1).error}`);
       return fallback;
     }
   };
   const needs = new Set(stage.needs ?? []);
-  const product = needs.has('product') ? await call('getProduct', () => adapter.getProduct(id)) : null;
-  if (needs.has('product') && !product) throw new Error(`取不到商品 ${id}：${errors.at(-1)?.error ?? '适配器没返回'}`);
-  const {content, variations} = await fetchListingSections({adapter, call, id, needs, options});
-  const {trafficList, keyword} = await fetchTrafficAndKeyword({adapter, call, id, needs, options});
+  const keywordOnly = !id && [10, 12, 13].includes(stage.num) && Boolean(options.keyword);
+  const product = !keywordOnly && needs.has('product') ? await call('getProduct', () => adapter.getProduct(id)) : null;
+  if (!keywordOnly && needs.has('product') && !product)
+    throw new Error(`取不到商品 ${id}：${errors.at(-1)?.error ?? '适配器没返回'}`);
+  const {content, variations} = keywordOnly
+    ? {content: null, variations: null}
+    : await fetchListingSections({adapter, call, id, needs, options});
+  const {trafficList, keyword} = keywordOnly
+    ? {trafficList: null, keyword: options.keyword ?? null}
+    : await fetchTrafficAndKeyword({adapter, call, id, needs, options});
   const keywordDetail = await fetchKeywordDetail({adapter, call, keyword, needs});
-  const {adStructure, reviews} = await fetchAdStructureAndReviews({adapter, call, id, needs});
+  const {adStructure, reviews} = keywordOnly
+    ? {adStructure: null, reviews: null}
+    : await fetchAdStructureAndReviews({adapter, call, id, needs});
   const {market, lowPrice} = await resolveMarketAndLowPrice({adapter, call, needs, options, product});
   // 走势（100/101）：日/周点先按月聚起来，再比近 3 月 vs 前 3 月
   const trendPoints =
-    needs.has('trend') && typeof adapter.getTrend === 'function'
+    !keywordOnly && needs.has('trend') && typeof adapter.getTrend === 'function'
       ? await call('getTrend', () => adapter.getTrend(id))
       : null;
   const sellerProfile = await resolveSellerProfile({adapter, call, needs, product, market});

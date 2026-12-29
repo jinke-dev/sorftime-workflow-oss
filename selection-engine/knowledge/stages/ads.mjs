@@ -75,7 +75,7 @@ export const ADS_STAGE = {
         ifFail: '价格离首页均价太远：点了也不买',
         how: '看首页均价与自己的价',
         fix: '先调价到首页价格带内',
-        read: {from: 'stage', path: 'firstPageAvgPrice'},
+        read: {from: 'stage', path: 'firstPagePriceGapPct'},
       }),
       L({
         key: 'aw.starMin',
@@ -199,7 +199,7 @@ export const ADS_STAGE = {
         ifFail: 'CPC 太贵：每次点击吃掉售价一大块',
         how: '看 CPC 与售价；按自己的转化率反推',
         fix: '换长尾词，或提高客单价再投',
-        read: {from: 'stage', path: 'keywordCpc'},
+        read: {from: 'stage', path: 'cpcRatioPct'},
       }),
       L({
         key: 'as.productCountMin',
@@ -248,7 +248,7 @@ export const ADS_STAGE = {
       }),
     ]),
   }),
-  needs: ['product', 'traffic', 'adStructure', 'keywordDetail', 'serp'],
+  needs: ['product', 'traffic', 'adStructure', 'keywordDetail', 'serp', 'market'],
   verdicts: Object.freeze({pass: '可投', near: '谨慎', fail: '别投'}),
   lines: Object.freeze([
     L({

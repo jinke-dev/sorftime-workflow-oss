@@ -1,7 +1,7 @@
 // 从 flow.mjs 拆出的子模块（F-008 文件规模治理）：portfolio.mjs
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {BudgetExceeded, stats as budgetStats} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError, stats as budgetStats} from '../../../platforms/core/budget.mjs';
 import {localStats} from '../../../platforms/core/local.mjs';
 import {
   activeProducts,
@@ -68,7 +68,7 @@ export async function runPortfolio(outDir, {now, settings, adapter, platformName
         trend = trendSummary(await adapter.getTrend(id), now);
         trendCalls += 1;
       } catch (err) {
-        if (err instanceof BudgetExceeded) {
+        if (isBudgetStopError(err)) {
           stoppedBy = '调用上限';
           note = '调用上限：走势没取到，按缺数据算';
         } else {

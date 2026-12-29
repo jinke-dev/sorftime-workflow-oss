@@ -245,6 +245,7 @@ export async function finishPipelineStage(ctx, pipeline, poolSizeTotal) {
     referenceRank: c.referenceRank ?? null,
     rankingReason: c.rankingReason ?? null,
     ftoTriage: c.ftoTriage ?? null,
+    ...(c.sellerCapabilities ? {sellerCapabilities: c.sellerCapabilities} : {}),
   }));
   candidateData.push(...EARLY_PENDING);
   // 跨轮复用（2026-12-28）：本轮已花钱深查过、结论落在通过/被拒的候选写进复用缓存，

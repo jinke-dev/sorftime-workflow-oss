@@ -1,5 +1,5 @@
 // programs/dive/supply-phase.mjs — 深挖第 3 步：1688 报价/成本行/Temu 供货价账（从 dive/flow.mjs 拆出）
-import {guardedCall} from '../../platforms/core/budget.mjs';
+import {isBudgetStopError, guardedCall} from '../../platforms/core/budget.mjs';
 import {cnyPerUsdNow, usdOf} from '../../economics/config.mjs';
 import {temuSupplyLines} from '../../economics/temu-supply-account.mjs';
 import {mainImageOf} from '../select/adapters/common.mjs';
@@ -32,15 +32,21 @@ export async function supplyPhase(state, deps) {
     call,
     caps,
   } = state;
-  // 3 算账：美元站点 + 平台接了货源报价 → 1688 图搜报价 → 到岸成本 → 单件经济；否则走手工/费率档
+  // 3 算账：美元或可折美元的非美元站点 + 平台接了货源报价 → 1688 图搜报价 → 到岸成本 → 单件经济；否则走手工/费率档
   let supply = null;
   let lines = null;
-  const canQuote = !options.noSupply && caps.supplyQuote && adapter.currency === 'USD';
+  const rawPrice = num(product?.price);
+  const priceUsd =
+    rawPrice === null ? null : adapter.currency === 'USD' ? rawPrice : num(usdOf(rawPrice, adapter.currency));
+  const fxSupported = adapter.currency === 'USD' || priceUsd !== null;
+  const canQuote = !options.noSupply && caps.supplyQuote && fxSupported;
   if (canQuote) {
+    const productForQuote =
+      adapter.currency === 'USD' || priceUsd === null ? product : {...product, price: priceUsd, currency: 'USD'};
     supply = await call('quoteSupply', () =>
       adapter.quoteSupply({
         id,
-        product,
+        product: productForQuote,
         weightKg,
         dimsCm,
         imageUrl: facts?.imageUrl ?? mainImageOf(product),
@@ -77,6 +83,7 @@ export async function supplyPhase(state, deps) {
               sample: (v?.variations ?? []).slice(0, 3),
             };
           } catch (err) {
+            if (isBudgetStopError(err)) throw err;
             return {offer: String(quoteOffer), error: String(err?.message ?? err).slice(0, 80)};
           }
         },
@@ -103,13 +110,17 @@ export async function supplyPhase(state, deps) {
             if (Math.abs(cny / rateNow - usd) / usd > 0.02) return;
             lines[key] = {...cur, cny};
           };
-          // 货款按"每包"算：单价 × 每包件数（landedCostPerPackage 有时是区间对象，不能直接当数字）
+          // 货款按"每包"算：quoteBasis==='package' 或已含 packMultiplier 时不再重复乘 packs
           const packs = num(supply?.unitBasis?.itemsPerPackage) ?? num(itemsPerPackage) ?? 1;
           const unitCny = num(supply?.quote?.unitPriceCny);
+          const alreadyPack =
+            supply?.unitBasis?.quoteBasis === 'package' || (num(supply?.unitBasis?.packMultiplier) ?? 1) > 1;
           const landPerPackage = landed.landedCostPerPackage;
           const goodsCny =
             unitCny !== null
-              ? unitCny * packs
+              ? alreadyPack
+                ? unitCny
+                : unitCny * packs
               : typeof landPerPackage === 'object' && landPerPackage !== null
                 ? num(landPerPackage.midCny)
                 : num(landPerPackage);
@@ -165,6 +176,7 @@ export async function supplyPhase(state, deps) {
   const ts = options.temuSupply ?? null;
   if (
     platform === 'temu' &&
+    options.manualCost?.mode !== 'semi' &&
     ts &&
     [ts.supplyPriceCny, ts.commissionPct, ts.shippingFeeUsd, ts.domesticFreightPerKgCny].some(
       (v) => v !== null && v !== undefined,
@@ -177,7 +189,7 @@ export async function supplyPhase(state, deps) {
       fromQuote ?? (cogsUsd !== null && fx !== null ? Math.round(cogsUsd * fx * 10000) / 10000 : null);
     const priceNum = num(product?.price);
     const retailPriceUsd =
-      priceNum === null ? null : adapter.currency === 'USD' ? priceNum : usdOf(priceNum, adapter.currency);
+      priceNum === null ? null : adapter.currency === 'USD' ? priceNum : (usdOf(priceNum, adapter.currency) ?? null);
     temuLines = temuSupplyLines({
       supplyPriceCny: ts.supplyPriceCny ?? null,
       commissionPct: ts.commissionPct ?? null,

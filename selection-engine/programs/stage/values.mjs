@@ -147,7 +147,7 @@ function keywordValues(ctx, path, p, c, v) {
   switch (path) {
     case 'commissionNetVsAvgPct': {
       const price = num(p?.price);
-      const avg = num(ctx?.market?.competition?.avgPrice);
+      const avg = num(ctx?.market?.demand?.avgPrice ?? ctx?.market?.competition?.avgPrice);
       const comm = num(ctx?.options?.commissionPct);
       if (price === null || price <= 0 || avg === null || avg <= 0) return null;
       const net = price * (1 - (comm ?? 15) / 100);
@@ -175,9 +175,24 @@ function keywordValues(ctx, path, p, c, v) {
       const d = ctx?.keywordDetail;
       return num(d?.firstPageAvgPrice ?? d?.first_page_avg_price);
     }
+    case 'firstPagePriceGapPct': {
+      const d = ctx?.keywordDetail;
+      const avg = num(d?.firstPageAvgPrice ?? d?.first_page_avg_price);
+      const price = num(p?.price);
+      if (avg === null || avg <= 0 || price === null || price <= 0) return null;
+      return Math.round(((price - avg) / avg) * 1000) / 10;
+    }
+    case 'cpcRatioPct': {
+      const d = ctx?.keywordDetail;
+      const cpc = num(d?.cpc ?? d?.cpcBid ?? d?.bid);
+      const price = num(p?.price);
+      if (cpc === null || cpc <= 0 || price === null || price <= 0) return null;
+      return Math.round((cpc / price) * 1000) / 10;
+    }
     case 'star':
       return num(p.star);
     case 'variationCount': {
+      if (v?.error) return null;
       if (!v) return Array.isArray(c?.variants) ? c.variants.length || null : null;
       if (Number.isFinite(num(v.count))) return num(v.count);
       if (Array.isArray(v.variations)) return v.variations.length;

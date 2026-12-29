@@ -1,5 +1,5 @@
 // 从 flow.mjs 拆出的子模块（F-008 文件规模治理）：market-discovery-top.mjs
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {runTask} from '../../../local/tasks.mjs';
 import {EARLY_GUARDRAILS, marketScore, seedNumber} from '../rules.mjs';
 import {everydayLightForm, everydayLightFormTier} from '../category-rules.mjs';
@@ -168,7 +168,7 @@ export async function stageTopNodeMarkets({
         for (let page = 1; page <= lowPages; page += 1) await scanIndustry(ordered[i], page, lowQuery);
       }
     } catch (err) {
-      if (err instanceof BudgetExceeded) {
+      if (isBudgetStopError(err)) {
         stoppedBy = '调用上限';
         break;
       }
@@ -192,7 +192,7 @@ export async function stageTopNodeMarkets({
         try {
           await scanIndustry(node, 2);
         } catch (err) {
-          if (err instanceof BudgetExceeded) {
+          if (isBudgetStopError(err)) {
             stoppedBy = '调用上限';
             break;
           }
@@ -270,7 +270,7 @@ export async function stageBroadMarkets({
       hits = await adapter.discoverMarkets({...query, page});
       pagesFetched += 1;
     } catch (err) {
-      if (err instanceof BudgetExceeded) {
+      if (isBudgetStopError(err)) {
         stoppedBy = '调用上限';
         break;
       }

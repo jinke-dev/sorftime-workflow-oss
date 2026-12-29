@@ -20,7 +20,7 @@ async function keywordPatentScreen(ctx, p, state) {
   const depthExtraCalls = DEPTH.expandQueries ? Math.max(0, Math.trunc(Number(DEPTH.extraQueryCap) || 0)) : 0;
   const need = ctx.canSpend('keyword', state, {credits: depthExtraCalls * 60, calls: depthExtraCalls});
   if (!need.ok) return {status: 'unchecked', stage: 'keyword', reason: need.reason};
-  const word = p.patentKeyword;
+  const word = String(p.patentKeyword ?? '').trim();
   if (!word) {
     p.patentStatus = 'manual';
     return {status: 'manual', stage: 'keyword', reason: '没有货名，专利查不了'};

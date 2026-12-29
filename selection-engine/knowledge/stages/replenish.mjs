@@ -173,7 +173,12 @@ export const REPLENISH_STAGE = {
     ]),
   }),
   needs: ['product', 'trend', 'market'],
-  verdicts: Object.freeze({pass: '够', near: '压钱', fail: '会断货'}),
+  verdicts: Object.freeze({
+    pass: '市场动销参考尚可（缺在库/在途待核）',
+    near: '压钱/谨慎',
+    fail: '会断货',
+    insufficient: '待核（缺库存/交期/趋势）',
+  }),
   lines: Object.freeze([
     L({
       key: 'rep.trendMin',
@@ -254,7 +259,7 @@ export const REPLENISH_STAGE = {
   cadence: Object.freeze({
     when: '每次下单备货前做一次；旺季前 2–3 个月重算一次',
     check: '看日均销量与在途库存；补货点 = 日均销量 ×（生产天数 + 物流天数 + 缓冲 7 天）',
-    note: '备货是现金流问题，不是胆量问题：按 30–45 天销量起步，别按最低起订量硬凑',
+    note: '范围诚实说明：实际在库、在途、生产交期与现金预算不在 Sorftime 接口内，本环节不能直接给出下单件数（精算请用 dive）。备货是现金流问题，不是胆量问题：按 30–45 天销量起步，别按最低起订量硬凑',
   }),
   exits: Object.freeze([
     {condition: '连续 2 周日均销量低于备货测算的一半', action: '停止补货，清当前库存'},

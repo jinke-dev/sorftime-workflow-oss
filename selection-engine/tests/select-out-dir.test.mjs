@@ -5,16 +5,16 @@
 //（记分牌里还登记着，清单里没了）。只打印一句提醒不管用，改成默认顺延到编号目录；要盖的人显式给 --out。
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import {tempDir} from './_tmpdir.mjs';
 import {fileURLToPath} from 'node:url';
 import './_offline.mjs';
 
 const {nextFreeOutDir} = await import('../programs/select.mjs');
 
 const mk = () => {
-  const root = mkdtempSync(join(tmpdir(), 'select-out-'));
+  const root = tempDir('select-out-');
   return {root, base: join(root, 'select-walmart-blue-ocean')};
 };
 const withResult = (dir) => {

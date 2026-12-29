@@ -9,8 +9,8 @@ test('画像默认：没说能力=没有，没说预算=最低，候选 3 个', 
   assert.equal(profile.capabilities.design, false);
   assert.equal(profile.budget.firstOrderCny, PROFILE_DEFAULTS.budget.firstOrderCny);
   assert.equal(policy.want, 3);
-  assert.equal(policy.priceMin, 25);
-  assert.equal(policy.priceMax, 60);
+  assert.equal(policy.priceMin, 18);
+  assert.equal(policy.priceMax, 45);
   assert.equal(policy.moqMax, 200);
   assert.equal(policy.minMarginPct, 20);
   assert.equal(policy.outputMode, 'card');
@@ -25,9 +25,10 @@ test('画像：有供应链 → MOQ 放宽、候选 10、输出大表', () => {
   assert.equal(policy.outputMode, 'table');
 });
 
-test('画像：能设计 → 价格上限抬到 60；说了预算就不写默认假设', () => {
+test('画像：能设计 → 价格上限跟资金档走、ratingMin 放宽到 3.3 找痛点品；说了预算就不写默认假设', () => {
   const {policy, assumptions} = buildProfile({capabilities: {design: true}, budget: {firstOrderCny: 20000}});
-  assert.equal(policy.priceMax, 60);
+  assert.equal(policy.priceMax, 45);
+  assert.equal(policy.ratingMin, 3.3);
   assert.equal(policy.want, 5);
   assert.ok(!assumptions.some((x) => /没说首批预算/.test(x)));
 });

@@ -119,7 +119,10 @@ export function reviewArtifact({
         {blocking: true, evidence: `reported=${reportedCalls}, trace=${traceCalls}`},
       );
     }
-    const disallowed = (trace.byEvent?.tool_validated_blocked ?? 0) > 0 || trace.stopReason === 'action_not_allowed';
+    const disallowed =
+      (trace.toolValidationBlocked ?? 0) > 0 ||
+      (trace.byEvent?.tool_validated_blocked ?? 0) > 0 ||
+      trace.stopReason === 'action_not_allowed';
     check('trace-no-disallowed-action', !disallowed, '追踪记录中存在越权动作拦截，禁止直接放行结论', {blocking: true});
     if (trace.status === 'failed' || trace.status === 'escalated') {
       nonBlockingIssues.push({
@@ -217,7 +220,9 @@ export function reviewArtifact({
       );
     }
     const vetoFails = (report.lines ?? []).filter(
-      (l) => l?.status === 'fail' && (l?.level === 'veto' || l?.kind === 'veto'),
+      (l) =>
+        l?.status === 'fail' &&
+        (l?.level === 'veto' || l?.kind === 'veto' || l?.level === '否决' || l?.kind === '否决'),
     );
     if (vetoFails.length > 0) {
       check('stage-veto-blocks-pass', report.verdict !== 'pass', `命中 ${vetoFails.length} 条否决线，结论不得为 pass`, {

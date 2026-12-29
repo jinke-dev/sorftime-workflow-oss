@@ -43,7 +43,11 @@ export function writeSummary(s, {dir = resolvePath(repoRoot, 'out/heartbeat')} =
     else L.push(`- 当日 series 自动提交：无需提交（${s.seriesCommit.reason ?? '没有改动'}）`);
   }
   if (s.backup)
-    L.push(`- 本地数据备份：${s.backup.snapshotId}（${s.backup.files} 个文件，保留最近 ${s.backup.keep} 份）`);
+    L.push(
+      s.backup.skipped
+        ? `- 本地数据备份：跳过（${s.backup.message ?? '无变动或条件不满足'}）`
+        : `- 本地数据备份：${s.backup.snapshotId}（${s.backup.files} 个文件，保留最近 ${s.backup.keep} 份）`,
+    );
   if (s.traceRetention)
     L.push(
       `- trace 保留：共 ${s.traceRetention.total} 个，本次删 ${s.traceRetention.removed.length} 个（保留 ${s.traceRetention.days} 天）`,
@@ -60,7 +64,7 @@ export function writeSummary(s, {dir = resolvePath(repoRoot, 'out/heartbeat')} =
     L.push(
       `  - ${{ok: '✅', failed: '❌', dry: '⏭（--dry 没跑）', skip: '➖'}[x.status]} ${x.name}${x.error ? `：${x.error}` : ''}`,
     );
-  if (!s.steps.some((x) => x.name.startsWith('采集')))
+  if (!s.steps.some((x) => /^(采集|回填|日常选品|记分牌复查)/.test(x.name)))
     L.push('  - ＝ 采集 / 回填 / 选品 / 复查：没开（加 --collect / --backfill / --select / --recheck 才跑）');
   for (const r of s.refused) L.push(`- ⛔ ${r}`);
   writeFileSync(resolvePath(dir, `${s.day}.md`), L.join('\n') + '\n');

@@ -1,7 +1,13 @@
 // run-discovery-helpers.mjs — 蓝海发现阶段扫描/类目预排/并发取数/三类目闸判定（从 run-discovery.mjs 拆出，行为不变）
 import {potentialProductKey} from './discovery-checkpoint.mjs';
 import {categoryReportKey, categoryTrendKey} from './discovery-checkpoint.mjs';
-import {dayOf, loadCategoryReport, loadCategoryTrend, reportCoarseSkip} from './discovery-cache.mjs';
+import {
+  completeCategoryReport,
+  dayOf,
+  loadCategoryReport,
+  loadCategoryTrend,
+  reportCoarseSkip,
+} from './discovery-cache.mjs';
 import {readPotentialCache, writePotentialCache, reuseDaysOf} from './reuse-cache.mjs';
 import {marketCoverage} from './discovery-prior.mjs';
 import {applyDeadWaterGate} from './signals.mjs';
@@ -39,6 +45,7 @@ export async function scanMarketRows(ctx, discoveryCheckpoint) {
           }
         }
       } catch (e) {
+        if (ctx.isBudgetStopError?.(e) === true || String(e?.name ?? '') === 'BudgetExceeded') throw e;
         log(`  「${dw}」第 ${page} 页失败：${String(e?.message ?? e).slice(0, 80)}`);
         break;
       }
@@ -175,8 +182,13 @@ export async function prefetchCategories(ctx, candidates, discoveryCheckpoint, c
         checkpoint: discoveryCheckpoint,
         reportKey,
         cacheStats: categoryCache,
+        skipComplete: true,
         fetchReport: () =>
-          callCapability(amazonAdapter, 'market.categoryReport', c.nodeId, {site: SITE, keyword: c.name}),
+          callCapability(amazonAdapter, 'market.categoryReport', c.nodeId, {
+            site: SITE,
+            withSearch: false,
+            keyword: c.name,
+          }),
         fetchSeeds: () => callCapability(amazonAdapter, 'market.seeds', c.name, {site: SITE}),
       });
     } catch (e) {
@@ -199,6 +211,22 @@ export async function prefetchCategories(ctx, candidates, discoveryCheckpoint, c
       });
       return;
     }
+    // 粗筛通过后再补 category_search 派生字段（chinaSellerShare / newProduct3mShare / avgReviewCount）
+    try {
+      market = await completeCategoryReport({
+        REPO,
+        day: cacheDay,
+        site: SITE,
+        nodeId: c.nodeId,
+        name: c.name,
+        market,
+        checkpoint: discoveryCheckpoint,
+        reportKey,
+        fetchSeeds: () => callCapability(amazonAdapter, 'market.seeds', c.name, {site: SITE}),
+      });
+    } catch (e) {
+      if (isBudgetStopError?.(e) === true || String(e?.name ?? '') === 'BudgetExceeded') prefetchStopped = true;
+    }
     // 走势（判定口径在 blueocean/rules.mjs：扁平数组、剔除当月、同比优先）
     let trend;
     let seasonal = null;
@@ -215,6 +243,7 @@ export async function prefetchCategories(ctx, candidates, discoveryCheckpoint, c
       trend = parseCategoryTrend(t);
       seasonal = seasonalityOf(trend.seriesPoints);
     } catch (e) {
+      if (isBudgetStopError?.(e) === true || String(e?.name ?? '') === 'BudgetExceeded') prefetchStopped = true;
       trend = {ok: false, error: String(e?.message ?? e).slice(0, 60)};
     }
     prefetched.set(c.nodeId, {market, trend, seasonal});

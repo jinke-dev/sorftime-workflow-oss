@@ -80,7 +80,8 @@ export function parseCategoryTrend(raw, {now = new Date()} = {}) {
   for (let i = 0; i + 1 < flat.length; i += 2) {
     const period = String(flat[i] ?? '');
     const value = num(flat[i + 1]);
-    if (/^\d{6}$/.test(period) && value !== null) pts.push({period, value});
+    // 过滤接口 -1 等负值哨兵（313/1499 条 product_trend 实测含 -1），防止把同比/环比算成 -100%+
+    if (/^\d{6}$/.test(period) && value !== null && value >= 0) pts.push({period, value});
   }
   const nowYm = currentYearMonth(now);
   // 按时间排一次：回包实测是有序的，但排序不花钱，能挡掉接口哪天返回乱序
@@ -304,13 +305,13 @@ export function switchOn(argv = [], name = '') {
  * 同一件商品 purchaseCvr 13.2%、点击转化率 1.04%，换算成每单广告费差 10 倍（$8.75 vs $110），
  * 口径没核实之前宁可标"判不了"。
  */
-export function adShareOf(kwRec, price) {
+export function adShareOf(kwRec, price, {cvrIsPct = false} = {}) {
   const k = kwRec?.keywords ?? kwRec ?? {};
   const cpc = num(k.cpc);
   const cvr = num(k.purchaseCvr);
   const p = num(price);
   if (cpc === null || cpc <= 0 || cvr === null || cvr <= 0 || p === null || p <= 0) return null;
-  const conv = cvr > 1 ? cvr / 100 : cvr; // 接口可能回百分数也可能回小数
+  const conv = cvrIsPct ? cvr / 100 : cvr > 1 ? cvr / 100 : cvr; // 明确百分数点时直除 100，避免 0.8% 被当 80%
   const share = Math.round((cpc / conv / p) * 1000) / 10;
   return Number.isFinite(share) ? share : null;
 }
@@ -355,7 +356,10 @@ export function pickMainTerm(terms = []) {
  */
 export function adShareOfTerm(term, price) {
   if (!term) return null;
-  const direct = adShareOf({keywords: {cpc: term.recommendedBid, purchaseCvr: term.derivedCvr}}, price);
+  // derivedCvr 由 fromTrafficTerms 按百分数点算出（0.8 = 0.8%），必须声明 cvrIsPct=true，否则 <1% 广告占比会少算 100 倍
+  const direct = adShareOf({keywords: {cpc: term.recommendedBid, purchaseCvr: term.derivedCvr}}, price, {
+    cvrIsPct: true,
+  });
   if (direct !== null) return {pct: direct, basis: '这个词的推荐点击价 ÷ 转化率 ÷ 本品售价'};
   const acos = num(term.theoreticalAcos);
   if (acos !== null && acos > 0)

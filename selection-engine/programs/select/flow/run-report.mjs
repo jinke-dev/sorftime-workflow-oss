@@ -35,6 +35,30 @@ export async function buildFlowReport(ctx) {
     verticalTree,
   } = ctx;
 
+  // 首单预算档（2026-12-08）：超档不剔除，标在行上；评论超档降"待核"，留"差评能改"的口子。
+  // 放在 summary/answer/select.md 生成之前，确保汇总计数、回答契约和落盘报告口径一致。
+  let budgetTierReport = null;
+  if (settings.budgetTier) {
+    const rows = [...(picklist ?? []), ...(candidates ?? [])];
+    let flagged = 0;
+    let downgraded = 0;
+    for (const row of rows) {
+      if (!row || row.verdict === '不做') continue;
+      const notes = budgetNotesForRow(row, settings.budgetTier, {capitalCapUsd: settings.capitalCapUsd});
+      if (!notes.length) continue;
+      flagged += 1;
+      row.budgetFlags = notes.map((n) => n.text);
+      row.pending = [...(row.pending ?? []), ...notes.map((n) => n.text)];
+      if (notes.some((n) => n.downgrade) && row.verdict === '可做') {
+        row.verdictBeforeBudget = row.verdict;
+        row.verdict = '待核';
+        downgraded += 1;
+      }
+    }
+    budgetTierReport = {...settings.budgetTier, flagged, downgraded};
+    log?.(`预算档标记：${flagged} 个品超档（不剔除；评论超档降待核 ${downgraded} 个）`);
+  }
+
   const report = {
     meta: buildFlowReportMeta(ctx),
     summary: {
@@ -144,6 +168,7 @@ export async function buildFlowReport(ctx) {
     finalists,
     // 专利全量初筛摘要（2026-11-30）：免费关键词级。没跑时为 null，报告据此决定是否渲染。
     patentScreen,
+    ...(budgetTierReport ? {budgetTier: budgetTierReport} : {}),
     local: {
       used: useLocal,
       reason: useLocal ? null : '加了 --no-local（跳过品型/配件/多件装打标、类目相关性复核）',
@@ -171,28 +196,6 @@ export async function buildFlowReport(ctx) {
   };
   // 参考物清单（2026-12-02）：卖家的交付物不是"排序"，是"按我这个打法该照什么做"
   report.references = buildReferences(report);
-
-  // 首单预算档（2026-12-08）：超档不剔除，标在行上；评论超档降"待核"，留"差评能改"的口子。
-  if (settings.budgetTier) {
-    const rows = [...(report.picklist ?? []), ...(report.candidates ?? [])];
-    let flagged = 0;
-    let downgraded = 0;
-    for (const row of rows) {
-      if (!row || row.verdict === '不做') continue;
-      const notes = budgetNotesForRow(row, settings.budgetTier, {capitalCapUsd: settings.capitalCapUsd});
-      if (!notes.length) continue;
-      flagged += 1;
-      row.budgetFlags = notes.map((n) => n.text);
-      row.pending = [...(row.pending ?? []), ...notes.map((n) => n.text)];
-      if (notes.some((n) => n.downgrade) && row.verdict === '可做') {
-        row.verdictBeforeBudget = row.verdict;
-        row.verdict = '待核';
-        downgraded += 1;
-      }
-    }
-    report.budgetTier = {...settings.budgetTier, flagged, downgraded};
-    log?.(`预算档标记：${flagged} 个品超档（不剔除；评论超档降待核 ${downgraded} 个）`);
-  }
   writeJson(join(outDir, 'select.json'), report);
   writeFileSync(join(outDir, 'select.md'), renderMd(report) + '\n');
   writeJson(join(outDir, 'answer.json'), report.answer);

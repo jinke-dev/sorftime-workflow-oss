@@ -15,7 +15,7 @@
 //
 // 纪律：合规是**成本项**，不是禁区（与 certification-matrix 一致）。命中只进 check，绝不进 stop。
 
-export const NON_US_AS_OF = '2026-11-27';
+export const NON_US_AS_OF = '2026-12-30';
 export const NON_US_VERSION = 1;
 
 /** 置信度含义：official=平台/监管官方页原文；documented=有明确法规名但我们没逐条核；unverified=只确认存在，细节未核 */
@@ -24,6 +24,8 @@ export const NON_US_RULES = Object.freeze([
   {
     id: 'eu-gpsr',
     region: 'EU',
+    scope: 'site',
+    certGate: false,
     name: 'GPSR（通用产品安全法规）',
     appliesTo: '在欧盟销售的大部分非食品类消费品',
     what: [
@@ -38,6 +40,8 @@ export const NON_US_RULES = Object.freeze([
   {
     id: 'eu-epr',
     region: 'EU',
+    scope: 'site',
+    certGate: false,
     name: 'EPR（生产者责任延伸）',
     appliesTo: '包装、电子电气（WEEE）、电池等分类，按国家分别注册',
     what: [
@@ -52,6 +56,10 @@ export const NON_US_RULES = Object.freeze([
   {
     id: 'eu-ce',
     region: 'EU',
+    scope: 'category',
+    certGate: true,
+    match:
+      /\b(?:electronic|electrical|electric|usb|led|lamp|light|lighting|charger|battery|batteries|bluetooth|wi-?fi|wireless|radio|adapter|plug|heater|fan|motor|power\s+bank|cable|toy|toys|puzzle|plush|doll|kids?|toddler|baby|infant|children|ppe|helmet|goggles|respirator|medical|thermometer|oximeter|laser|machinery|drill|saw)\b|elektrisch|elektronik|lampe|leuchte|ladeger[äa]t|akku|batterie|kabellos|spielzeug|kinder|babys?|helm|schutzbrille|medizin|thermo|laser|maschine|bohrer/i,
     name: 'CE 标识',
     appliesTo: '落入具体指令范围的产品（玩具、电子电气 EMC/LVD、PPE、医疗器械、机械等）',
     what: ['按适用指令做符合性评定', '出具符合性声明（DoC）', '加贴 CE 标识'],
@@ -77,6 +85,10 @@ export const NON_US_RULES = Object.freeze([
   {
     id: 'uk-ukca-ce',
     region: 'UK',
+    scope: 'category',
+    certGate: true,
+    match:
+      /\b(?:electronic|electrical|electric|usb|led|lamp|light|lighting|charger|battery|batteries|bluetooth|wi-?fi|wireless|radio|adapter|plug|heater|fan|motor|power\s+bank|cable|toy|toys|puzzle|plush|doll|kids?|toddler|baby|infant|children|ppe|helmet|goggles|respirator|medical|thermometer|oximeter|laser|machinery|aerosol|drill|saw)\b/i,
     name: 'UKCA / CE（英国大不列颠市场）',
     appliesTo: '受英国产品法规约束的品类：20 多类"新方法"商品，另加气雾剂、铁路等',
     what: [
@@ -93,6 +105,10 @@ export const NON_US_RULES = Object.freeze([
   {
     id: 'uk-authorised-rep',
     region: 'UK',
+    scope: 'category',
+    certGate: true,
+    match:
+      /\b(?:electronic|electrical|electric|usb|led|lamp|charger|battery|bluetooth|wi-?fi|wireless|radio|toy|toys|kids?|toddler|baby|ppe|helmet|medical|machinery)\b/i,
     name: '英国授权代表',
     appliesTo: '适用法规要求指定时的部分品类',
     what: ['授权代表必须是**在英国境内设立**的主体', '是否必须指定取决于该品类适用的法规：有的必选，有的可选'],
@@ -116,6 +132,10 @@ export const NON_US_RULES = Object.freeze([
   {
     id: 'jp-pse',
     region: 'JP',
+    scope: 'category',
+    certGate: true,
+    match:
+      /\b(?:electronic|electrical|electric|ac\s*adapter|charger|battery|power|plug|extension\s+cord|heater|fan|vacuum|appliance|lamp|light|led|dryer|iron|kettle)\b|電気|電源|アダプタ|充電|ヒーター|扇風機|掃除機/i,
     name: 'PSE（電気用品安全法）',
     appliesTo: '電気用品共 457 品目',
     what: [
@@ -132,6 +152,10 @@ export const NON_US_RULES = Object.freeze([
   {
     id: 'jp-giteki',
     region: 'JP',
+    scope: 'category',
+    certGate: true,
+    match:
+      /\b(?:bluetooth|wi-?fi|wireless|radio|rf|transceiver|drone|earbuds|headphones|speaker)\b|無線|技適|ワイヤレス/i,
     name: '技適（電波法）',
     appliesTo: '带无线功能的设备（Wi-Fi / 蓝牙等特定無線設備）',
     what: [
@@ -147,6 +171,10 @@ export const NON_US_RULES = Object.freeze([
   {
     id: 'au-rcm',
     region: 'AU',
+    scope: 'category',
+    certGate: true,
+    match:
+      /\b(?:electronic|electrical|electric|usb|led|lamp|charger|battery|bluetooth|wi-?fi|wireless|radio|adapter|plug|appliance|heater|fan|motor)\b/i,
     name: 'RCM + 责任供应商（Responsible Supplier）',
     appliesTo: '受 ACMA 标识公告约束的电气 / 电子与无线设备',
     what: [
@@ -171,9 +199,14 @@ export const VERIFIED_REGIONS = Object.freeze([
  * 按销售站点给合规提示。
  * **只有 official 的条目能写成"必须"**；unverified 的只能写"存在这套制度，具体未核实"。
  *
- * @param {{sites?:string[]}} p 站点点位，如 ['DE','FR','UK','JP','AU']
+ * 传了 title 或 category（单品级判断）时：
+ *   - 站点店铺级义务（scope==='site'，如 GPSR / EPR）进 opsObligations，不再当单品认证硬淘汰；
+ *   - 品类触发认证（scope==='category'）仅在标题/类目命中 match 时进 hard（eu-ce 命中也按 hard 报）。
+ * 都没传（站点级总览，如 renderNonUsNotes）时：保持原口径，official 且 requirement!==false 的都进 hard。
+ *
+ * @param {{sites?:string[], title?:string, category?:string}} p 站点点位与可选商品标题/类目
  */
-export function nonUsChecks({sites = []} = {}) {
+export function nonUsChecks({sites = [], title = '', category = ''} = {}) {
   const regionOf = (s) => {
     const u = String(s).toUpperCase();
     if (['DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'PL', 'SE', 'IE', 'AT', 'EU'].includes(u)) return 'EU';
@@ -182,9 +215,12 @@ export function nonUsChecks({sites = []} = {}) {
     if (u === 'AU') return 'AU';
     return null;
   };
+  const productText = `${String(title ?? '')} ${String(category ?? '')}`.trim();
+  const productMode = productText.length > 0;
   const regions = [...new Set(sites.map(regionOf).filter(Boolean))];
   const hard = [];
   const soft = [];
+  const opsObligations = [];
   const unknown = [];
   const info = [];
   for (const region of regions) {
@@ -193,14 +229,27 @@ export function nonUsChecks({sites = []} = {}) {
         id: r.id,
         name: r.name,
         region: r.region,
+        scope: r.scope ?? null,
+        certGate: r.certGate !== false,
         what: r.what,
         consequence: r.consequence,
         caveat: r.caveat ?? null,
       };
       // requirement:false 的是"关于这个市场的官方事实"，不是"必须做的合规项"——
       // 混进 hard 会让人以为"英国要办 5 件事"
-      if (r.requirement === false) info.push(row);
-      else if (r.confidence === 'official') hard.push(row);
+      if (r.requirement === false) {
+        info.push(row);
+        continue;
+      }
+      if (r.scope === 'site') opsObligations.push(row);
+      if (productMode) {
+        if (r.scope === 'site') continue;
+        if (r.scope === 'category') {
+          if (r.match && r.match.test(productText)) hard.push(row);
+          continue;
+        }
+      }
+      if (r.confidence === 'official') hard.push(row);
       else if (r.confidence === 'documented') soft.push(row);
       else unknown.push(row);
     }
@@ -210,13 +259,17 @@ export function nonUsChecks({sites = []} = {}) {
     regions,
     hard,
     soft,
+    opsObligations,
     info,
     unknown,
     unmapped,
+    productMode,
     note:
       regions.length === 0
         ? '给的都是没建规则的国家/地区：本文件只覆盖 EU / UK / JP / AU'
-        : `已核实为硬线的地区：${VERIFIED_REGIONS.join(' / ')}；没核实的会单列并写明"本次未核实"，不许套别的地区的结论`,
+        : productMode
+          ? `已按单品标题/类目匹配品类认证；站点店铺级义务（如 GPSR/EPR）已单列 opsObligations，不作单品认证硬淘汰`
+          : `已核实为硬线的地区：${VERIFIED_REGIONS.join(' / ')}；没核实的会单列并写明"本次未核实"，不许套别的地区的结论`,
   };
 }
 

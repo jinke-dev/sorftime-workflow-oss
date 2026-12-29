@@ -16,6 +16,7 @@ export const STAGE = {
   brand: {num: 11, name: '品牌布局', program: 'stage', blockKey: 'brand'},
   compliance: {num: 12, name: '合规认证', program: 'stage', blockKey: 'compliance'},
   social: {num: 13, name: '站外需求', program: 'stage', blockKey: 'social'},
+  temuPricing: {num: 14, name: 'Temu 供货价核价', program: 'stage', blockKey: 'temuPricing'},
 };
 /**
  * 意图表：每条纹路 = 关键词 + 要跑的环节（按顺序）。
@@ -185,6 +186,8 @@ export const BLOCK_LABELS = Object.freeze({
   crossplatform: '别扩',
   brand: '别碰',
   compliance: '有风险',
+  social: '编的',
+  temuPricing: '别报',
 });
 export const HELP = Object.freeze({
   title: '入口：一句话 / 一个链接 / 什么都不说，都能跑',

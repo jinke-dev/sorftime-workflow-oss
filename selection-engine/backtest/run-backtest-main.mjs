@@ -1,5 +1,5 @@
 // run-backtest-main.mjs — main 的参数解析/取数/存活率/命令拼装 helper（从 run-backtest.mjs 拆出，字段顺序与文案逐字不变）
-import {BudgetExceeded, stats as budgetStats} from '../platforms/core/budget.mjs';
+import {BudgetExceeded, isBudgetStopError, stats as budgetStats} from '../platforms/core/budget.mjs';
 import {measureOutcome, addMonths, survivalRate} from './engine.mjs';
 import {intArg, shanghaiDay} from '../programs/shared.mjs';
 
@@ -75,7 +75,7 @@ export async function fetchInitialPool(source, {month, nodeId, keyword, pages, r
   try {
     pool = await source.fetchHistoryPool({month, nodeId, keyword, pages, filters: reviewPool ? poolFilters : null});
   } catch (err) {
-    if (err instanceof BudgetExceeded) throw err;
+    if (err instanceof BudgetExceeded || isBudgetStopError(err)) throw err;
     throw new Error(`当月历史快照没取到：${String(err?.message ?? err)}`, {cause: err});
   }
   if (!pool.ok) throw new Error(`当月历史快照没取到：${pool.note ?? '空池'}（不是"这个类目没货"，是这期档案取不到）`);
@@ -88,7 +88,8 @@ export function buildSampleRows(pool, poolGates, ranked, {includeGated, maxCalls
   //    补样给下一月快照预留 pages 次调用，避免取到一半撞额度上限。
   const remaining = Math.max(0, maxCalls - budgetStats().calls);
   const extraCandidates = includeGated ? poolGates.pass.filter((row) => !topAsins.has(row.asin)) : [];
-  const extraRows = extraCandidates.slice(0, Math.max(0, remaining - pages));
+  // 补样既要给下一月快照预留 pages 次，也要给 top N 本身取走势留足额度（ranked.length）
+  const extraRows = extraCandidates.slice(0, Math.max(0, remaining - pages - ranked.length));
   const sampleRows = [...ranked, ...extraRows];
   const sampleInfo = {
     top: ranked.length,
@@ -117,7 +118,7 @@ export async function collectTrendOutcomes(source, sampleRows, {month, months, m
     try {
       trend = await source.fetchTrend(row.asin, 'SalesVolume');
     } catch (err) {
-      if (err instanceof BudgetExceeded) {
+      if (err instanceof BudgetExceeded || isBudgetStopError(err)) {
         failedNotes.push(
           `调用上限 ${maxCalls} 到了：${row.asin} 起还有 ${sampleRows.length - trendCalls} 个品没取走势`,
         );
@@ -178,7 +179,7 @@ export async function resolveSurvival({
       }
     }
   } catch (err) {
-    if (!(err instanceof BudgetExceeded)) throw err;
+    if (!(err instanceof BudgetExceeded) && !isBudgetStopError(err)) throw err;
     survivalNote = `额度上限 ${maxCalls} 到了，${requestedMonth} 的快照没取，存活率判不了`;
   }
 

@@ -1,4 +1,7 @@
 // programs/stage/values-more.mjs — 环节线取数（广告/评论/定价/跨平台/合规/站外）
+import {usdOf} from '../../economics/config.mjs';
+import {assessCertification} from '../../knowledge/certification-matrix.mjs';
+import {nonUsChecks} from '../../knowledge/certification-non-us.mjs';
 import {num, growthPctOf, ageMonthsOf} from './metrics.mjs';
 
 // 强制认证/受限类目的关键词（2026-12-02）：电器、儿童、化妆品、食品接触、电池、医疗、玩具、化学品
@@ -78,9 +81,10 @@ function pricingValues(ctx, path, p) {
       return num(ctx?.market?.demand?.avgPrice);
     case 'priceVsAvgPct': {
       const price = num(p?.price);
-      const avg = num(ctx?.market?.demand?.avgPrice);
+      const avg = num(ctx?.market?.demand?.avgPrice ?? ctx?.market?.competition?.avgPrice);
       if (price === null || avg === null || avg <= 0) return null;
-      return Math.round((Math.abs(price - avg) / avg) * 1000) / 10;
+      // 保留正负号：高于均价为正（触发 High price 警示），低于均价为负（不会触发高价线）
+      return Math.round(((price - avg) / avg) * 1000) / 10;
     }
     case 'marketAvgReview':
       return num(ctx?.market?.competition?.avgReviewCount);
@@ -185,12 +189,22 @@ function crossValues(ctx, path, p) {
       return num(row?.authorMedian);
     }
     case 'crossPriceGapPct': {
-      const home = num(p?.price);
-      const others = (ctx?.crossPlatform ?? []).map((x) => num(x.priceMedian)).filter((med) => med !== null && med > 0);
+      const rawHome = num(p?.price);
+      const homeCur = p?.currency ?? 'USD';
+      const home =
+        rawHome === null ? null : !homeCur || homeCur === 'USD' ? rawHome : (usdOf(rawHome, homeCur) ?? null);
+      const others = (ctx?.crossPlatform ?? [])
+        .map((x) => {
+          const med = num(x.priceMedian);
+          if (med === null || med <= 0) return null;
+          const cur = x.currency ?? 'USD';
+          return !cur || cur === 'USD' ? med : (usdOf(med, cur) ?? null);
+        })
+        .filter((med) => med !== null && med > 0);
       if (home === null || !others.length) return null;
       const sorted = [...others].sort((a, b) => a - b);
       const med = sorted[Math.floor(sorted.length / 2)];
-      return Math.round((Math.abs(home - med) / med) * 1000) / 10;
+      return Math.round(((home - med) / med) * 1000) / 10;
     }
     case 'crossOtherSalesMedian': {
       const vals = (ctx?.crossPlatform ?? [])
@@ -216,18 +230,25 @@ function crossValues(ctx, path, p) {
 function complianceValues(ctx, path, p) {
   switch (path) {
     case 'notRegulated': {
-      const text = [p?.title, p?.category, p?.subCategory, p?.raw?.category?.name, p?.raw?.sub_category?.name]
+      const titleText = String(p?.title ?? '').trim();
+      const catText = [p?.category, p?.subCategory, p?.raw?.category?.name, p?.raw?.sub_category?.name]
         .flatMap((x) =>
           Array.isArray(x)
             ? x.map((y) => (typeof y === 'string' ? y : y?.name))
             : [typeof x === 'string' ? x : x?.name],
         )
         .filter((x) => typeof x === 'string' && x.trim())
-        .join(' ')
-        .toLowerCase();
+        .join(' ');
+      const text = `${titleText} ${catText}`.trim().toLowerCase();
       if (!text) return null;
-      const hit = REGULATED_PATTERN.test(text);
-      return !hit;
+      const siteCode = String(ctx?.options?.site ?? 'US').toUpperCase();
+      const certHit =
+        siteCode === 'US'
+          ? assessCertification({title: titleText, category: catText}).hits.some(
+              (h) => h.level === 'official' && h.certGate !== false,
+            )
+          : nonUsChecks({sites: [siteCode], title: titleText, category: catText}).hard.length > 0;
+      return !(certHit || REGULATED_PATTERN.test(text));
     }
     // 标题里的功效/绝对化宣称命中数（内容合规：医疗功效、100%、治愈等）
     case 'titleClaimHits': {
@@ -240,17 +261,19 @@ function complianceValues(ctx, path, p) {
       const r = ctx?.patent;
       if (!r) return null;
       const level = String(r.riskLevel ?? '').toLowerCase();
-      if (!level) return null;
+      if (!level || level === 'unknown') return null;
       return !['medium', 'high'].includes(level);
     }
     case 'patentCount': {
       const counts = ctx?.patent?.counts ?? null;
       if (counts === null || counts === undefined) return null;
       if (typeof counts === 'number') return counts;
+      if (Number.isFinite(num(counts.totalCount))) return num(counts.totalCount);
       const n = Object.values(counts).reduce((s, val) => s + (num(val) ?? 0), 0);
       return Number.isFinite(n) ? n : null;
     }
-    // certRequired / restricted：知识库人工维护，接口不返回 → 一律 unknown，进"去核"
+    // 品牌授权/自有品牌：接口无授权状态，一律返回 null（待核），不拿竞品品牌名当"已授权"
+    case 'brandAuth':
     case 'certRequired':
     case 'restricted':
       return null;

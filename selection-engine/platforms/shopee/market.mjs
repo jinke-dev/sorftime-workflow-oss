@@ -55,7 +55,11 @@ export function fromCategoryTrend({nodeId, name = null, site = 'SG', entries = [
   }
   const latest = (index) => {
     const s = series[index];
-    return s && s.length ? s[s.length - 1].value : null;
+    if (!Array.isArray(s) || !s.length) return null;
+    for (let i = s.length - 1; i >= 0; i -= 1) {
+      if (s[i]?.value !== null && s[i]?.value !== undefined) return s[i].value;
+    }
+    return null;
   };
 
   const input = {demand: {}, competition: {}};

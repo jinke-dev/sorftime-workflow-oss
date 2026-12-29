@@ -36,8 +36,8 @@ function resolveAutoCommitSeriesRoot(args, series, seriesCommit) {
             : null;
 }
 
-function collectKnowledgeStep(day, log) {
-  const today = new Date();
+function collectKnowledgeStep(day, log, now = null) {
+  const today = now ?? new Date();
   const fresh = checkKnowledgeFreshness({today});
   const review = pickReviewTargets({today});
   for (const line of renderFreshnessWarning(fresh)) console.log(line);
@@ -75,7 +75,7 @@ function resolveHeartbeatPlatforms(args) {
   return platforms;
 }
 
-function resolveHeartbeatCredits({args, platforms, maxCalls, backfillMax, scoreboard, log}) {
+function resolveHeartbeatCredits({args, platforms, maxCalls, backfillMax, scoreboard, selectPlans = [], log}) {
   // 复查（--recheck，2026-12-08）的预估：条数 + 2 次余量按跑前粗估单价，和 track-picks 里 startRun 同一算法——
   // 这里管跑前拦截，口径必须和它一致，不然这边放行了、那边 startRun 才拦。提醒文案里按单价表报每条 1 积分，两边各说各的口径
   const recheckCount = args.recheck && scoreboard?.registered ? scoreboard.readyCount : 0;
@@ -85,14 +85,17 @@ function resolveHeartbeatCredits({args, platforms, maxCalls, backfillMax, scoreb
     maxCalls,
     backfillMax: args.backfill ? (backfillMax ?? 80) : null,
   });
+  const selectEstimate = selectPlans.reduce((sum, p) => sum + (Number(p?.estimate) || 0), 0);
   estimate.recheck = recheckEstimate;
-  estimate.total += recheckEstimate;
-  const approved = process.env.SORFTIME_APPROVE_CREDITS === '1';
+  estimate.select = selectEstimate;
+  estimate.total += recheckEstimate + selectEstimate;
+  const approved = Boolean(args['approve-credits']) || process.env.SORFTIME_APPROVE_CREDITS === '1';
   const refused = [];
   if (estimate.total > 0) {
     const parts = [
       estimate.collect ? `采集约 ${estimate.collect}` : null,
       estimate.backfill ? `回填约 ${estimate.backfill}` : null,
+      estimate.select ? `选品约 ${estimate.select}` : null,
       estimate.recheck ? `复查约 ${estimate.recheck}` : null,
     ].filter(Boolean);
     log(
@@ -199,7 +202,7 @@ export async function runHeartbeat(
 
   // ① 知识库自检（0 积分）：过期的报出来；每月 1 号把"该复核什么"整段打出来，方便照着做
   const knowledge = await step('知识库自检', {
-    run: () => collectKnowledgeStep(day, log),
+    run: () => collectKnowledgeStep(day, log, now),
   });
 
   // ② 快照新鲜度（0 积分）：采集之前先看一眼，哪个平台断了，一眼看得见
@@ -223,12 +226,19 @@ export async function runHeartbeat(
   const maxCalls = intArg(args.max, DEFAULT_COLLECT_MAX);
   if (!Number.isInteger(maxCalls) || maxCalls < 0) throw new Error(`--max 要是 ≥ 0 的整数，收到 ${args.max}`);
   const backfillMax = args['backfill-max'] === undefined ? null : intArg(args['backfill-max'], 80);
+  const selectPicks = args.select ? list(args.select) : [];
+  let selectPlans = [];
+  if (selectPicks.length) {
+    const {dailyPlan} = await import('../daily.mjs');
+    selectPlans = selectPicks.map((p) => dailyPlan({platform: p, ...(args.max === undefined ? {} : {max: maxCalls})}));
+  }
   const {estimate, refused, over} = resolveHeartbeatCredits({
     args,
     platforms,
     maxCalls,
     backfillMax,
     scoreboard,
+    selectPlans,
     log,
   });
 
@@ -252,13 +262,13 @@ export async function runHeartbeat(
     boardsDir,
   };
 
-  await runCollectAndSelectPhases(ctx, {platforms, maxCalls, backfillMax, over});
+  await runCollectAndSelectPhases(ctx, {platforms, maxCalls, backfillMax, selectPlans, over});
   const leadsOut = await runLeadsPhase(ctx);
   await runRecheckPhase(ctx, {scoreboard, over});
   const seriesCommitResult = await runSeriesCommitPhase(ctx);
   const board = await runReportPhase(ctx);
-  const backupOut = await runBackupPhase(ctx);
   const traceRetention = await runRetentionPhase(ctx);
+  const backupOut = await runBackupPhase(ctx);
 
   // 汇总里的新鲜度按"跑完之后"的状态算（采集之前那一次只用来打日志）
   const freshness = snapshotFreshness({series, today: day});

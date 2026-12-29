@@ -1,9 +1,7 @@
 // tests/proxy-and-ocr.test.mjs — 系统代理自动读取 + 扫描件 OCR 兜底（离线）
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import {join} from 'node:path';
+import {tempDir} from './_tmpdir.mjs';
 import {parseProxySetting, resolveProxyUrl, fetchTextWithProxy} from '../platforms/core/proxy.mjs';
 import {claimsFromPdf} from '../programs/blueocean/claims-pdf.mjs';
 
@@ -32,7 +30,7 @@ test('注入 fetchImpl 时不走系统代理，原样调用', async () => {
 });
 
 test('扫描件：PDF 文字层抽不出时用 OCR 兜底，标记来源 pdf-ocr', async () => {
-  const dir = fs.mkdtempSync(join(os.tmpdir(), 'dsh-ocr-'));
+  const dir = tempDir('dsh-ocr-');
   const claims =
     '1. A leather tool comprising a handle and a metal blade, wherein the handle is wood and the blade is steel and the tool is used for cutting leather.';
   const r = await claimsFromPdf({

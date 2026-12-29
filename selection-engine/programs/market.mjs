@@ -121,9 +121,10 @@ export const VIEWS = {
         term: String(a.term),
         definition: String(a.definition),
         sites: a.sites ? String(a.sites) : null,
+        terms: a.terms ? String(a.terms) : null,
       }),
     about:
-      '全球消费者偏好：官方跨站指令 + 按站取类目/头部商品/买家原声/关键词；先出证据包，完整文化/审美/使用/合规结论按指令由 AI 续写；--sites=US,GB 或 shopee:MY 控制站点',
+      '全球消费者偏好：官方跨站指令 + 按站取类目/头部商品/买家原声/关键词；先出证据包，完整文化/审美/使用/合规结论按指令由 AI 续写；--sites=US,GB 或 shopee:MY 控制站点，--terms="US:...,DE:..." 按站给本地检索词',
   },
   category: {
     needs: ['term'],
@@ -314,7 +315,7 @@ export async function main(argv = process.argv.slice(2)) {
   const baseMaxCalls = intArg(args.max, defaultMaxCalls('market'));
   // 偏好视角要按站点数放大调用上限；用户显式给了 --max 就完全听用户的
   const maxCalls = viewDefaultMaxCalls(view, args, baseMaxCalls, prefSpecs?.length ?? 0);
-  startRun({label: `${LABEL}:${view}:${platform}`, maxCalls});
+  startRun({label: `${LABEL}:${view}:${platform}`, maxCalls, platform});
   log(`市场体检 · ${view}（${platform} ${site}）：调用上限 ${maxCalls} 次`);
   if (view === 'preference') {
     log(

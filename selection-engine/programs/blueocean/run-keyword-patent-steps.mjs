@@ -3,6 +3,8 @@ import {countNewHits, summarizeSearchLog} from './ip-depth-search.mjs';
 import {expandKeywordSearch} from './keyword-patent-depth.mjs';
 import {checkStatusConflicts} from './patent-status-conflict.mjs';
 import {handleStrongUtilityBlocking} from './keyword-patent-utility-branch.mjs';
+import {readPatentSearchCache, writePatentSearchCache} from '../../compliance/patent-cache.mjs';
+import {reuseDaysOf} from './reuse-cache.mjs';
 
 export async function searchKeywordHits(ctx, p, {word, DEPTH}) {
   const {
@@ -33,28 +35,34 @@ export async function searchKeywordHits(ctx, p, {word, DEPTH}) {
   };
   const runSearch = async (kw, {page = 1, kind = 'keyword'} = {}) => {
     const args = page > 1 ? {keyword: kw, country, page_index: page} : {keyword: kw, country};
-    // 第 1 页保持旧写法（静态守卫按这个字面量看"货名 + 站点受理局"）；翻页才加 page_index。
-    const r =
-      page > 1
-        ? await guardedCall('patent_search_from_keyword', {keyword: kw, country, page_index: page})
-        : await guardedCall('patent_search_from_keyword', {keyword: kw, country});
+    const usePatentCache = reuseDaysOf(ctx) > 0;
+    let r = usePatentCache ? readPatentSearchCache('patent_search_from_keyword', args) : null;
+    const fromCache = r !== null;
+    if (!fromCache) {
+      // 第 1 页保持旧写法（静态守卫按这个字面量看"货名 + 站点受理局"）；翻页才加 page_index。
+      r =
+        page > 1
+          ? await guardedCall('patent_search_from_keyword', {keyword: kw, country, page_index: page})
+          : await guardedCall('patent_search_from_keyword', {keyword: kw, country});
+      if (usePatentCache) writePatentSearchCache('patent_search_from_keyword', args, r);
+    }
     const l = r?.data ?? r?.data?.Data ?? r?.Data ?? [];
     const hits = Array.isArray(l) ? l.length : 0;
-    // 每次检索（含兜底词/扩展词/翻页）都进证据账本：各自 raw、各自 60 积分，别只记最后一次
+    // 每次检索（含兜底词/扩展词/翻页）都进证据账本：各自 raw、各自成本（命中缓存计 0），别只记最后一次
     try {
       recordEvidence({
         asin: p.asin,
         tool: 'patent_search_from_keyword',
         args,
         response: r,
-        cost: CREDIT_PER_TOOL.patent_search_from_keyword ?? 60,
+        cost: fromCache ? 0 : (CREDIT_PER_TOOL.patent_search_from_keyword ?? 60),
         runId: stats().runId,
         note:
           kw === word && kind === 'keyword'
-            ? 'blueocean keyword'
+            ? `blueocean keyword${fromCache ? ' (cached)' : ''}`
             : kind === 'fallback'
-              ? 'blueocean keyword fallback'
-              : `blueocean keyword ${kind}${page > 1 ? ` p${page}` : ''}`,
+              ? `blueocean keyword fallback${fromCache ? ' (cached)' : ''}`
+              : `blueocean keyword ${kind}${page > 1 ? ` p${page}` : ''}${fromCache ? ' (cached)' : ''}`,
       });
     } catch {
       /* 留痕失败不拦判定 */
@@ -127,7 +135,13 @@ export async function searchKeywordHits(ctx, p, {word, DEPTH}) {
   // 只记录事实，不假装已经做过图搜/视觉比对；FTO 底稿会把未做视觉复核写进缺口。
   if (DEPTH.designExtra) {
     const allDesignRows = (Array.isArray(list) ? list : [])
-      .filter((h) => /^USD\d+S/i.test(String(h?.publication_no ?? '')))
+      .filter((h) => {
+        const pt = String(h?.patentType ?? h?.patent_type ?? h?.type ?? '').toLowerCase();
+        return (
+          pt === 'design' ||
+          /^(?:USD\d+S|GB\d{6,7}S?|EM\d+|EU\d+|DE\d+.*S|00\d{7}-\d{4})/i.test(String(h?.publication_no ?? ''))
+        );
+      })
       .map((h) => ({
         no: String(h.publication_no),
         title: String(h.title ?? '').slice(0, 120),
@@ -179,7 +193,7 @@ export async function searchKeywordHits(ctx, p, {word, DEPTH}) {
     p.patentKeywordCheckedAt = checkedAt;
     const coreTokens = String(p.title ?? '')
       .toLowerCase()
-      .split(/[^a-z0-9]+/)
+      .split(/[^\p{L}\p{N}]+/u)
       .filter((w) => w.length >= 4 && !['with', 'for', 'and', 'the', 'set', 'pack', 'pcs', 'inch'].includes(w))
       .slice(0, 6);
     p.patentSample = list.slice(0, 5).map((x) => {

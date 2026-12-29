@@ -1,6 +1,6 @@
 // amazon/product.mjs — 商品 → productRecord
 
-import {productRecord, provenance, amazonTaxonomy, int, num} from '../core/schema.mjs';
+import {productRecord, provenance, amazonTaxonomy, int, num, dataArrayOrThrow} from '../core/schema.mjs';
 import {starOf} from '../../knowledge/data-caliber.mjs';
 import {guardedCall as callTool} from '../core/budget.mjs';
 import {parseRange, nonZeroMoney, rateMetric} from './keyword.mjs';
@@ -38,8 +38,7 @@ export function fromProductSearchItem(p, {platform = 'amazon', site = 'US'} = {}
 }
 /** 整页结果 → 记录数组 + 分页信息 */
 export function fromProductSearch(raw, {platform = 'amazon', site = 'US'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('product_search 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'product_search');
   const products = items.map((p) => fromProductSearchItem(p, {platform, site}));
   return {
     products,
@@ -180,8 +179,7 @@ export function fromCustomersSay(raw, {asin, site = 'US'} = {}) {
 }
 /** competitor_product_keywords → 竞品在哪些词下拿到自然位（曝光位） */
 export function fromCompetitorKeywords(raw, {asin, site = 'US'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('competitor_product_keywords 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'competitor_product_keywords');
   const rows = items.map((r) => ({
     keyword: r.keyword ?? null,
     keywordCategory: r.keyword_category ?? null,
@@ -208,8 +206,7 @@ export function fromCompetitorKeywords(raw, {asin, site = 'US'} = {}) {
  *        exposure_position 是 "Ad,Organic" 这种渠道枚举串。
  */
 export function fromTrafficTerms(raw, {asin, site = 'US'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('product_traffic_terms 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'product_traffic_terms');
   const rows = items.map((r) => {
     const channels = String(r.exposure_position ?? '')
       .split(',')
@@ -270,8 +267,7 @@ export function fromTrafficTerms(raw, {asin, site = 'US'} = {}) {
  * 实测行：{page:"Page 2", position:"Pos 11/56", position_type:"Organic", position_name:"Organic", time:"2026-11-24 01:45"}
  */
 export function fromRankingTrend(raw, {asin, keyword, site = 'US'} = {}) {
-  const items = raw?.data ?? [];
-  if (!Array.isArray(items)) throw new Error('product_ranking_trend_by_keyword 响应的 data 不是数组');
+  const items = dataArrayOrThrow(raw, 'product_ranking_trend_by_keyword');
   const rows = items.map((r) => {
     const pos = parseRankPosition(`${r.page ?? ''} ${r.position ?? ''}`);
     return {

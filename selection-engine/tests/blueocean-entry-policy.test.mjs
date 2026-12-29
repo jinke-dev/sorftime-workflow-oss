@@ -106,7 +106,7 @@ test('画像提升后自动解锁：能力上限放宽，agent 可在上限内�
   assert.equal(ceilings.ageMaxMonths, 24, '上架 24 个月硬线是卖家定死线，画像提升也不解锁放宽上限');
   assert.equal(ceilings.maxVariationCount, 20, '有工厂+能改款：变体上限到 20');
   assert.equal(ceilings.certification, true);
-  assert.equal(ceilings.priceBand.max, 80, '能改款→60，老手+30万再+20');
+  assert.equal(ceilings.priceBand.max, 100, 'pro 档基线 90，老手/30万+20 封顶 100');
   assert.deepEqual(ceilings.salesBand, {min: 50, max: null}, '有供应链/老手：下限可到 50；不设上限');
 
   const baseline = buildEntryPolicyBaseline(profile, policy);
@@ -128,7 +128,7 @@ test('画像提升后自动解锁：能力上限放宽，agent 可在上限内�
         gates: {
           maxVariationCount: {mode: 'hard', value: 10, reason: '有工厂能备变体'},
           certification: {mode: 'soft', reason: '能做认证'},
-          priceBand: {mode: 'hard', value: {min: 25, max: 80}, reason: '能改款抬价'},
+          priceBand: {mode: 'hard', value: {min: 30, max: 80}, reason: '能改款抬价'},
           salesBand: {mode: 'soft', value: {min: 50, max: 6000}, reason: '工厂能接量'},
         },
       },
@@ -272,22 +272,22 @@ test('上架软门槛纯函数仍支持显式 max=null；默认硬门基线下 a
   assert.equal(badHard.policy.entryGateModes.ageMaxMonths, 'hard');
 });
 
-test('不传 policy：底线/校验按画像现算（上架 ≤24 硬门 / 6 / 25–60 / 月销 ≥100 不设上限），不落回旧默认线', () => {
+test('不传 policy：底线/校验按画像现算（默认最低档 ¥5,000：上架 ≤24 硬门 / 6 / 18–45 / 评论 ≤600 / 月销 ≥100 不设上限）', () => {
   const {profile} = buildProfileFull({});
   const baseline = buildEntryPolicyBaseline(profile);
   const byKey = Object.fromEntries(baseline.gates.map((g) => [g.key, g]));
   assert.equal(byKey.ageMaxMonths.mode, 'hard');
   assert.equal(byKey.ageMaxMonths.value, 24);
   assert.equal(byKey.maxVariationCount.value, 6);
-  assert.deepEqual(byKey.priceBand.value, {min: 25, max: 60});
+  assert.deepEqual(byKey.priceBand.value, {min: 18, max: 45});
   assert.deepEqual(byKey.salesBand.value, {min: 100, max: null});
   const resolved = resolveEntryPolicy({profile});
   assert.equal(resolved.policy.ageMaxMonths, 24);
   assert.equal(resolved.policy.maxVariationCount, 6);
-  assert.equal(resolved.policy.priceMin, 25);
-  assert.equal(resolved.policy.priceMax, 60);
+  assert.equal(resolved.policy.priceMin, 18);
+  assert.equal(resolved.policy.priceMax, 45);
   assert.equal(resolved.policy.salesMin, 100);
-  assert.equal(resolved.policy.reviewMax, 1000);
+  assert.equal(resolved.policy.reviewMax, 600);
   assert.equal(resolved.policy.minMarginPct, 20);
   // 部分 constraints/capabilities 也要和默认值浅合并，不能把没给的变体上限丢了变成不限
   const partial = buildEntryPolicyBaseline({constraints: {maxWeightKg: 2}});
@@ -296,7 +296,7 @@ test('不传 policy：底线/校验按画像现算（上架 ≤24 硬门 / 6 / 2
   assert.equal(partialByKey.maxVariationCount.value, 6);
   assert.equal(partialByKey.ageMaxMonths.mode, 'hard');
   assert.equal(partialByKey.ageMaxMonths.value, 24);
-  assert.deepEqual(partialByKey.priceBand.value, {min: 25, max: 60});
+  assert.deepEqual(partialByKey.priceBand.value, {min: 18, max: 45});
   assert.deepEqual(partialByKey.salesBand.value, {min: 100, max: null});
   assert.equal(partialByKey.certification.value, true);
 });
@@ -507,27 +507,41 @@ test('显式覆盖的取值与 P_* 公式一致：MODE 四档/手点参数取 RE
     salesBand: {value: {min: 300, max: 3000}},
     maxVariationCount: {value: 3},
   });
-  // 四档打法：每档的覆盖值都要等于 RESOLVED.lines（与实际 P_* 同源）
+  // 四档打法：只有该档相对 BASE_LINES 实际改动的线才覆盖（精铺 changed=[] 不压画像）
   const {PLAYBOOK_MODES, resolveLines} = await import('../programs/blueocean/playbooks.mjs');
   for (const mode of PLAYBOOK_MODES) {
     const modeLines = resolveLines({mode});
     const ov = buildEntryPolicyOverrides({
       mode,
+      modeChanged: modeLines.changed,
       flagOn: () => false,
       resolvedLines: modeLines.lines,
       policyBase: base,
     });
-    assert.equal(ov.ageMaxMonths.value, modeLines.lines.ageMaxMonths, `${mode} 上架`);
-    assert.deepEqual(
-      ov.priceBand.value,
-      {min: modeLines.lines.priceMin, max: modeLines.lines.priceMax},
-      `${mode} 售价`,
-    );
-    assert.deepEqual(
-      ov.salesBand.value,
-      {min: modeLines.lines.salesMin, max: modeLines.lines.salesMax},
-      `${mode} 月销`,
-    );
+    const changed = new Set(modeLines.changed);
+    if (changed.has('ageMaxMonths')) {
+      assert.equal(ov.ageMaxMonths.value, modeLines.lines.ageMaxMonths, `${mode} 上架`);
+    } else {
+      assert.equal(ov.ageMaxMonths, undefined, `${mode} 未改上架线时不强行覆盖画像`);
+    }
+    if (changed.has('priceMin') || changed.has('priceMax')) {
+      assert.deepEqual(
+        ov.priceBand.value,
+        {min: modeLines.lines.priceMin, max: modeLines.lines.priceMax},
+        `${mode} 售价`,
+      );
+    } else {
+      assert.equal(ov.priceBand, undefined, `${mode} 未改售价线时不强行覆盖画像`);
+    }
+    if (changed.has('salesMin') || changed.has('salesMax')) {
+      assert.deepEqual(
+        ov.salesBand.value,
+        {min: modeLines.lines.salesMin, max: modeLines.lines.salesMax},
+        `${mode} 月销`,
+      );
+    } else {
+      assert.equal(ov.salesBand, undefined, `${mode} 未改月销线时不强行覆盖画像`);
+    }
   }
   // 把覆盖值套进 resolve：策略表必须是实际生效值，不是画像底线
   const up = improved();

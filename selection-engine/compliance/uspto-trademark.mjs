@@ -166,6 +166,12 @@ export async function searchTrademarks({
   endpoint = ENDPOINT,
 } = {}) {
   if (!mark) return {ok: false, mark: '', total: 0, hits: [], error: 'missing_mark'};
+  if (
+    fetchImpl === globalThis.fetch &&
+    (process.env.SORFTIME_WEB_DISABLED === '1' || process.env.SORFTIME_OFFLINE === '1')
+  ) {
+    return {ok: false, skipped: true, mark: String(mark), total: 0, hits: [], error: 'offline_disabled'};
+  }
   const headers = {
     'user-agent': UA,
     accept: 'application/json, text/plain, */*',

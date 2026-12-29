@@ -67,33 +67,38 @@ export function createAdsScreen(ctx) {
         pages: 2,
         maxWords: 12,
         serpWords: 2,
+        // 保留关键词搜索/CPC 走势（demand-analysis 需要），跳过 86% 返回空的曝光位走势
         trendWords: 2,
+        includeRankingTrend: false,
         withCli: AD_AUDIT_CLI,
         trafficRows: trafficByAsin.get(String(p.asin)) ?? null,
       });
       const v = adBillVerdict(bill.model, {price: p.price, adShareMaxPct: AD_SHARE_MAX});
-      // 2026-12-11：广告点击 0 且算不出时，先查 SP 广告结构再判死。
-      // 结构也没有 → 这个品近一年/30 天确实没投 SP，广告费按 0 计（带人工确认提示）；
-      // 结构里有活动（可能是变体在投）→ 仍算不出，保持 unknown，不硬放。
+      // 2026-12-11：广告点击 0 且算不出时，复用 collectAdBill 已取回的 SP 广告结构（不再重复调用第二次）。
       let verdict = v;
       let spStructure = null;
       if (v.level === 'unknown' && Number(v.numbers?.totalAdClicks) === 0) {
-        try {
-          const sp = await guardedCall('product_sp_ad_structure', {asin: p.asin, site: SITE});
-          const noData = /No SP ad structure data/i.test(JSON.stringify(sp));
-          spStructure = {checked: true, noData};
-          if (noData) {
-            verdict = {
-              level: 'ok',
-              reasons: ['本品近 1 年/30 天没有 SP 广告结构：广告费按 $0 计（仍需人工确认没漏投）'],
-              riskyWords: [],
-              numbers: {...v.numbers, blendedCostPerAdOrder: 0, allAdSharePct: 0, tacosPct: 0},
-            };
-          } else {
-            v.reasons.push('SP 结构里能找到广告活动，但本品广告点击 0（可能投的是变体），广告费仍算不出');
+        const alreadyChecked = typeof bill.spNoData === 'boolean';
+        let noData = alreadyChecked ? bill.spNoData : false;
+        if (!alreadyChecked) {
+          try {
+            const sp = await guardedCall('product_sp_ad_structure', {asin: p.asin, site: SITE});
+            noData = /No SP ad structure data|No relevant data|No data available/i.test(JSON.stringify(sp));
+          } catch (e) {
+            if (isBudgetStop(e)) throw e;
+            v.reasons.push(`SP 结构没查成：${String(e?.message ?? e).slice(0, 60)}`);
           }
-        } catch (e) {
-          v.reasons.push(`SP 结构没查成：${String(e?.message ?? e).slice(0, 60)}`);
+        }
+        spStructure = {checked: true, noData};
+        if (noData) {
+          verdict = {
+            level: 'ok',
+            reasons: ['本品近 1 年/30 天没有 SP 广告结构：广告费按 $0 计（仍需人工确认没漏投）'],
+            riskyWords: [],
+            numbers: {...v.numbers, blendedCostPerAdOrder: 0, allAdSharePct: 0, tacosPct: 0},
+          };
+        } else {
+          v.reasons.push('SP 结构里能找到广告活动，但本品广告点击 0（可能投的是变体），广告费仍算不出');
         }
       }
       p.adBill = {

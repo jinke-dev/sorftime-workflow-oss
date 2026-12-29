@@ -66,11 +66,11 @@ export function salesShareUnderCap(ratingsList, cap = 500) {
   for (const row of ratingsList) {
     const bucket = parseReviewBucket(row?.star_range ?? row?.range);
     if (!bucket) continue;
-    // 整档都在 cap 以内才算"低评论"；跨界的档（比如 451-500 与 500 的边界）按整档处理，
-    // 因为这正是接口给的粒度，自己插值就是造数
-    if (bucket.min >= Number(cap)) continue;
-    if (bucket.max !== null && bucket.max > Number(cap)) continue;
-    const share = Number(row?.monthly_sales_share ?? row?.salesShare);
+    // 整档都在 cap 以内才算"低评论"；开区间（1001+，max===null）和上界超过 cap 的档不计入
+    if (bucket.max === null || bucket.max > Number(cap)) continue;
+    const rawShare = row?.monthly_sales_share ?? row?.salesShare;
+    if (rawShare === null || rawShare === undefined || rawShare === '') continue;
+    const share = Number(rawShare);
     if (!Number.isFinite(share)) continue;
     matched = true;
     sum += share;

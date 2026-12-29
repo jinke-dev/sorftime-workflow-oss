@@ -75,7 +75,7 @@ export function table(list, {why = false, image = true, idLabel = 'ASIN', images
       x.weightKg == null ? '缺' : `${x.weightKg}kg`,
       x.fee == null ? '缺' : `${Math.round(x.fee * 100)}%`,
       x.ad == null ? '缺' : `${Math.round(x.ad * 100)}%`,
-      x.hints.join('、') || '干净',
+      (x.hints ?? []).join('、') || '干净',
       x.dived ?? '—',
       x.seed ?? '?',
       ...(why ? [mdCell(x.why)] : []),
@@ -86,7 +86,19 @@ export function table(list, {why = false, image = true, idLabel = 'ASIN', images
 }
 
 export function renderMd(sheet, {image = true, imagesDir = null} = {}) {
-  const {leads, backups, crowded = [], dupes, dropped, cut: cutList, stats, day, runs, sameStats} = sheet;
+  const {
+    leads = [],
+    backups = [],
+    crowded = [],
+    dupes = [],
+    dropped = [],
+    cut: cutList = [],
+    stats = {},
+    day,
+    runs = [],
+    sameStats,
+  } = sheet;
+  const bySeenStats = stats?.bySeen ?? {};
   const idLabel = idLabelOf(sheet);
   const tbl = (list, {why = false} = {}) => table(list, {why, image, idLabel, imagesDir});
   // 照记分牌登记找回来的线索（上一份清单自己也没了）：见过没见过、类目都没记，单独一节，不混进"从没见过"里
@@ -96,7 +108,7 @@ export function renderMd(sheet, {image = true, imagesDir = null} = {}) {
   const L = [];
   L.push(`# 隐赚榜选品汇总（${day}）`, '');
   L.push(
-    `当天 ${runs.length} 轮真跑的结果并成一份，按${idLabel}去重。**${LEAD_LABEL} ${leads.length} 条**（同一种货只算一条）：从没见过 **${stats.bySeen['从没见过'] ?? 0}** 条、今天前几轮见过 ${stats.bySeen['今天前几轮见过'] ?? 0} 条、往日见过 ${stats.bySeen['往日见过'] ?? 0} 条${restored.length ? `、另有 ${restored.length} 条是照记分牌登记找回来的（见过没见过没记）` : ''}；其中不带任何提醒的 ${stats.clean} 条。`,
+    `当天 ${runs.length} 轮真跑的结果并成一份，按${idLabel}去重。**${LEAD_LABEL} ${leads.length} 条**（同一种货只算一条）：从没见过 **${bySeenStats['从没见过'] ?? 0}** 条、今天前几轮见过 ${bySeenStats['今天前几轮见过'] ?? 0} 条、往日见过 ${bySeenStats['往日见过'] ?? 0} 条${restored.length ? `、另有 ${restored.length} 条是照记分牌登记找回来的（见过没见过没记）` : ''}；其中不带任何提醒的 ${stats?.clean ?? 0} 条。`,
     '',
   );
   if (crowded.length) {
@@ -173,7 +185,7 @@ export function renderMd(sheet, {image = true, imagesDir = null} = {}) {
       '',
       '这些品本身过了初筛，而且是它们所在类目的主流款（品名带着类目名），但那个类目里评论 500 以内的品只分得到"为什么"那一栏写的那么点销量——新人进去拿不到量。这是**类目的数**：档位线是我们按样本定的自定线、没验证过，所以只拿出来单列，不算剔除。大类里的小众款（品名和类目名对不上）不按这个拿，它们带星号留在线索里。',
       '',
-      ...tbl(crowded.sort(bySeen), {why: true}),
+      ...tbl([...crowded].sort(bySeen), {why: true}),
     );
   }
   if (dupes.length) {
@@ -200,9 +212,10 @@ export function renderMd(sheet, {image = true, imagesDir = null} = {}) {
       '',
       `## 中国卖家不碰（${dropped.length} 个，从线索 / 备胎里摘出来的，留作参考）`,
       '',
-      ...tbl(dropped.sort(bySeen), {why: true}),
+      ...tbl([...dropped].sort(bySeen), {why: true}),
     );
-  if (cutList.length) L.push('', `## 已剔除（${cutList.length} 个）`, '', ...tbl(cutList.sort(bySeen), {why: true}));
+  if (cutList.length)
+    L.push('', `## 已剔除（${cutList.length} 个）`, '', ...tbl([...cutList].sort(bySeen), {why: true}));
   L.push(
     '',
     '## 口径',
@@ -228,8 +241,20 @@ export const esc = (s) =>
 export const productUrl = (id) => (/^[A-Z0-9]{10}$/.test(String(id)) ? `https://www.amazon.com/dp/${id}` : null);
 
 export function renderHtml(sheet, {imagesDir = null} = {}) {
-  const {leads, backups, crowded = [], dupes, dropped, cut: cutList, stats, day} = sheet;
+  const {
+    leads = [],
+    backups = [],
+    crowded = [],
+    dupes = [],
+    dropped = [],
+    cut: cutList = [],
+    stats = {},
+    day,
+    runs = [],
+  } = sheet;
+  const bySeenStats = stats?.bySeen ?? {};
   const card = (x, {why = false} = {}) => {
+    const hints = x.hints ?? [];
     // 亚马逊的商品链接：别的平台的编号也可能正好是 10 位字母数字，不能一律拼成亚马逊的链接
     const url = !x.platform || x.platform === 'amazon' ? productUrl(x.id) : null;
     const local = x.image ? null : localImageFile(x.id, imagesDir);
@@ -242,7 +267,7 @@ export function renderHtml(sheet, {imagesDir = null} = {}) {
       ...(x.dived
         ? [`<span class="tag dived">${x.dived === '为正' ? '✓ 算过账' : '算过账'}：${esc(x.dived)}</span>`]
         : []),
-      ...x.hints.map((h) => `<span class="tag hint">${esc(h)}</span>`),
+      ...hints.map((h) => `<span class="tag hint">${esc(h)}</span>`),
       ...(x.dup ? [`<span class="tag dup">和 ${esc(x.dup.of)} 是同一种货：${esc(x.dup.kind)}</span>`] : []),
       ...(x.headroom?.tier
         ? [
@@ -258,9 +283,9 @@ export function renderHtml(sheet, {imagesDir = null} = {}) {
             }${x.rivals.judged ? '' : '（词没判对口）'}</span>`,
           ]
         : []),
-      ...(x.hints.length === 0 && !x.dup && !x.dived ? ['<span class="tag ok">不带提醒</span>'] : []),
+      ...(hints.length === 0 && !x.dup && !x.dived ? ['<span class="tag ok">不带提醒</span>'] : []),
     ].join('');
-    return `<a class="card${x.hints.length ? ' warn' : ''}${why ? ' drop' : ''}"${url ? ` href="${url}" target="_blank" rel="noopener"` : ''}>${img}<div class="title">${esc(x.title)}</div><div class="meta">${esc(money(x.price))} · 月销 ${esc(x.sales ?? '缺')} · 评论 ${esc(x.reviews ?? '缺')}${x.weightKg == null ? '' : ` · ${esc(x.weightKg)}kg`}</div>${tags ? `<div class="tags">${tags}</div>` : ''}<div class="asin">${esc(x.id)} · ${esc(x.market)}</div>${why && x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</a>`;
+    return `<a class="card${hints.length ? ' warn' : ''}${why ? ' drop' : ''}"${url ? ` href="${url}" target="_blank" rel="noopener"` : ''}>${img}<div class="title">${esc(x.title)}</div><div class="meta">${esc(money(x.price))} · 月销 ${esc(x.sales ?? '缺')} · 评论 ${esc(x.reviews ?? '缺')}${x.weightKg == null ? '' : ` · ${esc(x.weightKg)}kg`}</div>${tags ? `<div class="tags">${tags}</div>` : ''}<div class="asin">${esc(x.id)} · ${esc(x.market)}</div>${why && x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</a>`;
   };
   const sections = [];
   const restored = leads.filter((x) => x.fromWatchlist);
@@ -287,7 +312,7 @@ export function renderHtml(sheet, {imagesDir = null} = {}) {
       id: 'crowded',
       title: `⚠️ 所在类目新人难进`,
       note: '它是所在类目的主流款，而那个类目评论不多的品分不到量；从线索里拿出来的',
-      items: crowded.sort(bySeen),
+      items: [...crowded].sort(bySeen),
       why: true,
       cls: 'muted',
     });
@@ -304,12 +329,12 @@ export function renderHtml(sheet, {imagesDir = null} = {}) {
       id: 'dropped',
       title: '中国卖家不碰',
       note: '从线索 / 备胎里摘出来的，留作参考',
-      items: dropped.sort(bySeen),
+      items: [...dropped].sort(bySeen),
       why: true,
       cls: 'drop',
     });
   if (cutList.length)
-    sections.push({id: 'cut', title: '已剔除', note: '', items: cutList.sort(bySeen), why: true, cls: 'drop'});
+    sections.push({id: 'cut', title: '已剔除', note: '', items: [...cutList].sort(bySeen), why: true, cls: 'drop'});
   const nav = sections.map((s) => `<a href="#${s.id}">${esc(s.title)} <b>${s.items.length}</b></a>`).join('');
   const body = sections
     .map(
@@ -322,7 +347,7 @@ export function renderHtml(sheet, {imagesDir = null} = {}) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>隐赚榜选品汇总（${esc(day)}</title>
+<title>隐赚榜选品汇总（${esc(day)}）</title>
 <style>
 body{margin:0;padding:24px;font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#222;background:#fafafa}
 h1{font-size:22px;margin:0 0 8px}
@@ -360,7 +385,7 @@ footer{margin:36px 0 12px;color:#666;font-size:12px;max-width:900px}
 </head>
 <body>
 <h1>隐赚榜选品汇总（${esc(day)}）</h1>
-<p class="lead">当天 ${sheet.runs.length} 轮真跑的结果并成一份，按${idLabelOf(sheet)}去重。<b>${LEAD_LABEL} ${leads.length} 条</b>（同一种货只算一条）：从没见过 ${stats.bySeen['从没见过'] ?? 0} 条、往日见过 ${(stats.bySeen['往日见过'] ?? 0) + (stats.bySeen['今天前几轮见过'] ?? 0)} 条；不带任何提醒的 ${stats.clean} 条。${crowded.length ? `另有 <b>${crowded.length} 条${CROWDED_LABEL}</b>（所在类目评论不多的品分不到量，单列在后面）。` : ''}${stats.rivals?.found ? `按词找过对手的 <b>${stats.rivals.found} 条</b>（找到对手的 ${stats.rivals.withRivals} 条），${stats.rivals.quiet ? `其中 <b>${stats.rivals.quiet} 条老人焊死</b>（红标，排在各档最后）。` : '没有老人焊死的。'}` : ''}${esc(sourceLineOf(leads))}${carriedNote(stats.carried) ? ` ${esc(carriedNote(stats.carried).replace(/\*\*/g, ''))}` : ''}</p>
+<p class="lead">当天 ${runs.length} 轮真跑的结果并成一份，按${idLabelOf(sheet)}去重。<b>${LEAD_LABEL} ${leads.length} 条</b>（同一种货只算一条）：从没见过 ${bySeenStats['从没见过'] ?? 0} 条、往日见过 ${(bySeenStats['往日见过'] ?? 0) + (bySeenStats['今天前几轮见过'] ?? 0)} 条；不带任何提醒的 ${stats?.clean ?? 0} 条。${crowded.length ? `另有 <b>${crowded.length} 条${CROWDED_LABEL}</b>（所在类目评论不多的品分不到量，单列在后面）。` : ''}${stats?.rivals?.found ? `按词找过对手的 <b>${stats.rivals.found} 条</b>（找到对手的 ${stats.rivals.withRivals} 条），${stats.rivals.quiet ? `其中 <b>${stats.rivals.quiet} 条老人焊死</b>（红标，排在各档最后）。` : '没有老人焊死的。'}` : ''}${esc(sourceLineOf(leads))}${carriedNote(stats?.carried) ? ` ${esc(carriedNote(stats.carried).replace(/\*\*/g, ''))}` : ''}</p>
 <p class="lead">${esc(LEAD_NOTE)}</p>
 ${
   sheet.diveStats?.leads

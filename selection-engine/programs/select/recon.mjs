@@ -1,4 +1,4 @@
-// programs/select/recon.mjs — 侦察阶段（2026-12-01 新增）
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 //
 // 职责：选品流程里有两个接口**从来没被调用过**，而它们回答的正是
 // "我这个新面孔挤得进前两页吗"和"低价带在不在压我"：
@@ -84,7 +84,7 @@ export async function reconStage({adapter, candidates = [], markets = [], limit 
       } catch (err) {
         // 单个品失败不该让整轮崩（同深挖那条纪律）
         c.serpSlots = {error: String(err?.message ?? err).slice(0, 80), keyword: c.mainKeyword};
-        if (err?.name === 'BudgetExceeded' || err?.quota) {
+        if (isBudgetStopError(err)) {
           out.skipped.push('SERP 侦察撞到调用上限');
           break;
         }
@@ -118,7 +118,11 @@ export async function reconStage({adapter, candidates = [], markets = [], limit 
       }
       out.lowPriceMatched = matched;
     } catch (err) {
-      out.skipped.push(`低价带取数失败：${String(err?.message ?? err).slice(0, 60)}`);
+      if (isBudgetStopError(err)) {
+        out.skipped.push('低价带侦察撞到调用上限');
+      } else {
+        out.skipped.push(`低价带取数失败：${String(err?.message ?? err).slice(0, 60)}`);
+      }
     }
   }
 
@@ -147,7 +151,7 @@ export async function reconStage({adapter, candidates = [], markets = [], limit 
         }
       } catch (err) {
         c.shopProfile = {error: String(err?.message ?? err).slice(0, 80)};
-        if (err?.name === 'BudgetExceeded' || err?.quota) {
+        if (isBudgetStopError(err)) {
           out.skipped.push('店铺画像撞到调用上限');
           break;
         }

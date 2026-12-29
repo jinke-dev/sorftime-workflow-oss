@@ -1,4 +1,5 @@
 // collect-steps.mjs — collectStageDataWith 的分段取数 helper（从 collect.mjs 拆出，调用顺序/返回结构逐字不变）
+import {isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {createSelectAdapter} from '../select/adapters/index.mjs';
 import {trafficRows} from './metrics.mjs';
 
@@ -131,11 +132,13 @@ export async function resolveSellerProfile({adapter, call, needs, product, marke
 }
 
 export async function fetchCrossPlatform({adapter, errors, needs, options}) {
-  // 跨平台（10）：同一个词在 4 个平台各搜一遍，比"有没有人卖、价差、量级"
+  // 跨平台（10）：在除当前平台外的其他平台各搜一遍（包含 amazon），比"有没有人卖、价差、量级"
   let crossPlatform = null;
   if (needs.has('crossPlatform') && options.keyword) {
+    const selfPf = String(adapter?.platform ?? options?.platform ?? 'amazon').toLowerCase();
+    const targets = ['amazon', 'walmart', 'shopee', 'temu', 'tiktok'].filter((pf) => pf !== selfPf);
     crossPlatform = [];
-    for (const pf of ['walmart', 'shopee', 'temu', 'tiktok']) {
+    for (const pf of targets) {
       try {
         const ad = await createSelectAdapter(pf, {
           site: pf === 'shopee' ? 'SG' : 'US',
@@ -155,6 +158,7 @@ export async function fetchCrossPlatform({adapter, errors, needs, options}) {
         };
         crossPlatform.push({
           platform: pf,
+          currency: ad.currency ?? 'USD',
           count: products.length,
           priceMedian: med((p) => p.price),
           salesMedian: med((p) => p.salesMonthly),
@@ -164,10 +168,12 @@ export async function fetchCrossPlatform({adapter, errors, needs, options}) {
           authorMedian: pf === 'tiktok' ? med((p) => p.raw?.author_count) : null,
         });
       } catch (err) {
+        if (isBudgetStopError(err)) throw err;
         errors.push({step: 'cross:' + pf, error: String(err?.message ?? err).slice(0, 120)});
         crossPlatform.push({platform: pf, count: 0, error: true});
       }
     }
+    if (crossPlatform.length && crossPlatform.every((x) => x.error)) return null;
   }
   return crossPlatform;
 }
@@ -179,13 +185,15 @@ export async function fetchSocial({call, needs, options, redditSearch, quoraSear
     const kw = String(options.keyword);
     const reddit = await call('redditSearch', () => redditSearch(kw, {page: 1}));
     const quora = await call('quoraSearch', () => quoraSearch(kw, {page: 1}));
-    const posts = Array.isArray(reddit?.posts) ? reddit.posts : [];
-    const engaged = posts.filter((p) => (Number(p.likes) || 0) + (Number(p.replies) || 0) > 0).length;
+    const redditOk = reddit && reddit.dataAvailable !== false && !reddit.error;
+    const posts = redditOk && Array.isArray(reddit.posts) ? reddit.posts : null;
+    const engaged = posts ? posts.filter((p) => (Number(p.likes) || 0) + (Number(p.replies) || 0) > 0).length : null;
+    const quoraList = quora?.items ?? quora?.questions;
     social = {
       keyword: kw,
-      posts: posts.length,
+      posts: posts ? posts.length : null,
       engaged,
-      questions: Array.isArray(quora?.questions) ? quora.questions.length : null,
+      questions: Array.isArray(quoraList) && quora?.dataAvailable !== false ? quoraList.length : null,
     };
   }
   return social;

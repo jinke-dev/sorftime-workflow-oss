@@ -1,5 +1,18 @@
 # 变更记录
 
+## [未发布] — 2026-12-30
+
+### 平台口径与诚实度校准
+- 按真实 Sorftime MCP / CLI 能力极限校准全流程：GB/DE 蓝海如实告警无广告转化率并跳过 USPTO（提示改查 EUIPO / DPMA），`select` 站点能力与非美准入按真实数据开关、去掉隐藏反向截断，US 专属税号/费用限定 `amazon + US`。
+- 重建诚实环节剧本：证据不足（如环节 12 仅给关键词未查专利）如实判`待核`，不再伪造通过。
+- `daily` 拒绝重型算账参数；`brief` 的 Temu 标 `top10` 口径；`heartbeat`、`dive`、`market` / `global-preference`、回测与分析器修正空值/哨兵与缺口诚实度。
+
+### 入口、本地 AI 与报告加固
+- 修复入口参数/布尔解析、`￥` 人民币识别、`safeDecode`；补齐 `sellerSenseInput` 复审标记与空白标题对齐。
+- `askLocal` / `askCloudApi` 重试附带上一轮 `assistant` 回复、缓存命中清零 token/耗时、损坏缓存安全回退；`runtime/state` 检查点脱敏不再截断长文本/深层对象；`blueocean.json` 实报本地/云端 token 统计；修复 HTML 报告与汇总页排序/标题闭合问题。
+- `workflows.json` 补齐 94/95 号别名并重新生成 `docs/工作流总表.md`；从 `catalog.mjs` 拆出 `catalog-flags.mjs` 控制单文件体积（保持零上帝文件）。
+- 补充 `.gitattributes`（规范 LF / cmd CRLF），并重写 `README.md` 精确列出能力边界、平台矩阵、全量功能清单与不做的事。
+
 ## [未发布] — 2026-12-28
 
 ### 选品口径

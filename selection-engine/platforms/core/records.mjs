@@ -1,3 +1,4 @@
+// @ts-check
 // records.mjs — 平台回包空值与单对象校验（Shopee / Temu 等共用）
 /** 平台回“没数据”的几种说法（空哨兵，不当 0/空数组处理） */
 export const EMPTY_SENTINEL = /^(no data available|no relevant data)\.?$/i;

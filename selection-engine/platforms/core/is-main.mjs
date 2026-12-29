@@ -1,3 +1,4 @@
+// @ts-check
 // is-main.mjs — CLI 入口判断集中一处：直接 `node 文件.mjs` 时 true，被 import 时 false。
 // 解析成绝对路径并忽略大小写（Windows 盘符/目录大小写常不一致），替代各入口手写的多种写法。
 import {resolve} from 'node:path';

@@ -2,7 +2,7 @@
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {stats as budgetStats} from '../../../platforms/core/budget.mjs';
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {scanMarketPrior} from './scan-prior.mjs';
 import {scanMarketKeywords} from './scan-keywords.mjs';
 import {fetchMarketRows} from './scan-rows.mjs';
@@ -199,7 +199,7 @@ export async function runMarketScan(ctx) {
         log?.(
           `细分类目 ${m.rec?.name ?? m.rec?.id ?? '?'}：${m.stoppedBy}${where ? `（位置 ${where[1]}:${where[2]}）` : ''}`,
         );
-        if (err instanceof BudgetExceeded) break;
+        if (isBudgetStopError(err)) break;
       }
       // 出满跨类目目标就收手（2026-12-03）：以前要等整批 8 个扫完才判断，前 3 个类目已经各出可做品还要再烧 5 个类目（≈45 次调用）。
       // 现在批内每扫完一个类目就查一次；后面批次的收工判断照旧

@@ -18,6 +18,7 @@
 //   - exposure_time = 商品首次曝光日期（yyyy-MM-dd），可当 onlineDate，但它不是"上架审核日"；
 //   - 没有 list_price / 父体 / 跟卖数 / 变体数 / 排名字段 → 一律 null，不猜。
 import {productRecord, num, int, money, provenance} from '../core/schema.mjs';
+import {TIKTOK_CURRENCY} from './market.mjs';
 import {unwrapListResponse} from '../core/records.mjs';
 
 /** 子类目实测是对象数组 [{name,node_id}]，不是 Amazon 的嵌套数组 */
@@ -71,6 +72,7 @@ export function fromProductItem(p, {site = 'US', tool = 'tiktok_product_search',
     brand: p.brand_name ? String(p.brand_name) : null,
     price: money(p.price),
     listPrice: null, // 实测无 list_price
+    currency: TIKTOK_CURRENCY[site] ?? null,
     salesMonthly: int(p.monthly_sale_count),
     salesMonthlyAmount: money(p.monthly_sale_amount),
     salesYearly: null, // cumulative_sale_count 是累计，不是年度
@@ -85,6 +87,8 @@ export function fromProductItem(p, {site = 'US', tool = 'tiktok_product_search',
     variationCount: null, // 搜索/详情都不给变体数
     sellerCount: null, // 不给跟卖/竞品 listing 数
     buyboxSeller: p.store_name ? String(p.store_name) : null,
+    shopId:
+      p.seller_id !== null && p.seller_id !== undefined && String(p.seller_id) !== '' ? String(p.seller_id) : null,
     onlineDate: p.exposure_time ? String(p.exposure_time) : null,
     rank: null, // 商品级没有类目排名
     taxonomy,
@@ -94,6 +98,8 @@ export function fromProductItem(p, {site = 'US', tool = 'tiktok_product_search',
       managedType: null,
       shopLocType: null,
       shopType: shopTypeOf(p.shop_type),
+      shopId:
+        p.seller_id !== null && p.seller_id !== undefined && String(p.seller_id) !== '' ? String(p.seller_id) : null,
       shopName: p.store_name ? String(p.store_name) : null,
       discount: null,
       discountText: null,

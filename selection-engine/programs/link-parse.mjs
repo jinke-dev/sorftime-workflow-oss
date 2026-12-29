@@ -82,7 +82,14 @@ export function parseLink(input = '') {
   const hit = DOMAINS.find((d) => d.re.test(bare));
   if (!hit) return {ok: false, note: `不认识的平台域名：${host}`, url};
 
-  const path = decodeURIComponent(u.pathname);
+  const safeDecode = (s) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return String(s ?? '');
+    }
+  };
+  const path = safeDecode(u.pathname);
   const platform = hit.platform;
   const site = hit.siteFrom(bare);
   let id = null;
@@ -109,9 +116,9 @@ export function parseLink(input = '') {
   // 商品名 slug：Shopee "Berkley-FireLine-i.111.222"、Temu "utensil-holder-g-..."、亚马逊 /dp/ 前的词
   const slugOf = () => {
     const segs = path.split('/').filter(Boolean);
-    let seg = decodeURIComponent(segs.at(-1) ?? '').replace(/\.html$/, '');
+    let seg = String(segs.at(-1) ?? '').replace(/\.html$/, '');
     // 沃尔玛 /ip/<slug>/<id>：最后一段是纯数字 id，商品名在前一段
-    if (/^[\d]+$/.test(seg) || /^[A-Z0-9]{10}$/.test(seg)) seg = decodeURIComponent(segs.at(-2) ?? '');
+    if (/^[\d]+$/.test(seg) || /^[A-Z0-9]{10}$/.test(seg)) seg = String(segs.at(-2) ?? '');
     const cut = seg.split(/-i\.|-g-/)[0];
     const words = cut.replace(/[^A-Za-z0-9]+/g, ' ').trim();
     // 通用路径词不算商品名（TikTok /shop/product/<id> 这种）

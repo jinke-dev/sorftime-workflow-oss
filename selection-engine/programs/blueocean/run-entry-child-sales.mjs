@@ -1,5 +1,7 @@
 // run-entry-child-sales.mjs — 蓝海入口：多子体候选列子体查子体月销、按代表子体月销补判品级月销带
 // （2026-12-18 从 blueocean.mjs 的入口候选循环拆出；行为不变）
+import {readVariationTrendCache, reuseDaysOf, writeVariationTrendCache} from './reuse-cache.mjs';
+
 export async function resolveEntryChildSales(ctx, es, p, m, st, detailParentAsin, earlyMerged, deferSalesBand) {
   const {
     SITE,
@@ -41,8 +43,18 @@ export async function resolveEntryChildSales(ctx, es, p, m, st, detailParentAsin
         variants: variantsRes,
         asOf: new Date(),
         maxLookups: MAX_CHILD_TREND_LOOKUPS,
-        fetchTrend: (childAsin) =>
-          callCapability(amazonAdapter, 'product.variationSalesTrend', childAsin, {site: SITE}),
+        fetchTrend: async (childAsin) => {
+          const reuseDays = reuseDaysOf(ctx);
+          if (reuseDays > 0 && ctx.REPO) {
+            const hit = readVariationTrendCache(ctx.REPO, SITE, childAsin, {days: reuseDays});
+            if (hit !== null) return hit;
+          }
+          const trend = await callCapability(amazonAdapter, 'product.variationSalesTrend', childAsin, {site: SITE});
+          if (reuseDays > 0 && ctx.REPO && trend !== null && trend !== undefined) {
+            writeVariationTrendCache(ctx.REPO, SITE, childAsin, trend);
+          }
+          return trend;
+        },
       });
     } catch (e) {
       if (isBudgetStop(e)) {

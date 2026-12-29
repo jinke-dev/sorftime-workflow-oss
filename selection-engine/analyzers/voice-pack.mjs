@@ -129,9 +129,13 @@ export function cleanCustomersSay(rec, opts = {}) {
       negative: t.negative,
       content: sliceText(t.content ?? null, 180),
     })),
-    topPositive: base.topPositive
-      .slice(0, 5)
-      .map((t) => ({topic: t.topic, mention: t.mention, positive: t.positive, negative: t.negative})),
+    topPositive: base.topPositive.slice(0, 5).map((t) => ({
+      topic: t.topic,
+      mention: t.mention,
+      positive: t.positive,
+      negative: t.negative,
+      content: sliceText(t.content ?? null, 180),
+    })),
     inconsistentTopics,
     inconsistentCount: inconsistentTopics.length,
     skippedMissingMention,

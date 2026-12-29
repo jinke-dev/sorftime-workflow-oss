@@ -33,6 +33,7 @@ export function offlineEnv() {
   process.env.SORFTIME_CLI_LEDGER = join(dir, 'cli-ledger.jsonl');
   process.env.SORFTIME_LOCAL_LEDGER = join(dir, 'local-ledger.jsonl');
   process.env.SORFTIME_LOCAL_CACHE_DIR = join(dir, 'local-cache');
+  process.env.SORFTIME_CACHE_DIR = join(dir, 'cache');
   process.env.SORFTIME_TRACE_DIR = join(dir, 'traces');
   process.env.SORFTIME_STATE_DIR = join(dir, 'state');
   // 2026-12-09：本地模型没装时的"云端补做"在测试里一律关掉——它会等 harness 里的 AI 写答案，

@@ -35,3 +35,10 @@ npm run format:check # Prettier
 npm run typecheck    # 核心模块类型检查
 npm run secrets:history  # gitleaks 扫整仓与历史
 ```
+
+## 同步到开源版（`sorftime-workflow-oss`）检查清单
+
+1. 排除目录：不复制 `series/`、`out/`、`demo_raw/`、`.workbuddy/`、`.workbuddy-ai/` 与 `.seller-profile.json`。
+2. 保留开源版独有/差异文件：`LICENSE`、`docs/案例-蓝海选品实测.md`、`package.json`（`license: MIT`）、`package-lock.json`、`README.md`、`CHANGELOG.md`。
+3. 核对 `.gitattributes` 已随仓同步（`* text=auto eol=lf`、`*.cmd`/`*.bat` 保持 CRLF），避免 Windows 默认检出造成读文件测试假失败。
+4. 同步后在开源目录执行 `npm test && npm run lint && npm run format:check && npm run typecheck`，确认全绿且无私有路径/凭证/历史数据混入。

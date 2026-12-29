@@ -115,8 +115,12 @@ export const relPath = (abs) => {
 export const safeMaxCalls = (maxCalls) => (Number.isInteger(maxCalls) && maxCalls >= 0 ? maxCalls : 0);
 /** 一次真实采集调用：额度守卫 → 原始响应另存 data/raw/<date>/ → 交给归一化用的留痕 */
 export async function callOnce(platform, date, series, tool, args) {
-  // 文件名带上页码：同一类目第 2 页的原始响应不能盖掉第 1 页（以前的命名就会盖）
-  const key = [args.node_id ?? args.keyword ?? args.name ?? 'x', args.page ? `p${args.page}` : null]
+  // 文件名带上页码与趋势维度（Shopee 多维类目走势共用 node_id）：避免后者覆盖前者
+  const key = [
+    args.node_id ?? args.keyword ?? args.name ?? 'x',
+    args.trend_index ? String(args.trend_index) : null,
+    args.page ? `p${args.page}` : null,
+  ]
     .filter(Boolean)
     .join('-')
     .replace(/[^\w.-]+/g, '_')
@@ -191,8 +195,8 @@ export async function collectPlatform({
     if (isBudgetStopError(e) && session.current) session.partial.push(session.current);
   }
 
-  // 采到东西才写 manifest；manifest 里记清这一轮采了哪几类、哪几类没采完
-  if (session.rowsAdded > 0) {
+  // 采到东西或顺利完成去重后写 manifest；manifest 里记清这一轮采了哪几类、哪几类没采完
+  if (session.rowsAdded > 0 || (!failure && session.rowsSeen > 0)) {
     writeSnapshotManifest(
       platform,
       date,

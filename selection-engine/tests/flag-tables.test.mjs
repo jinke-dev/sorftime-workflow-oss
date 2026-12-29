@@ -19,7 +19,7 @@ const SOURCES = {
   select: ['programs/select.mjs', 'programs/select'],
   stage: ['programs/stage.mjs', 'programs/stage'],
   dive: ['programs/dive.mjs'],
-  market: ['programs/market.mjs'],
+  market: ['programs/market.mjs', 'programs/market/stage34-flow.mjs', 'programs/market/stage4-voice-flow.mjs'],
   brief: ['programs/brief.mjs', 'programs/brief/flow.mjs'],
 };
 // help 各程序自己处理；node_id / name 是"发给接口的参数对象"里的键（collect.mjs 的 callOnce 里参数对象也叫 args）
@@ -59,7 +59,19 @@ const sourceOf = (name) => {
 for (const name of Object.keys(SOURCES)) {
   test(`${name}：程序读了哪些参数，参数表就得登记哪些（不然卖家入口传不进去）`, () => {
     const flags = PROGRAMS[name].flags;
-    const read = [...flagsReadBy(sourceOf(name))].filter((f) => !NOT_FLAGS.has(f));
+    const src = sourceOf(name);
+    const readSet = new Set(flagsReadBy(src));
+    if (name === 'market') {
+      const code = src
+        .split('\n')
+        .filter((l) => !/^\s*\/\//.test(l))
+        .join('\n');
+      for (const m of code.matchAll(/\ba\['([a-z][a-z0-9-]*)'\]/g)) readSet.add(m[1]);
+      for (const m of code.matchAll(/\ba\.([a-z][a-z0-9-]*)\b/g)) {
+        if (m[1] !== 'customersSay') readSet.add(m[1]);
+      }
+    }
+    const read = [...readSet].filter((f) => !NOT_FLAGS.has(f));
     const missing = read.filter((f) => !flags.includes(f));
     assert.deepEqual(
       missing,
@@ -87,6 +99,32 @@ test('blueocean 的命令行白名单不能漏掉参数表里登记的蓝海参�
     [...PROGRAMS.blueocean.flags].sort(),
     '蓝海命令行白名单应与参数表 BLUEOCEAN_FLAGS 完全一致（除 help）',
   );
+});
+
+test('blueocean：参数表与程序源码双向一致（不留死参数、不漏登记）', () => {
+  const files = [here('programs/blueocean.mjs'), ...walk(here('programs/blueocean'))];
+  const code = files
+    .map((f) => readFileSync(f, 'utf8'))
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .filter((l) => !/^\s*(?:\/\/|\*)/.test(l))
+    .join('\n');
+  const read = new Set();
+  for (const re of [
+    /\b(?:arg|optNum|hasArg|boolArg)\(\s*'([a-z][a-z0-9-]*)'/g,
+    /\bswitchOn\(\s*[^,]+,\s*'([a-z][a-z0-9-]*)'/g,
+    /\bflagValue\(\s*[^,]+,\s*'([a-z][a-z0-9-]*)'/g,
+    /\bflagOn\(\s*[^,]+,\s*'([a-z][a-z0-9-]*)'/g,
+    /\bargv\.includes\(\s*'--([a-z][a-z0-9-]*)'/g,
+  ]) {
+    for (const m of code.matchAll(re)) if (m[1] !== 'help') read.add(m[1]);
+  }
+  const flags = PROGRAMS.blueocean.flags;
+  const missing = [...read].filter((f) => !flags.includes(f));
+  assert.deepEqual(missing, [], `blueocean 在读但未登记：${missing.join(' ')}`);
+  const dead = flags.filter((f) => !read.has(f) && !code.includes(`'${f}'`));
+  assert.deepEqual(dead, [], `blueocean 参数表登记了但源码里没人读：${dead.join(' ')}`);
 });
 
 test('参数表没有重复项（重复说明补表时抄重了）', () => {

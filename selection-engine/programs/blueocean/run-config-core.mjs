@@ -17,23 +17,46 @@ import {
  */
 export function buildEntryPolicyOverrides({
   mode = null,
+  modeChanged = null,
   flagOn = () => false,
   resolvedLines = {},
   policyBase = {},
+  profilePrefs = null,
   variationExplicit = false,
 } = {}) {
+  const changedSet =
+    modeChanged instanceof Set
+      ? modeChanged
+      : Array.isArray(modeChanged)
+        ? new Set(modeChanged)
+        : mode && mode !== '精铺'
+          ? new Set(['ageMaxMonths', 'priceMin', 'priceMax', 'salesMin', 'salesMax'])
+          : new Set();
+  const hasExplicitPref = (k) => profilePrefs && profilePrefs[k] !== undefined && profilePrefs[k] !== null;
+  const pick = (flag, lineKey, baseKey, prefKey = null) => {
+    if (flagOn(flag)) return resolvedLines[lineKey];
+    if (prefKey && hasExplicitPref(prefKey)) return profilePrefs[prefKey];
+    if (changedSet.has(lineKey)) return resolvedLines[lineKey];
+    return policyBase[baseKey];
+  };
   const overrides = {};
-  const pick = (flag, lineKey, baseKey) => (mode || flagOn(flag) ? resolvedLines[lineKey] : policyBase[baseKey]);
-  if (mode || flagOn('age-max-months'))
+  if (flagOn('age-max-months') || changedSet.has('ageMaxMonths'))
     overrides.ageMaxMonths = {value: pick('age-max-months', 'ageMaxMonths', 'ageMaxMonths')};
-  if (mode || flagOn('price-min') || flagOn('price-max'))
+  if (
+    flagOn('price-min') ||
+    flagOn('price-max') ||
+    hasExplicitPref('priceMin') ||
+    hasExplicitPref('priceMax') ||
+    changedSet.has('priceMin') ||
+    changedSet.has('priceMax')
+  )
     overrides.priceBand = {
       value: {
-        min: pick('price-min', 'priceMin', 'priceMin'),
-        max: pick('price-max', 'priceMax', 'priceMax'),
+        min: pick('price-min', 'priceMin', 'priceMin', 'priceMin'),
+        max: pick('price-max', 'priceMax', 'priceMax', 'priceMax'),
       },
     };
-  if (mode || flagOn('sales-min') || flagOn('sales-max'))
+  if (flagOn('sales-min') || flagOn('sales-max') || changedSet.has('salesMin') || changedSet.has('salesMax'))
     overrides.salesBand = {
       value: {
         min: pick('sales-min', 'salesMin', 'salesMin'),
@@ -58,9 +81,11 @@ async function resolvePolicyForProfile({PROFILE, POLICY_BASE, PROFILE_BASE, MODE
     Object.prototype.hasOwnProperty.call(PROFILE_BASE.constraints ?? {}, 'maxVariationCount');
   const ENTRY_OVERRIDES = buildEntryPolicyOverrides({
     mode: MODE,
+    modeChanged: RESOLVED.changed,
     flagOn: hasArg,
     resolvedLines: RESOLVED.lines,
     policyBase: POLICY_BASE,
+    profilePrefs: PROFILE.parsed?.preferences ?? null,
     variationExplicit,
   });
   try {
@@ -89,12 +114,19 @@ export async function loadConfigCore() {
   const {MODE, SEASON_OFF, RESOLVED} = resolvePlaybookLines(rules);
   const scan = parseScanArgNumbers(MODE, rules.MODE_QUANTITY);
   const site = await resolveSiteAndFx();
-  const {PROFILE_INPUT, PROFILE_BASE} = readProfileInput(site.SITE, site.CAPITAL_CAP_CNY);
+  const {PROFILE_INPUT, PROFILE_BASE} = readProfileInput(site.SITE, site.CAPITAL_CAP_CNY, site.USD_CNY_RATE);
   const {
     profile: PROFILE,
     policy: POLICY_BASE,
     assumptions: PROFILE_ASSUMPTIONS,
-  } = site.buildProfileFull(PROFILE_INPUT);
+  } = site.buildProfileFull({
+    ...PROFILE_INPUT,
+    fxRates: {
+      USD: site.USD_CNY_RATE,
+      GBP: site.cnyPerCurrency(site.LIVE_FX, 'GBP'),
+      EUR: site.cnyPerCurrency(site.LIVE_FX, 'EUR'),
+    },
+  });
   attachSuggestedDirections(PROFILE, site.SITE, site.suggestDirections, site.tabooHits);
   const {POLICY, ENTRY_POLICY, WANT} = await resolvePolicyForProfile({
     PROFILE,

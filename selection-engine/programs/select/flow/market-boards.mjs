@@ -1,5 +1,5 @@
 // 从 flow.mjs 拆出的子模块（F-008 文件规模治理）：market-boards.mjs
-import {BudgetExceeded} from '../../../platforms/core/budget.mjs';
+import {isBudgetStopError} from '../../../platforms/core/budget.mjs';
 import {isMissing, mergeBoards, toRow, withBoard} from '../rules.mjs';
 
 /** 机会榜（有口径含义的榜）：逐词逐页取；每张榜内部就是榜内名次 */
@@ -26,7 +26,7 @@ export async function stageBoards({
       try {
         res = await adapter.listBoard({nodeId, term: name, page, priceMin, priceMax, salesMin, salesMax});
       } catch (err) {
-        if (!(err instanceof BudgetExceeded)) throw err;
+        if (!isBudgetStopError(err)) throw err;
         stoppedBy = '调用上限';
         break;
       }
@@ -70,7 +70,7 @@ export async function pullIndexPage({
   try {
     res = await adapter.listBoard({term, page, priceMin, priceMax, salesMin, salesMax});
   } catch (err) {
-    if (!(err instanceof BudgetExceeded)) throw err;
+    if (!isBudgetStopError(err)) throw err;
     return {rows: [], pageCount: null, stoppedBy: '调用上限'};
   }
   if (!res || !Array.isArray(res.products))
@@ -138,7 +138,7 @@ export async function stageBestSellers({
         shippingType,
       });
     } catch (err) {
-      if (!(err instanceof BudgetExceeded)) throw err;
+      if (!isBudgetStopError(err)) throw err;
       stoppedBy = '调用上限';
       break;
     }
@@ -175,7 +175,7 @@ export async function stageDetails({adapter, ids, log}) {
       calls += 1;
     } catch (err) {
       // 额度用完就停在已经拿到的部分；别把整轮报告弄丢
-      if (err instanceof BudgetExceeded) break;
+      if (isBudgetStopError(err)) break;
     }
     found.set(id, one ?? {id, fulfillmentFee: null, missing: true});
     log?.(

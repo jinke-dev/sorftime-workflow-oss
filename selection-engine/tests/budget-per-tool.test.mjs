@@ -54,11 +54,28 @@ const fire = async (tool, args = {}) => {
 };
 
 test('① 单价表：表里的工具按留痕实测单价 × 余量，表外的按平台保守单价、不再叠加余量', () => {
-  assert.equal(CREDIT_PER_TOOL_AS_OF, '2026-12-23');
+  assert.equal(CREDIT_PER_TOOL_AS_OF, '2026-12-30');
   assert.equal(CREDIT_TOOL_MARGIN, 1.5);
   assert.deepEqual(Object.fromEntries(Object.entries(CREDIT_PER_TOOL).map(([k]) => [k, creditMeasuredForTool(k)])), {
     common_usage_query: 0,
     product_detail: 1,
+    product_content: 1,
+    product_traffic_terms: 5,
+    product_search_from_name: 2,
+    product_trend: 2,
+    product_variations: 6,
+    product_sp_ad_structure: 6,
+    keyword_detail: 2,
+    keyword_search_results: 2,
+    keyword_trend: 2,
+    product_ranking_trend_by_keyword: 2,
+    seller_search: 2,
+    seller_detail: 2,
+    ali1688_product_request: 6,
+    ali1688_product_search: 2,
+    ali1688_product_search_from_image: 6,
+    ali1688_similar_product: 6,
+    ali1688_product_variations: 6,
     category_keywords: 1,
     potential_product: 2,
     category_report: 2,
@@ -66,6 +83,9 @@ test('① 单价表：表里的工具按留痕实测单价 × 余量，表外的
     category_search_from_product_name: 2,
     category_trend: 25,
     category_search_from_top_node: 1,
+    'cli:CoinQuery': 0,
+    'cli:KeywordSearchRealtimeRequestStatusQuery': 0,
+    'cli:KeywordSearchRealtimeRequestCollection': 0,
     'cli:SimilarProductRealtimeRequestStatusQuery': 0,
     'cli:SimilarProductRealtimeRequestCollection': 0,
     'cli:AlexaQuestionsCollectionStatusQuery': 0,
@@ -90,6 +110,10 @@ test('① 单价表：表里的工具按留痕实测单价 × 余量，表外的
     product_customers_say: 1,
     similar_product_feature: 5,
     'cli:AlexaQuestionsCollection': 5,
+    tiktok_product_trend: 5,
+    temu_product_trend: 5,
+    shopee_category_request: 10,
+    ali1688_category_tree: 5,
   });
   assert.equal(creditForTool('product_detail', {platform: 'amazon'}), 1.5);
   // 查状态 / 取结果两步实测 0 积分（12 分钟轮询余额不变）；2026-12-23 实测新建采集任务 5 积分/个（3 个批次共扣 15），记账按单价×1.5 余量
@@ -108,7 +132,8 @@ test('① 单价表：表里的工具按留痕实测单价 × 余量，表外的
     1.5,
     '安全行业直筛：每次 1 分 × 余量',
   );
-  assert.equal(creditForTool('seller_detail', {platform: 'amazon'}), 6, '表外的工具：亚马逊保守单价');
+  assert.equal(creditForTool('seller_detail', {platform: 'amazon'}), 3, 'seller_detail 已入表：2 × 余量 1.5');
+  assert.equal(creditForTool('unlisted_amazon_tool', {platform: 'amazon'}), 6, '表外的工具：亚马逊保守单价');
   assert.equal(creditForTool('shopee_product_search', {platform: 'shopee'}), 2);
   assert.equal(creditForTool('whatever', {}), 5, '没说平台：按默认保守单价');
 });
@@ -217,9 +242,13 @@ test('⑤ 批准后额度线不拦：--approve-credits 的轮次只受调用上�
 test('⑥ CLI 调用：先按平台的保守单价记一笔，回包带实际消耗就换成实际值', () => {
   unapproved({label: 'cli', maxCalls: 50, platform: 'amazon'});
   chargeCli('CoinQuery');
-  assert.equal(stats().creditUsed, 6);
+  assert.equal(stats().creditUsed, 0, 'CoinQuery 在免费表里：直接记 0');
   recordCliConsumed('CoinQuery', 0, {ms: 10});
-  assert.equal([stats().creditUsed, stats().creditUsedMeasured].join(','), '0,0', '免费的余额查询：换成实际值 0');
+  assert.equal([stats().creditUsed, stats().creditUsedMeasured].join(','), '0,0');
+  chargeCli('UnknownFreeQuery');
+  assert.equal(stats().creditUsed, 6);
+  recordCliConsumed('UnknownFreeQuery', 0, {ms: 10});
+  assert.equal([stats().creditUsed, stats().creditUsedMeasured].join(','), '0,0', '未登记的免费查询：换成实际值 0');
   chargeCli('ProductList');
   recordCliConsumed('ProductList', 3, {ms: 10});
   assert.equal([stats().creditUsed, stats().creditUsedMeasured].join(','), '3,3');

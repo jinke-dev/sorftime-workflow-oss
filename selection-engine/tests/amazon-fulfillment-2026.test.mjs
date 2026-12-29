@@ -89,11 +89,13 @@ test('小号标准：非旺季有价，旺季未录 → null + missing（不用�
   assert.equal(smallStandardFee(0.5, 'peak'), null);
 });
 
-test('小号标准被体积重顶过 1 磅 → 改按大号标准，不套小号表', () => {
+test('小号标准：仅按实重计费（不套 2 英寸底高与体积重）；无序尺寸先排序', () => {
   const r = amazonFulfillment2026({weightLb: 0.5, dimsIn: [10, 8, 0.5], window: 'non-peak', date: '2026-11-01'});
-  assert.equal(r.tier, 'large-standard');
-  assert.ok(r.warnings.some((w) => /超过小号标准/.test(w)));
-  assert.equal(r.baseFeeUsd, 5.04, '计费重 1.15 磅落在 1–1.25 磅档');
+  assert.equal(r.tier, 'small-standard');
+  assert.equal(r.baseFeeUsd, 3.54, '按实重 0.5 磅查小号标准非旺季表价');
+
+  const sw = shippingWeight({actualWeightLb: 0.5, dimsIn: [0.5, 10, 8]});
+  assert.equal(sw.heightUsedIn, 2, 'shippingWeight 必须先排序，最短边 0.5 才按 2 英寸托底');
 });
 
 test('缺尺寸：不能定分段就 null，不猜；显式指定分段才算并标 partial', () => {

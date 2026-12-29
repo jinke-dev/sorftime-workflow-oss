@@ -241,28 +241,28 @@ export function checkPlaybookFit(mode, profile = DEFAULT_PROFILE) {
  */
 export function estimateCredits(steps = [], platform = 'amazon') {
   let calls = 0;
+  let stepCredits = 0;
   let blueoceanCredits = 0;
   for (const s of steps) {
     const step = typeof s === 'string' ? {stage: {blockKey: s}} : (s ?? {});
     const key = String(step.stage?.blockKey ?? step.stage?.key ?? '');
     const program = step.stage?.program ?? (key === 'select' || key === 'selection' ? 'select' : 'stage');
-    // 蓝海按自定积分硬预算控上限（不是 --max 调用数）：预估按它报，才会被 6000 审批闸拦下
+    // 蓝海按自定积分硬预算控上限（不是 --max 调用数）：预估按它报，才会被审批闸拦下
     if (program === 'blueocean') {
       const cb = Number(step.args?.['credit-budget']);
       blueoceanCredits += Number.isFinite(cb) && cb > 0 ? cb : BLUEO_CREDIT_BUDGET;
       continue;
     }
     const explicit = Number(step.args?.max);
-    if (Number.isFinite(explicit) && explicit > 0) {
-      calls += Math.trunc(explicit);
-      continue;
-    }
-    calls += defaultMaxCalls(program);
+    const stepCalls = Number.isFinite(explicit) && explicit > 0 ? Math.trunc(explicit) : defaultMaxCalls(program);
+    const stepPer = creditFloorPerCallFor(String(step.args?.platform ?? platform).toLowerCase());
+    calls += stepCalls;
+    stepCredits += stepCalls * stepPer;
   }
   const per = creditFloorPerCallFor(platform);
   return {
     calls,
-    credits: Math.round(calls * per) + blueoceanCredits,
+    credits: Math.round(stepCredits) + blueoceanCredits,
     per,
     ...(blueoceanCredits ? {blueoceanCredits} : {}),
   };

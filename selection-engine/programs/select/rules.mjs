@@ -11,6 +11,7 @@ import {NARROW, isMissing, round} from './rules-data.mjs';
 // 这两个文件只回答"这个数在行业内算不算离谱""这条链要几张纸"，**不新增否决线**——
 // 它们的作用是防止绝对阈值误杀（服装 20% 被判"退货率高"就是典型误杀）。
 import {assessCertification} from '../../knowledge/certification-matrix.mjs';
+import {nonUsChecks} from '../../knowledge/certification-non-us.mjs';
 import {assessReturnRate, OFFICIAL_RULES} from '../../knowledge/return-rate-benchmarks.mjs';
 // 退货归因（2026-11-27 接）：退货率高不只说"高"，要能说"先查哪一类、能不能救"。
 import {diagnoseReturnCauses, RETURN_REASONS} from '../../knowledge/return-reasons.mjs';
@@ -232,9 +233,21 @@ function pushPatternChecks(c, check) {
   }
 }
 
-function pushCertificationChecks(c, check) {
+function pushCertificationChecks(c, check, opts = {}) {
   // 认证（2026-11-27 接入）：命中不等于不能做，等于这条链多几张纸、多几周。
   // 所以只进 check，绝不进 stop——真正的一票否决在 category-rules 的黑名单与 product-rules 的共识否决里。
+  const site = String(opts.site ?? c.site ?? 'US').toUpperCase();
+  if (site !== 'US') {
+    const res = nonUsChecks({sites: [site], title: c.title ?? '', category: c.market ?? ''});
+    const hardNames = (res?.hard ?? []).map((r) => r?.name ?? String(r));
+    const softNames = [...(res?.soft ?? []), ...(res?.opsObligations ?? [])].map((r) => r?.name ?? String(r));
+    if (hardNames.length)
+      check.push(`非美国站认证（${site}）：${hardNames.join('、')}（需核当地法规与周期，本库不编）`);
+    if (softNames.length) check.push(`非美国站合规义务（${site}）：${softNames.join('、')}`);
+    if (!hardNames.length && !softNames.length)
+      check.push(`认证（${site}）：本矩阵未认出强制品类项，仍需人工核当地合规`);
+    return;
+  }
   const cert = assessCertification({title: c.title ?? '', category: c.market ?? ''});
   const certHits = cert.hits.filter((h) => h.certGate !== false);
   const labelHits = cert.hits.filter((h) => h.certGate === false);
@@ -325,7 +338,7 @@ function pushMiscChecks(c, check) {
 }
 
 /** 行动条件与停止条件：每条对应一个已算出的数；取不到的写进"待核"，不替它下结论 */
-export function decide(c, productNarrow = NARROW.product, marketNarrow = NARROW.market) {
+export function decide(c, productNarrow = NARROW.product, marketNarrow = NARROW.market, opts = {}) {
   const go = [];
   const stop = [];
   const check = [];
@@ -334,7 +347,7 @@ export function decide(c, productNarrow = NARROW.product, marketNarrow = NARROW.
   pushPlatformGateCheck(c, check);
   pushAdStrategyChecks(c, check);
   pushPatternChecks(c, check);
-  pushCertificationChecks(c, check);
+  pushCertificationChecks(c, check, opts);
   pushStarAndGrowthChecks(c, productNarrow, go, stop, check);
   pushPatentAndSupplyChecks(c, stop, check);
   pushSignalChecks(c, check);

@@ -1,5 +1,5 @@
 // programs/select/select-flags.mjs — 选品专利初筛相关开关
-import {intArg} from '../shared.mjs';
+import {flagOn, intArg} from '../shared.mjs';
 
 /**
  * 专利全量初筛的开关（2026-11-30，纯函数，测试不用起整个 CLI）。
@@ -13,7 +13,7 @@ import {intArg} from '../shared.mjs';
  */
 export function patentScreenFlags({platform, args = {}} = {}) {
   const isAmazon = String(platform) === 'amazon';
-  const explicitlyOff = args['no-patent-screen'] === true;
+  const explicitlyOff = flagOn(args['no-patent-screen']);
   return {
     patentScreen: isAmazon && !explicitlyOff,
     patentScreenLimit: intArg(args['patent-screen-limit'], 20),

@@ -43,7 +43,7 @@ test('六份新知识文件自检全绿', () => {
     ['平台红线', penaltyAudit()],
   ]) {
     assert.ok(audit.ok, `${name}：${audit.problems.join('；')}`);
-    assert.equal(audit.asOf, '2026-11-27');
+    assert.equal(audit.asOf, name === '非美国站合规' ? '2026-12-30' : '2026-11-27');
   }
 });
 
