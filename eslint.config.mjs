@@ -28,6 +28,10 @@ export default [
       'no-shadow': 'error',
     },
   },
+  {
+    files: ['selection-engine/web/public/**/*.js'],
+    languageOptions: {ecmaVersion: 'latest', sourceType: 'module', globals: {...globals.browser}},
+  },
   ...tseslint.config({
     files: ['**/*.{ts,tsx,mts,cts}'],
     extends: [...tseslint.configs.recommended],

@@ -2,7 +2,7 @@
 import {guardedCall, isBudgetStopError} from '../../platforms/core/budget.mjs';
 import {num} from '../../platforms/core/schema.mjs';
 import {parseWholesaleTiers, unitPriceAtQty} from '../../platforms/ali1688/price-tiers.mjs';
-import {quoteFit, packMultiplier, materialFit} from '../quote-fit.mjs';
+import {quoteFit, packMultiplier, materialFit, inferQuoteBasis} from '../quote-fit.mjs';
 import {recordManualLeadCandidate} from './manual-leads.mjs';
 
 export function createQuoteFrom(ctx) {
@@ -164,6 +164,8 @@ export function createQuoteFrom(ctx) {
         // 阶梯价按散件数查：给了采购组数就换算成散件（组数 × 每包件数），否则沿用 --qty
         const qty = purchase.quoteQty ?? num(opts.quantity) ?? moq;
         const unit = unitPriceAtQty(tiers, qty);
+        const effPackCount = ctx.effectivePackCount ?? ctx.itemsPerPackageEarly ?? 1;
+        const inferredQuoteBasis = inferQuoteBasis(offerTitle, productTitle, effPackCount);
         log.push({
           step: `ali1688.product_request:${cand.productId}`,
           ok: Boolean(unit?.unitPriceCny),
@@ -171,6 +173,25 @@ export function createQuoteFrom(ctx) {
           source,
         });
         if (unit?.unitPriceCny) {
+          if (inferredQuoteBasis === 'single' && effPackCount >= 10 && unit.unitPriceCny < 1) {
+            recordManualLeadCandidate(screenState, {
+              productId: cand.productId,
+              title: offerTitle,
+              url: d.url ?? cand.url,
+              listedPriceCny: num(cand.listedPrice) ?? num(d.price),
+              detailPriceCny: num(d.price),
+              moq,
+              reason: `疑似单颗/单件低价引流报价（¥${unit.unitPriceCny}，目标约 ${effPackCount} 件套装）`,
+              priority: 1,
+            });
+            log.push({
+              step: `ali1688.product_request:${cand.productId}`,
+              ok: false,
+              error: `疑似单颗/单件低价引流报价（¥${unit.unitPriceCny}）`,
+            });
+            logFn?.(`1688 报价 ${cand.productId} 疑似单颗/单件低价引流（¥${unit.unitPriceCny}），跳过`);
+            continue;
+          }
           const rec = {
             productId: cand.productId,
             title: String(d.title ?? cand.title ?? '').slice(0, 80),
@@ -196,6 +217,8 @@ export function createQuoteFrom(ctx) {
             quantity: qty,
             unitPriceCny: unit.unitPriceCny * packMult,
             packMultiplier: packMult > 1 ? packMult : null,
+            inferredQuoteBasis:
+              inferredQuoteBasis === 'package' ? 'package' : inferredQuoteBasis === 'single' ? 'single' : null,
             note: packMult > 1 ? `多件装：报价按 ${packMult} 倍换算成整套成本（${unit.note ?? '阶梯价'}）` : unit.note,
             tierCount: tiers.tierCount,
             quantityBasis: tiers.quantityBasis,

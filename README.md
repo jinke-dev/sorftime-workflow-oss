@@ -17,7 +17,7 @@
 
 | 维度 | 真实具备的能力 | 明确没有 / 不做的事 |
 | --- | --- | --- |
-| 运行形态 | 本地命令行（CLI）工具集，单次调用、用完退出 | **不是** Web 服务、SaaS 后台、桌面 GUI 或浏览器插件；无 HTTP API、无数据库 |
+| 运行形态 | 本地命令行（CLI）工具集，附可选单机本地可视化指挥舱（`npm run ui`，仅绑 `127.0.0.1`、CSRF 保护） | **不是** 托管 SaaS / 公网 Web 服务、多用户后台、桌面安装包或浏览器插件；无数据库、无对外 HTTP API |
 | 数据通道 | 只读调用 Sorftime MCP（主力）与 `sorftime-cli`（补充）；原始返回追加留痕，调用记账写入台账 | **不执行任何电商后台写操作**（不上架、不改 Listing、不调广告竞价、不下单、不绕登录/反爬） |
 | 报告产物 | 输出 Markdown、JSON 和静态单文件 `report.html`（双击浏览器打开） | 无在线多人协作后台、无实时监控推送大屏 |
 | 成本与算账 | 确定性程序算账、预算守卫、余额预检、跨轮复用、断点续跑 | **不承诺盈利**，也不保证每轮一定能选出合格品；花掉的积分照扣 |
@@ -101,13 +101,14 @@
 | 脚本 | 作用 | 是否默认花积分 |
 | --- | --- | :---: |
 | `selection-engine/programs/setup.mjs` | 环境自检、秘钥配置路径说明、本地/云端 AI 指引 | 0 积分 |
+| `selection-engine/programs/ui.mjs` | 本地可视化指挥舱（`npm run ui`，仅 `127.0.0.1`）：一键配 MCP/CLI/AI 密钥、大白话出计划、启动与实时日志、报告预览、记分牌结果录入 | 启动 0 积分 |
 | `selection-engine/programs/daily.mjs` | 日常初筛轮次（加 `--dry` 只预估；拒绝重型算账参数 `--deep`） | `--dry` 为 0 积分 |
 | `selection-engine/programs/heartbeat.mjs` | 每日心跳：知识库保质期、快照新鲜度、记分牌到期提醒、出日报、本地备份 | 默认 0 积分（`--collect` 才采快照） |
 | `selection-engine/programs/html-report.mjs` | 给已有蓝海/选品结果目录补生成单文件 `report.html` | 0 积分 |
 | `selection-engine/programs/harness-bridge.mjs` | 无本地模型时，列出/查看待答云端任务、离线合并 AI 看图复核结果 | 0 积分 |
 | `selection-engine/audit/consolidate-picks.mjs` | 合并多轮选品结果并去重 | 0 积分 |
 | `selection-engine/audit/leads-pipeline.mjs` | 对初筛线索单独推进深挖算账（`--dive=N`） | 视参数 |
-| `selection-engine/audit/track-picks.mjs` | 观察名单基线登记（`--baseline`）与后续涨跌复查（`--check`） | `--baseline` 为 0 积分 |
+| `selection-engine/audit/track-picks.mjs` | 观察名单基线登记（`--baseline`）、真实卖货结果登记（`--outcome`，满闭环样本才算胜率）与后续涨跌复查（`--check`） | `--baseline` / `--outcome` / `--report` 为 0 积分 |
 
 ---
 
@@ -125,7 +126,7 @@ flowchart LR
 ```
 
 - **候选等级（只有 A / B / C + 淘汰品）**：只统计未解决真缺口与警示结论合计——**A=0、B=1、C=2**；合计 ≥3 项或命中红牌（如外观在权视觉判 A 高度相似）不再给字母等级，直接标为**淘汰品**（转 `rejected`，不进最终候选、不生成 FTO）。旧落盘 D 级仅兼容读取。
-- **1688 报价等级（独立口径 `A/B/C/D`）**：B 级只是相似品挂牌参考价，未验证同款/库存，下单前必须按报告末尾人工核价线索复核实价。
+- **1688 报价等级（独立口径 `A/B/C/D`）与规格对齐**：B 级只是相似品挂牌参考价，未验证同款/库存；中位数前会做件数/材质核验，分离整套价与单件价（避免重复乘件数），拦截多件装 `<¥1` 单颗引流价与 `>15` 倍异常价差。下单前仍须按报告末尾人工核价线索复核实价。
 - **积分与中断保护**：
   - 蓝海开跑前免费查账户余额；未显式传 `--credit-budget` 时按 `余额 − 留 500` 封顶，不足 `500` 不跑；`--max` 默认 `4000`。
   - 跨轮复用 `--reuse-days=7`（0=关闭）：窗口内规则指纹一致的隐赚榜、商品详情、已深查结论自动复用（0 积分重核）；待核项不复用。
@@ -152,6 +153,7 @@ flowchart LR
 ### 2. 先看菜单与预估（0 积分）
 
 ```bash
+npm run ui                                          # 打开本地可视化指挥舱（仅 127.0.0.1，0 积分启动）
 node selection-engine/programs/setup.mjs            # 环境自检与配置指引
 node selection-engine/programs/run.mjs --menu       # 14 个环节菜单
 node selection-engine/programs/run.mjs --list       # 全部工作流（14 + 57 + 38）

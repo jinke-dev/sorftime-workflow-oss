@@ -7,7 +7,7 @@
 
 1. `npm ci`（Node 版本见 `.nvmrc`）。
 2. `node selection-engine/programs/setup.mjs`：0 积分检查环境，大白话说明 Sorftime 秘钥去哪拿（sorftime.com 登录 → Sorftime Enterprise Solutions 中心 → 激活 MCP 服务）、本地模型/云端 AI 怎么选、积分怎么算。
-3. 看菜单：`node selection-engine/programs/run.mjs --menu`；看一轮预估不花钱：`node selection-engine/programs/daily.mjs --dry`。
+3. 看菜单：`node selection-engine/programs/run.mjs --menu`；看一轮预估不花钱：`node selection-engine/programs/daily.mjs --dry`；可视化本地控制台（仅 `127.0.0.1`，可一键配 MCP/CLI 密钥、出计划、看报告与记分牌）：`npm run ui`。
 
 **说话口径**：不承诺盈利，不写“保证选出品”，也不说“什么都做不了”——如实说这轮数据下没看到符合条件的、原因和缺什么。花积分前先说清预计用多少、花在哪、可能一个都选不出来（积分照扣），用户同意再跑。跑完说清实际调用/积分、token 口径和报告位置（蓝海/选品自动生成 `report.html`）。
 
@@ -70,5 +70,7 @@ node selection-engine/programs/daily.mjs --dry
 node selection-engine/programs/daily.mjs --platform=amazon
 node selection-engine/programs/heartbeat.mjs             # 每日心跳（默认 0 积分）
 node selection-engine/programs/blueocean.mjs --help      # 蓝海用法与参数（0 积分）
+npm run ui                                               # 本地可视化指挥舱（仅 127.0.0.1）
+node selection-engine/audit/track-picks.mjs --outcome --asin=<ASIN> --stage=sampling   # 记分牌真实结果登记（0 积分）
 npm test && npm run lint && npm run typecheck
 ```

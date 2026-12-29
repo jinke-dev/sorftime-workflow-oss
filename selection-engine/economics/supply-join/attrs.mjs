@@ -42,13 +42,13 @@ export function parseWeightKg(text) {
  * Item Weight 常是整包重量（如 6 件套共 3.21kg），必须除以 Number of Items。
  * @returns {{weightKgPerUnit:number|null, packageWeightKg:number|null, itemCount:number|null, rawText:string|null, basis:string}}
  */
-export function extractWeightKg(contentRaw) {
+export function extractWeightKg(contentRaw, {title = ''} = {}) {
   const d = contentRaw?.data ?? contentRaw ?? {};
   const pairs = [...parseAttrPairs(d.product_info), ...parseAttrPairs(d.property)];
   const find = (re) => pairs.find((p) => re.test(p.name));
   const w = find(/^(item\s*weight|product\s*weight|shipping\s*weight)$/i) ?? find(/weight/i);
-  // 件数用统一口径：Number of Items / Pieces / Unit Count / Package Quantity 都认（旧代码漏了 Pieces）
-  const count = itemsPerPackageFrom({attributes: pairs});
+  // 件数用统一口径：Number of Items / Pieces / Unit Count / Package Quantity 都认（旧代码漏了 Pieces）；属性缺失时回退标题件数
+  const count = itemsPerPackageFrom({attributes: pairs, title});
   const itemCount = count.source === 'assumed' ? null : count.itemsPerPackage;
 
   const packageWeightKg = w ? parseWeightKg(w.value) : null;

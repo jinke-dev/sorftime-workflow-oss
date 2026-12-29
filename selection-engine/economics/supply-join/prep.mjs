@@ -3,6 +3,7 @@ import {guardedCall} from '../../platforms/core/budget.mjs';
 import {num} from '../../platforms/core/schema.mjs';
 import {runTask} from '../../local/tasks.mjs';
 import {extractWeightKg, purchasePackages} from './attrs.mjs';
+import {itemsPerPackageFrom} from '../pack-unit.mjs';
 
 export async function prepareSupplyJoin(opts = {}) {
   const {
@@ -79,7 +80,7 @@ export async function prepareSupplyJoin(opts = {}) {
     // 结果账卡在"缺拿货价"。product_content 的 main_image 常是数组（整组图），把后面的也留着轮着搜。
     const more = Array.isArray(cd?.main_image) ? cd.main_image : [];
     imageCandidates = [...new Set([imageUrl, ...more].filter((u) => typeof u === 'string' && u))].slice(0, 3);
-    const w = extractWeightKg(content);
+    const w = extractWeightKg(content, {title: product?.title ?? marketRec?.title ?? ''});
     if (weight.weightKgPerUnit === null) {
       weight = {...w, basis: `${w.basis}（source: mcp）`};
     } else {
@@ -98,6 +99,11 @@ export async function prepareSupplyJoin(opts = {}) {
   // 老写法拿 floor(qty ÷ 每包件数) 当组数：一组 31 件的钩针套装，150 散件折成 4 组，
   // ¥470 最低运费全压在 4 组上，单件头程被判 $16（实际买 50 组是 $1.3），直接把品误判成亏本。
   const itemsPerPackageEarly = weight.itemCount && weight.itemCount > 1 ? weight.itemCount : 1;
+  const titleCountInfo = itemsPerPackageFrom({title: product?.title ?? marketRec?.title ?? ''});
+  const effectivePackCount = Math.max(
+    itemsPerPackageEarly,
+    titleCountInfo.source === 'title' ? titleCountInfo.itemsPerPackage : 1,
+  );
   const purchase = purchasePackages({
     quantity: num(opts.quantity),
     packages: opts.packages,
@@ -177,6 +183,7 @@ export async function prepareSupplyJoin(opts = {}) {
     imageUrl,
     imageCandidates,
     itemsPerPackageEarly,
+    effectivePackCount,
     purchase,
     detailCap,
     seen,

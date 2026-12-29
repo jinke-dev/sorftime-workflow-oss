@@ -2,6 +2,11 @@
 
 ## [未发布] — 2026-12-30
 
+### 1688 规格核价、记分牌真实结果与本地指挥舱
+- 加固 1688 规格/套数对齐：`quote-fit.mjs` 新增显式单位件数提取、`isKitProduct` 与 `inferQuoteBasis`（区分单颗引流价与整套价），`b-grade.mjs` 拦截多件装 `<¥1` 引流价与 `>15` 倍价差并先做件数/材质筛选，`landed.mjs` 避免整套价重复乘件数，`quote-grade.mjs` 标 C 级引流低价。
+- 新增真实业务结果积累框架（`scoreboard-outcomes.mjs` + `track-picks.mjs --outcome`）：跟踪 `watching → sampling → ordered → listed → profitable / breakeven / loss / abandoned`，缺值保留 `null` 不补 `0`，闭环样本 `<5` 条时诚实写“样本不足”、不算虚假胜率。
+- 新增零运行时依赖的本地可视化指挥舱（`npm run ui`，仅绑 `127.0.0.1`，CSRF + Origin + Host + 路径穿越防护）：提供深/浅双主题与交互式星图 Canvas、一键配置 Sorftime MCP / CLI / 云端 AI 密钥（`0600` 权限、绝不回显）、0 积分大白话出计划、2 步预算确认与 SSE 实时日志启动台、隔离沙箱报告中心与记分牌结果录入。
+
 ### 平台口径与诚实度校准
 - 按真实 Sorftime MCP / CLI 能力极限校准全流程：GB/DE 蓝海如实告警无广告转化率并跳过 USPTO（提示改查 EUIPO / DPMA），`select` 站点能力与非美准入按真实数据开关、去掉隐藏反向截断，US 专属税号/费用限定 `amazon + US`。
 - 重建诚实环节剧本：证据不足（如环节 12 仅给关键词未查专利）如实判`待核`，不再伪造通过。

@@ -30,7 +30,12 @@ export function computeLanded(ctx, quote) {
 
   let landed = null;
   const missing = [];
-  const isPkgPrice = quote && (quoteBasis === 'package' || Number(quote.packMultiplier) > 1);
+  const isPkgPrice =
+    quote &&
+    (quoteBasis === 'package' ||
+      quote.quoteBasis === 'package' ||
+      quote.inferredQuoteBasis === 'package' ||
+      Number(quote.packMultiplier) > 1);
   const pkgUnitPriceCny = quote ? (isPkgPrice ? quote.unitPriceCny : quote.unitPriceCny * itemsPerPackage) : null;
   if (quote && quote.placeholder !== true && (packageWeightKg || dimsCm)) {
     try {

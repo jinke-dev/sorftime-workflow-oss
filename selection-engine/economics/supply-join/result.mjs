@@ -76,13 +76,18 @@ export function buildJoinResult(ctx, computed) {
       itemCountBasis: weight.itemCountBasis ?? null,
       itemCountWarnings: weight.itemCountWarnings ?? [],
       quoteBasis,
+      inferredQuoteBasis: quote?.inferredQuoteBasis ?? null,
       packageWeightKg,
       dimsCm: Array.isArray(dimsCm) ? dimsCm : null,
       packagesWanted,
       packagesBasis: purchase.basis,
       quoteQty: purchase.quoteQty,
       retailPackagePrice: product?.price ?? null,
-      note: `按整包口径：售价为整包价，采购价 = ${quoteBasis === 'package' ? '一组报价' : `单件价 × ${itemsPerPackage}`}，履约按整包 ${packageWeightKg ?? '?'}kg 挑档；整票头程按采购 ${packagesWanted} 组分摊（${purchase.basis}）`,
+      note: `按整包口径：售价为整包价，采购价 = ${
+        quoteBasis === 'package' || quote?.inferredQuoteBasis === 'package'
+          ? '一组/整套报价（不再乘件数）'
+          : `单件价 × ${itemsPerPackage}`
+      }，履约按整包 ${packageWeightKg ?? '?'}kg 挑档；整票头程按采购 ${packagesWanted} 组分摊（${purchase.basis}）`,
     },
     duty: landed?.duty
       ? {

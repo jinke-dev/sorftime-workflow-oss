@@ -23,20 +23,30 @@ import {
   watchItemsOf,
   watchlistEnvelope,
 } from './pick-scoreboard.mjs';
+import {
+  defaultOutcomesPath,
+  OUTCOME_STAGES,
+  readOutcomes,
+  renderOutcomeSection,
+  summarizeOutcomes,
+  upsertOutcome,
+  writeOutcomes,
+} from './scoreboard-outcomes.mjs';
 import {runMainOrExit} from '../platforms/core/entry-runner.mjs';
 
-const USAGE =
-  '用法：node selection-engine/audit/track-picks.mjs --baseline[=<清单.json>…] ｜ --check [--limit=N] [--groups=线索,不碰] [--before=<日期>] ｜ --report';
+const USAGE = `用法：node selection-engine/audit/track-picks.mjs --baseline[=<清单.json>…] ｜ --check [--limit=N] [--groups=线索,不碰] [--before=<日期>] ｜ --report ｜ --outcome --asin=<ASIN> --stage=<${OUTCOME_STAGES.join('|')}> [--real-landed=] [--real-price=] [--actual-acos=] [--monthly-units=] [--monthly-profit=] [--investment=] [--grade=] [--title=] [--note=]`;
 // 仓库根：这个文件在 selection-engine/audit/ 下，往上两层
 const here = fileURLToPath(new URL('../../', import.meta.url));
 const WATCH = path.join(here, 'out', 'audit', 'picks-watchlist.json');
 const SNAPS = path.join(here, 'out', 'audit', 'picks-watch-snapshots.jsonl');
+const OUTCOMES = defaultOutcomesPath(here);
 
 export async function main(
   argv = process.argv.slice(2),
   {
     watchFile = WATCH,
     snapFile = SNAPS,
+    outcomesFile = OUTCOMES,
     cacheRoot = path.join(here, 'out', 'cache'),
     boardsDir = path.join(here, 'out', 'boards'),
     adapter: adapterGiven = null,
@@ -46,7 +56,15 @@ export async function main(
 ) {
   const flag = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
   const has = (name) => argv.some((a) => a === `--${name}` || a.startsWith(`--${name}=`));
-  const mode = has('baseline') ? 'baseline' : has('check') ? 'check' : has('report') ? 'report' : null;
+  const mode = has('baseline')
+    ? 'baseline'
+    : has('check')
+      ? 'check'
+      : has('report')
+        ? 'report'
+        : has('outcome')
+          ? 'outcome'
+          : null;
   if (!mode) {
     log(USAGE);
     return {ok: false, mode: null};
@@ -59,6 +77,27 @@ export async function main(
     fs.mkdirSync(path.dirname(file), {recursive: true});
     fs.writeFileSync(file, text);
   };
+
+  if (mode === 'outcome') {
+    const existingOutcomes = readOutcomes(outcomesFile);
+    const patch = {
+      asin: flag('asin') ?? '',
+      stage: flag('stage') ?? 'watching',
+      title: flag('title'),
+      grade: flag('grade'),
+      note: flag('note') ?? '',
+      realLandedUsd: flag('real-landed'),
+      realPriceUsd: flag('real-price'),
+      actualAcosPct: flag('actual-acos'),
+      monthlyUnits: flag('monthly-units'),
+      monthlyNetProfitUsd: flag('monthly-profit'),
+      investmentUsd: flag('investment'),
+    };
+    const {records, entry} = upsertOutcome(existingOutcomes, patch, {at: now});
+    writeOutcomes(outcomesFile, records, {at: now});
+    log(`已记录 ${entry.asin} → ${entry.stage}（共 ${records.length} 条真实跟踪）：${outcomesFile}`);
+    return {ok: true, mode, entry, total: records.length, outcomesFile};
+  }
 
   if (mode === 'baseline') {
     const arg = argv.find((a) => a.startsWith('--baseline='));
@@ -166,13 +205,15 @@ export async function main(
 
   // check 和 report 都走到这：用观察名单 + 全部快照出记分牌
   const snaps = readJsonl(snapFile);
+  const outcomes = readOutcomes(outcomesFile);
   const sb = scoreboard(existing, snaps);
+  const outcomeSummary = summarizeOutcomes(existing, snaps, outcomes);
   const report = path.join(boardsDir, day, 'picks-scoreboard.md');
   const latestAt = snaps.length ? snaps[snaps.length - 1].at : null;
   // 表头的"几次详情调用"：刚查的就是这次的次数；只重出记分牌时数最近那一轮的快照条数
   write(
     report,
-    renderScoreboard(sb.byGroup, sb.rows, {
+    `${renderScoreboard(sb.byGroup, sb.rows, {
       day,
       checkedAt: latestAt,
       calls:
@@ -182,15 +223,16 @@ export async function main(
             ? snaps.filter((s) => s.at === latestAt && sb.rows.some((r) => r.base.asin === String(s.asin))).length
             : null,
       skipped: sb.skipped,
-    }),
+    })}${renderOutcomeSection(outcomeSummary)}`,
   );
   for (const g of GROUPS) {
     const s = sb.byGroup[g];
     if (s.registered)
       log(`${g}：登记 ${s.registered}，满比较期 ${s.compared}，链接没了 ${s.gone}，月销多了 ${s.up}、少了 ${s.down}`);
   }
+  log(`真实结果：${outcomeSummary.summaryLine}`);
   log(`${report}`);
-  return {ok: true, mode, report, byGroup: sb.byGroup};
+  return {ok: true, mode, report, byGroup: sb.byGroup, outcomeSummary};
 }
 
 runMainOrExit(import.meta.url, main);

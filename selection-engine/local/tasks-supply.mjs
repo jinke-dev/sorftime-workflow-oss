@@ -166,7 +166,7 @@ export const supplyScreen = Object.freeze({
           'For each offer, set same=true ONLY when BOTH the product type/function AND the core material/form match the target product ' +
           '(minor differences in shape/motif, lid, color, or small accessory count are fine for cost benchmarking: e.g. target "Wooden Cat Yarn Bowl" vs "圆形木质毛线碗" -> same=true). ' +
           'Set same=false if it is a DIFFERENT product type (e.g. pet food bowl / cat tree / yarn winder / pom-pom maker vs yarn bowl), ' +
-          'a DIFFERENT core material (e.g. plastic or ceramic or 3D-printed bowl vs wooden bowl), a single spare part, or an unrelated bundle. ' +
+          'a DIFFERENT core material (e.g. plastic or ceramic or 3D-printed bowl vs wooden bowl), a single spare part, a single loose micro-component when the target is a boxed assortment or multi-piece kit (e.g. single magnet piece vs 300-piece mixed magnet kit), or an unrelated bundle. ' +
           'Write a short Chinese reason FIRST (at most 28 characters) stating what matches or differs, then same (true or false). ' +
           'Return one entry for every id. Output JSON only.',
       },

@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test selection-engine/tests/*.test.mjs",
     "setup": "node selection-engine/programs/setup.mjs",
+    "ui": "node selection-engine/programs/ui.mjs",
     "report:html": "node selection-engine/programs/html-report.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",

@@ -56,12 +56,20 @@ export function quoteGradeOf(quote, opts = {}) {
   const retailPackage = retail !== null && retail > 0 ? retail * n : null;
   const goodsPackage = unit * n;
   const tooCheap = retailPackage !== null && goodsPackage < retailPackage * 0.02;
+  const microBait =
+    quote.priceBasis === 'similar-listing' &&
+    n >= 10 &&
+    quote.inferredQuoteBasis !== 'package' &&
+    unit < 1 &&
+    retailPackage !== null &&
+    retailPackage >= 50;
   const quoteMismatch = quote.quoteFit?.fit === 'mismatch' || quote.materialFit?.fit === 'mismatch';
 
-  if (tooCheap || quoteMismatch) {
+  if (tooCheap || microBait || quoteMismatch) {
     const reasons = [];
     if (tooCheap)
       reasons.push(`拿货价 ¥${goodsPackage}/包 只有售价 ¥${retailPackage}/包 的 2% 以下：疑似单件/配件报价`);
+    if (microBait) reasons.push(`多件装列表挂牌价 ¥${unit}（< ¥1）：疑似多规格最小单颗引流价，不作整套采购报价`);
     if (quoteMismatch) reasons.push('报价件数或材质与商品不一致');
     return {grade: 'C', label: labelOf('C'), reasons};
   }
