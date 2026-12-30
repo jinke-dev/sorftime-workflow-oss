@@ -1,70 +1,4 @@
-// views-products.js — 视觉商品库画廊（Listing 原图 + 1688 缩略对比 + 极简动销卡）与历史报告视图
-
-function renderInlineSafe(raw, esc) {
-  return esc(raw)
-    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/`([^`\n]+)`/g, '<code>$1</code>');
-}
-
-function renderVisualMarkdown(md, esc) {
-  const lines = String(md ?? '').split(/\r?\n/);
-  const blocks = [];
-  let bullets = [];
-  let tableRows = [];
-
-  const flushBullets = () => {
-    if (!bullets.length) return;
-    blocks.push(
-      `<div class="md-vis-grid">${bullets.map((b) => `<div class="md-vis-pill">${renderInlineSafe(b, esc)}</div>`).join('')}</div>`,
-    );
-    bullets = [];
-  };
-  const flushTable = () => {
-    if (!tableRows.length) return;
-    const rows = tableRows.filter((r) => !/^\|\s*[-: ]+\|/.test(r));
-    if (rows.length) {
-      const cells = (r) =>
-        r
-          .split('|')
-          .slice(1, -1)
-          .map((c) => c.trim());
-      const head = cells(rows[0]);
-      const body = rows.slice(1).map(cells);
-      blocks.push(
-        `<div class="table-wrap"><table><thead><tr>${head.map((c) => `<th>${renderInlineSafe(c, esc)}</th>`).join('')}</tr></thead><tbody>${body
-          .map((r) => `<tr>${r.map((c) => `<td>${renderInlineSafe(c, esc)}</td>`).join('')}</tr>`)
-          .join('')}</tbody></table></div>`,
-      );
-    }
-    tableRows = [];
-  };
-
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (!line || line === '---') {
-      flushBullets();
-      flushTable();
-      continue;
-    }
-    if (line.startsWith('|') && line.endsWith('|')) {
-      flushBullets();
-      tableRows.push(line);
-      continue;
-    }
-    flushTable();
-    if (/^#{1,4}\s+/.test(line)) {
-      flushBullets();
-      blocks.push(`<h4 class="md-vis-h">${renderInlineSafe(line.replace(/^#{1,4}\s+/, ''), esc)}</h4>`);
-    } else if (/^[-•*]\s+/.test(line)) {
-      bullets.push(line.replace(/^[-•*]\s+/, ''));
-    } else {
-      bullets.push(line);
-    }
-  }
-  flushBullets();
-  flushTable();
-  return blocks.join('') || '<div class="empty-state">暂无内容</div>';
-}
+// views-products.js — 纯视觉「选品库」（商品画廊 | 选品批次拼图 | 我的实盘；彻底无 Markdown 墙与内部文件名）
 
 function attachImgFallback(container, label = '暂无图') {
   container.querySelectorAll('img[data-fallback]').forEach((img) => {
@@ -86,18 +20,33 @@ const fmtSales = (v) => (v == null ? '待核' : Math.round(Number(v)).toLocaleSt
 const gradeClass = (g) =>
   g === 'A' ? 'grade-pill-A' : g === 'B' ? 'grade-pill-B' : g === 'C' ? 'grade-pill-C' : 'grade-pill-other';
 
+function stageLabelMap(state) {
+  return Object.fromEntries((state.catalog?.outcomeStages || []).map((x) => [x.key, x.label]));
+}
+
+function trackedByAsin(state) {
+  const m = new Map();
+  for (const r of state.scoreboard?.summary?.records || []) {
+    if (r?.asin) m.set(String(r.asin), r);
+  }
+  return m;
+}
+
 function renderGallery(host, state, actions) {
   const esc = actions.esc;
   const filter = state.productFilter || 'all';
   const q = String(state.productQuery || '')
     .trim()
     .toLowerCase();
+  const tracked = trackedByAsin(state);
+  const labels = stageLabelMap(state);
   const all = state.products || [];
   const filtered = all.filter((p) => {
     if (filter === 'A' && p.grade !== 'A') return false;
     if (filter === 'B' && p.grade !== 'B') return false;
     if (filter === 'hot' && !(Number(p.sales) >= 200)) return false;
     if (filter === 'margin' && !(Number(p.grossMarginPct) >= 35)) return false;
+    if (filter === 'tracked' && !tracked.has(p.asin)) return false;
     if (q && !`${p.asin} ${p.title} ${p.market || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -108,6 +57,7 @@ function renderGallery(host, state, actions) {
     ['B', 'B 级'],
     ['hot', '月销 200+'],
     ['margin', '毛利 35%+'],
+    ['tracked', `实盘 ${tracked.size}`],
   ];
 
   host.innerHTML = `
@@ -120,12 +70,14 @@ function renderGallery(host, state, actions) {
     ${
       filtered.length
         ? `<div class="product-grid">${filtered
-            .map(
-              (p) => `
+            .map((p) => {
+              const tr = tracked.get(p.asin);
+              const trLbl = tr ? labels[tr.stage] || tr.stage : null;
+              return `
           <article class="product-card" data-asin="${esc(p.asin)}" tabindex="0" role="button" aria-label="查看 ${esc(p.title)}">
             <div class="product-stage">
               <span class="stage-badge-tl ${gradeClass(p.grade)}">${esc(p.grade ? `${p.grade} 级` : '历史品')}</span>
-              <span class="stage-badge-tr">${esc(p.site)}${p.patentStatus === 'cleared' ? ' · 低风险' : ''}</span>
+              <span class="stage-badge-tr">${esc(trLbl || (p.patentStatus === 'cleared' ? `${p.site} · 低风险` : p.site))}</span>
               ${p.image ? `<img class="main-photo" loading="lazy" referrerpolicy="no-referrer" src="${esc(p.image)}" alt="${esc(p.title)}" data-fallback="${esc(p.asin)}" />` : `<div class="photo-fallback">${esc(p.asin)}</div>`}
               ${p.sales != null ? `<span class="stage-badge-bl">月销 ${fmtSales(p.sales)}</span>` : ''}
               ${p.supplierPhoto ? `<span class="supplier-pip" title="1688 参考同款"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(p.supplierPhoto)}" alt="1688 同款" data-fallback="1688" /></span>` : ''}
@@ -141,12 +93,12 @@ function renderGallery(host, state, actions) {
                 <span class="product-rating">${p.star != null ? `<b>★</b> ${p.star}` : ''}${p.reviews != null ? ` · ${p.reviews}` : ''}</span>
                 <div class="subtabs" style="gap:6px">
                   <button type="button" class="btn btn-sm btn-ghost" data-pdive="${esc(p.asin)}" data-psite="${esc(p.site)}">深挖</button>
-                  <button type="button" class="btn btn-sm btn-primary" data-ptrack="${esc(p.asin)}">记分牌</button>
+                  <button type="button" class="btn btn-sm btn-primary" data-ptrack="${esc(p.asin)}">${tr ? '更新' : '跟进'}</button>
                 </div>
               </div>
             </div>
-          </article>`,
-            )
+          </article>`;
+            })
             .join('')}</div>`
         : `<div class="empty-state">暂无匹配商品<br/><br/><button class="btn btn-primary btn-sm" type="button" data-goto="launcher">去跑一轮蓝海选品</button></div>`
     }
@@ -181,12 +133,11 @@ function renderGallery(host, state, actions) {
   host.querySelectorAll('[data-ptrack]').forEach((b) =>
     b.addEventListener('click', (e) => {
       e.stopPropagation();
+      const tr = tracked.get(b.dataset.ptrack);
       const hit = filtered.find((x) => x.asin === b.dataset.ptrack);
-      actions.openOutcomeDrawer({
-        asin: hit?.asin || b.dataset.ptrack,
-        title: hit?.title || '',
-        predicted: {grade: hit?.grade || ''},
-      });
+      actions.openOutcomeDrawer(
+        tr || {asin: hit?.asin || b.dataset.ptrack, title: hit?.title || '', predicted: {grade: hit?.grade || ''}},
+      );
     }),
   );
   host.querySelectorAll('.product-card').forEach((card) => {
@@ -204,130 +155,133 @@ function renderGallery(host, state, actions) {
   });
 }
 
-function renderReportsPanel(host, state, actions) {
+function renderBatchesPanel(host, state, actions) {
   const esc = actions.esc;
-  const filter = state.reportFilter || 'all';
-  const all = state.reports || [];
-  const filtered = filter === 'all' ? all : all.filter((r) => r.kind === filter);
-  const kinds = [
-    ['all', '全部'],
-    ['blueocean', '蓝海'],
-    ['select', '选品'],
-    ['dive', '深挖'],
-    ['stage', '环节'],
-    ['boards', '汇总'],
-    ['heartbeat', '心跳'],
-  ];
+  const batches = (state.reports || []).filter((r) => r.kind === 'blueocean' || r.kind === 'select');
+
+  host.innerHTML = batches.length
+    ? `<div class="batch-grid">${batches
+        .map((r) => {
+          const imgs = Array.isArray(r.previewImages) ? r.previewImages.slice(0, 3) : [];
+          const count = r.picksCount ?? 0;
+          const htmlUrl = r.hasHtml && r.htmlRel ? `/api/reports/file?path=${encodeURIComponent(r.htmlRel)}` : null;
+          const mediaHtml = imgs.length
+            ? `<div class="batch-collage cols-${imgs.length}">${imgs
+                .map(
+                  (u) =>
+                    `<div class="batch-shot"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" alt="${esc(r.displayTitle || '入选商品')}" data-fallback="图" /></div>`,
+                )
+                .join('')}</div>`
+            : `<div class="batch-empty-art"><span class="v-chip">${count > 0 ? `${count} 款入选` : '本轮 0 款入选'}</span></div>`;
+          return `
+        <article class="batch-card">
+          ${mediaHtml}
+          <div class="batch-body">
+            <h3 class="batch-title">${esc(r.displayTitle || (r.kind === 'blueocean' ? '蓝海选品' : '通用选品'))}</h3>
+            <div class="launch-pills">
+              <span class="badge ${count > 0 ? 'badge-ok' : 'badge-info'}">${count} 款入选</span>
+              ${r.credits != null ? `<span class="v-chip">${r.credits} 积分</span>` : ''}
+              ${r.resumable ? '<span class="v-chip v-chip-warn">可续跑</span>' : ''}
+            </div>
+            <div class="batch-actions">
+              ${r.resumable ? `<button class="btn btn-sm btn-ghost" type="button" data-resume="${esc(r.dirRel)}">续跑</button>` : '<span></span>'}
+              ${
+                htmlUrl
+                  ? `<a class="btn btn-sm btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">打开报告</a>`
+                  : `<button class="btn btn-sm btn-primary" type="button" data-gen="${esc(r.dirRel)}">生成报告</button>`
+              }
+            </div>
+          </div>
+        </article>`;
+        })
+        .join('')}</div>`
+    : `<div class="empty-state">暂无选品批次<br/><br/><button class="btn btn-primary btn-sm" type="button" data-goto="launcher">启动第一轮选品</button></div>`;
+
+  attachImgFallback(host);
+  host
+    .querySelectorAll('[data-goto]')
+    .forEach((el) => el.addEventListener('click', () => actions.switchTab?.(el.dataset.goto)));
+  host
+    .querySelectorAll('[data-gen]')
+    .forEach((b) => b.addEventListener('click', () => actions.generateHtml(b.dataset.gen)));
+  host
+    .querySelectorAll('[data-resume]')
+    .forEach((b) => b.addEventListener('click', () => actions.resumeBlueocean?.(b.dataset.resume)));
+}
+
+function renderLiveTrackingPanel(host, state, actions) {
+  const esc = actions.esc;
+  const s = state.scoreboard?.summary || {};
+  const records = s.records || [];
+  const labels = stageLabelMap(state);
 
   host.innerHTML = `
-    <div class="hub-toolbar">
-      <div class="subtabs">
-        ${kinds.map(([k, l]) => `<button type="button" class="chip ${filter === k ? 'active' : ''}" data-rf="${k}">${l}</button>`).join('')}
-      </div>
-      <button type="button" class="btn btn-sm btn-ghost" id="btn-reload-reports">刷新</button>
+    <div class="track-strip">
+      <div class="track-stat"><span>跟进中</span><strong>${s.trackedCount ?? 0}</strong></div>
+      <div class="track-stat"><span>已闭环</span><strong>${s.closedCount ?? 0} / ${s.minClosed ?? 5}</strong></div>
+      <div class="track-stat"><span>实盘胜率</span><strong class="mint">${s.winRatePct == null ? '待积累' : `${s.winRatePct}%`}</strong></div>
+      <button class="btn btn-primary" id="btn-live-add" type="button">＋ 登记实盘</button>
     </div>
-    <div class="reports-split">
-      <div class="report-list">
-        ${
-          filtered.length
-            ? filtered
-                .map(
-                  (r) => `
-              <button type="button" class="report-item ${state.selectedReportId === r.id ? 'active' : ''}" data-rid="${esc(r.id)}">
-                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-                  <span class="badge ${r.hasHtml ? 'badge-ok' : 'badge-info'}">${esc(r.kind)}</span>
-                  <span style="font-size:11px;color:var(--text-dim)">${esc(r.day || '')}</span>
+    ${
+      records.length
+        ? `<div class="card-grid-3">${records
+            .map(
+              (r) => `
+          <div class="item-glass-card">
+            <div class="watch-card-row">
+              ${
+                r.image
+                  ? `<span class="watch-thumb"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(r.image)}" alt="${esc(r.asin)}" data-fallback="${esc(r.asin.slice(-4))}" /></span>`
+                  : `<span class="watch-thumb"><span class="watch-thumb-empty">${esc(String(r.asin || '').slice(-4))}</span></span>`
+              }
+              <div style="min-width:0;flex:1">
+                <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
+                  <span class="v-chip">${esc(r.asin)}</span>
+                  <span class="badge ${r.stage === 'profitable' ? 'badge-ok' : r.stage === 'loss' || r.stage === 'abandoned' ? 'badge-bad' : 'badge-info'}">${esc(labels[r.stage] || r.stage)}</span>
                 </div>
-                <div style="margin-top:7px;font-weight:500;font-size:13.5px">${esc(r.title.replace(/^[^·]+·\s*/, ''))}</div>
-                ${r.picksCount != null ? `<div style="margin-top:5px"><span class="v-chip">${r.picksCount} 候选</span></div>` : ''}
-              </button>`,
-                )
-                .join('')
-            : '<div class="empty-state">暂无报告</div>'
-        }
-      </div>
-      <div id="report-preview" class="spotlight-card" style="padding:16px">
-        <div class="empty-state">点击左侧报告预览</div>
-      </div>
-    </div>
+                <div style="margin-top:5px;font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title || r.asin)}</div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+              <span class="v-chip">${r.actual?.monthlyNetProfitUsd == null ? '净利待填' : `$${r.actual.monthlyNetProfitUsd}/月`}</span>
+              <button class="btn btn-sm btn-ghost" data-edit-asin="${esc(r.asin)}" type="button">更新</button>
+            </div>
+          </div>`,
+            )
+            .join('')}</div>`
+        : `<div class="empty-state">还没开始实盘跟进<br/><br/><button class="btn btn-primary btn-sm" id="btn-go-gallery" type="button">去商品画廊挑品跟进</button></div>`
+    }
   `;
 
-  host.querySelectorAll('[data-rf]').forEach((b) =>
+  attachImgFallback(host);
+  host.querySelector('#btn-live-add').addEventListener('click', () => actions.openOutcomeDrawer({}));
+  const goBtn = host.querySelector('#btn-go-gallery');
+  if (goBtn) {
+    goBtn.addEventListener('click', () => {
+      state.hubMode = 'gallery';
+      actions.switchTab('reports');
+    });
+  }
+  host.querySelectorAll('[data-edit-asin]').forEach((b) =>
     b.addEventListener('click', () => {
-      state.reportFilter = b.dataset.rf;
-      renderReportsPanel(host, state, actions);
+      const rec = records.find((x) => x.asin === b.dataset.editAsin);
+      actions.openOutcomeDrawer(rec || {asin: b.dataset.editAsin});
     }),
   );
-  host.querySelector('#btn-reload-reports').addEventListener('click', () => actions.reloadReports());
-
-  let showRaw = false;
-  let cachedText = '';
-  const showPreview = async (r) => {
-    state.selectedReportId = r.id;
-    showRaw = false;
-    const box = host.querySelector('#report-preview');
-    const rel = r.htmlRel || r.mdRel;
-    if (!rel) return (box.innerHTML = '<div class="empty-state">无可预览文件</div>');
-    const url = `/api/reports/file?path=${encodeURIComponent(rel)}`;
-    box.innerHTML = `
-      <div class="section-head" style="margin-bottom:10px">
-        <div class="launch-pills">
-          <h3 style="font-size:15px">${esc(r.title)}</h3>
-          ${r.credits !== null ? `<span class="v-chip v-chip-warn">${r.credits} 积分</span>` : ''}
-        </div>
-        <div class="subtabs">
-          ${!r.hasHtml ? '<button class="btn btn-sm btn-ghost" id="btn-toggle-raw" type="button">原文</button>' : ''}
-          <a class="btn btn-sm btn-ghost" href="${url}" target="_blank" rel="noopener">新窗口</a>
-          ${!r.hasHtml && r.kind === 'blueocean' ? '<button class="btn btn-sm btn-primary" id="btn-gen-html" type="button">生成 HTML</button>' : ''}
-        </div>
-      </div>
-      ${r.hasHtml ? `<iframe class="report-frame" sandbox="allow-scripts" src="${url}" title="${esc(r.title)}"></iframe>` : '<div id="md-body" class="md-visual">加载中…</div>'}
-    `;
-    const genBtn = box.querySelector('#btn-gen-html');
-    if (genBtn) genBtn.addEventListener('click', () => actions.generateHtml(r.dirRel));
-    if (!r.hasHtml) {
-      const bodyEl = box.querySelector('#md-body');
-      try {
-        const res = await fetch(url);
-        cachedText = await res.text();
-        bodyEl.innerHTML = renderVisualMarkdown(cachedText, esc);
-      } catch (err) {
-        bodyEl.textContent = err.message;
-      }
-      const rawBtn = box.querySelector('#btn-toggle-raw');
-      if (rawBtn) {
-        rawBtn.onclick = () => {
-          showRaw = !showRaw;
-          rawBtn.textContent = showRaw ? '视图' : '原文';
-          bodyEl.className = showRaw ? 'md-view' : 'md-visual';
-          if (showRaw) bodyEl.textContent = cachedText;
-          else bodyEl.innerHTML = renderVisualMarkdown(cachedText, esc);
-        };
-      }
-    }
-  };
-  host.querySelectorAll('[data-rid]').forEach((b) =>
-    b.addEventListener('click', () => {
-      host.querySelectorAll('.report-item').forEach((el) => el.classList.remove('active'));
-      b.classList.add('active');
-      const hit = filtered.find((r) => r.id === b.dataset.rid);
-      if (hit) showPreview(hit);
-    }),
-  );
-  const activeItem = filtered.find((r) => r.id === state.selectedReportId) || filtered[0];
-  if (activeItem) showPreview(activeItem);
 }
 
 export function renderProductHubView(root, state, actions) {
-  const mode = state.hubMode || 'gallery';
+  const mode = ['gallery', 'batches', 'live'].includes(state.hubMode) ? state.hubMode : 'gallery';
+  const trackedCount = state.scoreboard?.summary?.trackedCount ?? 0;
   root.innerHTML = `
     <div class="studio-shell">
       <div class="hub-toolbar">
-        <div class="seg-control" style="max-width:260px">
+        <div class="seg-control" style="max-width:340px">
           <button type="button" class="seg-pill ${mode === 'gallery' ? 'active' : ''}" data-hub="gallery">商品画廊</button>
-          <button type="button" class="seg-pill ${mode === 'reports' ? 'active' : ''}" data-hub="reports">历史报告</button>
+          <button type="button" class="seg-pill ${mode === 'batches' ? 'active' : ''}" data-hub="batches">选品批次</button>
+          <button type="button" class="seg-pill ${mode === 'live' ? 'active' : ''}" data-hub="live">我的实盘${trackedCount ? ` (${trackedCount})` : ''}</button>
         </div>
-        <button type="button" class="btn btn-sm btn-ghost" id="btn-hub-refresh">刷新商品库</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-hub-refresh">刷新</button>
       </div>
       <div id="hub-host" class="studio-shell"></div>
     </div>
@@ -342,7 +296,8 @@ export function renderProductHubView(root, state, actions) {
   root.querySelector('#btn-hub-refresh').addEventListener('click', () => actions.reloadReports());
   const host = root.querySelector('#hub-host');
   if (mode === 'gallery') renderGallery(host, state, actions);
-  else renderReportsPanel(host, state, actions);
+  else if (mode === 'batches') renderBatchesPanel(host, state, actions);
+  else renderLiveTrackingPanel(host, state, actions);
 }
 
 export function renderProductDossierModal(modal, p, esc, actions) {
@@ -380,14 +335,19 @@ export function renderProductDossierModal(modal, p, esc, actions) {
           <div class="dossier-stat"><span>专利状态</span><strong>${esc(p.patentStatus === 'cleared' ? '低风险' : p.patentStatus === 'cleared_with_notes' ? '有提醒' : p.patentStatus || '待核')}</strong></div>
         </div>
         <div class="ask-row" style="margin-top:4px">
-          ${htmlUrl ? `<a class="btn btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">完整 HTML 报告</a>` : ''}
+          ${htmlUrl ? `<a class="btn btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">完整报告</a>` : ''}
+          <button class="btn btn-ghost" type="button" id="dm-agent">✦ 问 AI 分析</button>
           <button class="btn btn-ghost" type="button" id="dm-dive">单品深挖</button>
-          <button class="btn btn-ghost" type="button" id="dm-track">登记记分牌</button>
+          <button class="btn btn-ghost" type="button" id="dm-track">实盘跟进</button>
         </div>
       </div>
     </div>
   `;
   attachImgFallback(body);
+  body.querySelector('#dm-agent').onclick = () => {
+    modal.close();
+    actions.askAgent?.(`帮我分析 ${p.asin} 这款商品的利润、风险和下一步建议`);
+  };
   body.querySelector('#dm-dive').onclick = () => {
     modal.close();
     actions.jumpToDive(p.asin, p.site);

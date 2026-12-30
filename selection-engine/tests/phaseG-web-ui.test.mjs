@@ -76,6 +76,8 @@ test('resolveSafeOutFile 阻断路径穿越，scanReports 正常索引蓝海与�
     assert.equal(list.length, 1);
     assert.equal(list[0].resumable, true);
     assert.equal(list[0].hasHtml, true);
+    assert.match(list[0].displayTitle, /美国站蓝海选品/);
+    assert.ok(Array.isArray(list[0].previewImages));
 
     writeFileSync(
       join(outRoot, 'blueocean', '2026-12-30-US-1', 'blueocean.json'),
@@ -214,6 +216,113 @@ test('cockpit server: 强制 127.0.0.1 + CSRF/Origin 校验 + /api/ask + /api/sc
       // Path traversal blocked
       const trav = await fetch(`${base}/api/reports/file?path=..%2Fpackage.json`);
       assert.equal(trav.status, 404);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test('AI Agent chat: 静态资源、CSRF 防护、本地查库、蓝海/深挖确认卡与 SSE 流式事件（全离线 0 积分）', async () => {
+  await withTmp(async (dir) => {
+    const outRoot = join(dir, 'out');
+    mkdirSync(join(outRoot, 'blueocean', '2026-12-30-US-9'), {recursive: true});
+    writeFileSync(
+      join(outRoot, 'blueocean', '2026-12-30-US-9', 'blueocean.json'),
+      JSON.stringify({
+        generatedAt: '2026-12-30T00:00:00Z',
+        profile: {site: 'US'},
+        picks: [
+          {
+            asin: 'B0AGENT001',
+            title: 'Silicone Cat Litter Mat',
+            image: 'https://m.media-amazon.com/images/I/agent1.jpg',
+            price: 24.99,
+            sales: 450,
+            grade: {letter: 'A'},
+            account: {grossMarginPct: 48},
+          },
+          {
+            asin: 'B0AGENT002',
+            title: 'Desk Cable Tray',
+            image: 'https://m.media-amazon.com/images/I/agent2.jpg',
+            price: 19.99,
+            sales: 320,
+            grade: {letter: 'B'},
+            account: {grossMarginPct: 36},
+          },
+        ],
+      }),
+    );
+    const {server, sessionToken} = createCockpitServer({
+      root: dir,
+      outRoot,
+      env: {USERPROFILE: dir, HOME: dir, SORFTIME_OFFLINE: '1'},
+      home: dir,
+      localProbe: async () => ({available: false, modelInstalled: false, reason: 'offline'}),
+      balanceCheck: async () => ({ok: true, creditLeft: 54321, error: null}),
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+      const jsRes = await fetch(`${base}/views-agent.js`);
+      assert.equal(jsRes.status, 200);
+      assert.match(String(jsRes.headers.get('content-type') || ''), /text\/javascript/i);
+      const cssRes = await fetch(`${base}/styles-agent.css`);
+      assert.equal(cssRes.status, 200);
+      assert.match(String(cssRes.headers.get('content-type') || ''), /text\/css/i);
+
+      // No CSRF token → 403
+      const blocked = await fetch(`${base}/api/agent/chat`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message: '看看库里毛利最高的品'}),
+      });
+      assert.equal(blocked.status, 403);
+
+      const postChat = (body) =>
+        fetch(`${base}/api/agent/chat`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-Sorftime-Token': sessionToken},
+          body: JSON.stringify(body),
+        });
+
+      // Product library lookup
+      const libRes = await (await postChat({message: '看看库里毛利最高的品'})).json();
+      assert.equal(libRes.ok, true);
+      assert.equal(libRes.engine, 'rules');
+      assert.ok(libRes.cards.products.length >= 1);
+      assert.equal(libRes.cards.products[0].asin, 'B0AGENT001');
+      assert.equal(libRes.cards.products[0].image, 'https://m.media-amazon.com/images/I/agent1.jpg');
+
+      // Blueocean proposal card (MUST NOT auto-start any job)
+      const boRes = await (await postChat({message: '预算10万帮我选美国站3个蓝海品'})).json();
+      assert.equal(boRes.ok, true);
+      assert.equal(boRes.cards.launch.spec.command, 'blueocean');
+      assert.equal(boRes.cards.launch.paid, true);
+      assert.ok('estimate' in boRes.cards.launch);
+      assert.equal(boRes.cards.launch.spec.flags['credit-budget'], undefined);
+      const jobsJson = await (await fetch(`${base}/api/jobs`)).json();
+      assert.equal(jobsJson.jobs.length, 0);
+
+      // ASIN dive proposal
+      const diveRes = await (await postChat({message: '帮我深挖 B0TEST1234'})).json();
+      assert.equal(diveRes.cards.launch.spec.command, 'dive');
+      assert.equal(diveRes.cards.launch.spec.flags.id, 'B0TEST1234');
+
+      // Balance lookup
+      const balRes = await (await postChat({message: '查一下余额'})).json();
+      assert.equal(balRes.cards.balance.ok, true);
+      assert.equal(balRes.cards.balance.creditLeft, 54321);
+
+      // SSE streaming response
+      const sseRes = await postChat({message: '看看库里毛利最高的品', stream: true});
+      assert.equal(sseRes.status, 200);
+      assert.match(String(sseRes.headers.get('content-type') || ''), /text\/event-stream/i);
+      const sseText = await sseRes.text();
+      assert.match(sseText, /event: trace/);
+      assert.match(sseText, /event: cards/);
+      assert.match(sseText, /event: delta/);
+      assert.match(sseText, /event: done/);
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }

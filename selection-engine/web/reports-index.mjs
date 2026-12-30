@@ -5,6 +5,38 @@ import {isAbsolute, join, relative, resolve, sep} from 'node:path';
 
 const toSlash = (p) => p.replace(/\\/g, '/');
 
+const SITE_LABELS = Object.freeze({
+  US: '美国站',
+  GB: '英国站',
+  DE: '德国站',
+  JP: '日本站',
+  SG: '新加坡站',
+  MX: '墨西哥站',
+});
+
+const PLAT_LABELS = Object.freeze({
+  amazon: '',
+  walmart: 'Walmart ',
+  tiktok: 'TikTok ',
+  temu: 'Temu ',
+  shopee: 'Shopee ',
+});
+
+function formatHumanDate(day) {
+  const m = String(day ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${Number(m[2])}月${Number(m[3])}日` : '';
+}
+
+function collectPreviewImages(items, limit = 3) {
+  const out = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    const img = safeHttpUrl(item?.image ?? item?.mainImage ?? item?.picUrl);
+    if (img && !out.includes(img)) out.push(img);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 /** 仅允许 http/https 图片或商品链接，防止 javascript: 等协议注入 */
 function safeHttpUrl(raw) {
   if (typeof raw !== 'string') return null;
@@ -70,15 +102,23 @@ function indexBlueocean(outRoot, out) {
     if (!existsSync(jsonPath) && !existsSync(htmlPath) && !existsSync(mdPath)) continue;
     const j = existsSync(jsonPath) ? safeReadJson(jsonPath) : null;
     const dayMatch = ent.name.match(/^(\d{4}-\d{2}-\d{2})-(US|GB|DE)-/);
+    const siteCode = String(dayMatch?.[2] ?? j?.profile?.site ?? 'US').toUpperCase();
+    const dayStr = dayMatch?.[1] ?? (typeof j?.generatedAt === 'string' ? j.generatedAt.slice(0, 10) : '');
+    const modeMatch = ent.name.match(/-(铺货|精铺|精品|品牌化)(?:-\d+)?$/);
+    const modeLabel = modeMatch ? ` · ${modeMatch[1]}` : '';
+    const humanDay = formatHumanDate(dayStr);
+    const displayTitle = `${SITE_LABELS[siteCode] ?? siteCode}蓝海选品${humanDay ? ` · ${humanDay}` : ''}${modeLabel}`;
     const picksCount = Array.isArray(j?.picks) ? j.picks.length : null;
     const incomplete = j?.completion?.status === 'incomplete' || j?.queue?.stop === 'credit_budget';
     const refFile = existsSync(jsonPath) ? jsonPath : existsSync(htmlPath) ? htmlPath : mdPath;
     out.push({
       id: `blueocean:${ent.name}`,
       kind: 'blueocean',
-      day: dayMatch?.[1] ?? (typeof j?.generatedAt === 'string' ? j.generatedAt.slice(0, 10) : ''),
-      site: dayMatch?.[2] ?? j?.profile?.site ?? 'US',
-      title: `蓝海选品 · ${dayMatch?.[2] ?? j?.profile?.site ?? 'US'} · ${ent.name}`,
+      day: dayStr,
+      site: siteCode,
+      title: `蓝海选品 · ${siteCode} · ${ent.name}`,
+      displayTitle,
+      previewImages: collectPreviewImages(j?.picks, 3),
       summary:
         picksCount === null
           ? '结果索引缺'
@@ -152,12 +192,18 @@ function indexSimpleMdFolder(outRoot, folder, kind, label, out) {
         const jsonPath = join(childFull, 'select.json');
         if (!existsSync(htmlPath) && !existsSync(mdPath)) continue;
         const j = existsSync(jsonPath) ? safeReadJson(jsonPath) : null;
+        const siteCode = String(j?.meta?.site ?? 'US').toUpperCase();
+        const platCode = String(j?.meta?.platform ?? 'amazon').toLowerCase();
+        const humanDay = formatHumanDate(day);
+        const displayTitle = `${PLAT_LABELS[platCode] ?? `${platCode} `}${SITE_LABELS[siteCode] ?? siteCode}通用选品${humanDay ? ` · ${humanDay}` : ''}`;
         out.push({
           id: `select:${ent.name}/${child.name}`,
           kind: 'select',
           day,
           site: j?.meta?.site ?? null,
           title: `通用选品 · ${child.name}`,
+          displayTitle,
+          previewImages: collectPreviewImages(j?.picklist, 3),
           summary: `${j?.meta?.platform ?? ''} ${Array.isArray(j?.picklist) ? `${j.picklist.length} 线索` : ''}`.trim(),
           picksCount: Array.isArray(j?.picklist) ? j.picklist.length : null,
           calls: Number.isFinite(Number(j?.meta?.callsUsed)) ? Number(j.meta.callsUsed) : null,

@@ -25,6 +25,7 @@ import {readJson, readJsonl, watchItemsOf} from '../audit/pick-scoreboard.mjs';
 import {readRedactedConfigStatus, saveCliKey, saveCloudAi, saveMcpKey, testMcpBalance} from './config-store.mjs';
 import {buildAsinImageMap, resolveSafeOutFile, scanProducts, scanReports} from './reports-index.mjs';
 import {createJobRunner} from './job-runner.mjs';
+import {runAgentChat} from './agent-chat.mjs';
 
 const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
 const MAX_BODY_BYTES = 1_048_576;
@@ -48,12 +49,14 @@ const STATIC_FILES = new Set([
   '/styles-components.css',
   '/styles-studio.css',
   '/styles-gallery.css',
+  '/styles-agent.css',
   '/fx-canvas.js',
   '/stage-stream.js',
   '/app.js',
   '/views-launcher.js',
   '/views-products.js',
   '/views-data.js',
+  '/views-agent.js',
 ]);
 
 function sendJson(res, status, payload) {
@@ -152,6 +155,7 @@ export function createCockpitServer({
   localProbe = null,
   balanceCheck = testMcpBalance,
   jobRunner = null,
+  agentLlm = null,
 } = {}) {
   const sessionToken = randomBytes(32).toString('hex');
   const runner = jobRunner ?? createJobRunner({root, outRoot});
@@ -225,6 +229,66 @@ export function createCockpitServer({
         }
         const planned = routePlan(utterance, flags);
         return sendJson(res, 200, {ok: true, markdown: renderPlan(planned), plan: planned});
+      }
+      if (method === 'POST' && pathname === '/api/agent/chat') {
+        const body = await readJsonBody(req);
+        const message = String(body?.message ?? '').trim();
+        if (!message) return sendJson(res, 400, {ok: false, error: '请输入你想问的问题'});
+        const wantsStream =
+          body?.stream === true ||
+          String(req.headers.accept ?? '')
+            .toLowerCase()
+            .includes('text/event-stream');
+        if (!wantsStream) {
+          const result = await runAgentChat({
+            message,
+            history: body?.history,
+            root,
+            outRoot,
+            env,
+            home,
+            runner,
+            localProbe,
+            balanceCheck,
+            llmStreamImpl: agentLlm,
+          });
+          return sendJson(res, 200, result);
+        }
+        const ac = new AbortController();
+        res.on('close', () => {
+          if (!res.writableEnded) ac.abort();
+        });
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-store',
+          Connection: 'keep-alive',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        try {
+          await runAgentChat({
+            message,
+            history: body?.history,
+            root,
+            outRoot,
+            env,
+            home,
+            runner,
+            localProbe,
+            balanceCheck,
+            llmStreamImpl: agentLlm,
+            signal: ac.signal,
+            onEvent(ev, data) {
+              if (!res.writableEnded) res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
+            },
+          });
+        } catch (err) {
+          if (!res.writableEnded) {
+            res.write(`event: error\ndata: ${JSON.stringify({error: String(err?.message ?? err).slice(0, 200)})}\n\n`);
+          }
+        } finally {
+          if (!res.writableEnded) res.end();
+        }
+        return;
       }
 
       if (method === 'GET' && pathname === '/api/reports') {

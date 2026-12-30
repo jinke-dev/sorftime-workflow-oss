@@ -12,7 +12,6 @@ import {
 import {
   DEMO_STREAM_SCRIPT,
   PIPELINE_NODES,
-  buildOverviewHtml,
   classifyStreamLine,
   createTypewriterStream,
   getNodeFocusRatio,
@@ -20,8 +19,9 @@ import {
   renderVisualStatusBar,
 } from './stage-stream.js';
 import {renderLauncherView} from './views-launcher.js';
-import {renderConfigView, renderOutcomeDrawerForm, renderScoreboardView} from './views-data.js';
+import {renderConfigView, renderOutcomeDrawerForm} from './views-data.js';
 import {renderProductDossierModal, renderProductHubView} from './views-products.js';
+import {createInlineAgent} from './views-agent.js';
 
 const TOKEN = document.querySelector('meta[name="sorftime-token"]')?.content || '';
 const esc = (s) =>
@@ -45,6 +45,7 @@ const state = {
   productFilter: 'all',
   productQuery: '',
   pendingDive: null,
+  pendingResume: null,
   scoreboard: null,
   balance: null,
   askUtterance: '预算10万元帮我选亚马逊美国站蓝海品',
@@ -253,57 +254,24 @@ function startDemoStream() {
 
 function renderOverview(root) {
   const {ready, total} = readinessInfo();
-  root.innerHTML = buildOverviewHtml({
-    askUtterance: state.askUtterance,
-    balance: state.balance,
-    reports: state.reports,
-    jobRunning: state.jobRunning,
+  agent.mount(root, {
     ready,
     total,
-    scoreboardSummary: state.scoreboard?.summary,
-  });
-  syncPipelineDom();
-  syncStatusBarDom();
-
-  const mapCanvas = root.querySelector('#world-map-canvas');
-  drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'CN']});
-  bindWorldMapHover(mapCanvas, root.querySelector('#map-tooltip'), ['US', 'GB', 'DE', 'CN']);
-
-  root.querySelector('#btn-play-demo').addEventListener('click', startDemoStream);
-  root.querySelector('#card-balance-check').addEventListener('click', () => actions.refreshBalance());
-  root.querySelector('#dock-ops').addEventListener('click', () => {
-    if (state.jobRunning) document.getElementById('console-drawer').hidden = false;
-    else actions.startDirect({command: 'heartbeat', flags: {}});
-  });
-  root.querySelector('#ask-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    state.askUtterance = root.querySelector('#ask-input').value.trim();
-    if (!state.askUtterance) return;
-    stopDemoStream();
-    tick();
-    setFxState({mode: 'planning', ...getNodeFocusRatio(0)});
-    try {
-      const res = await api('/api/ask', {method: 'POST', body: JSON.stringify({utterance: state.askUtterance})});
-      Object.assign(state, {
-        streamMode: 'plan',
-        streamTitle: '已生成路由',
-        streamTone: 'pass',
-        streamBadges: [],
-        streamPlan: res.plan || null,
-        nodeStates: {},
-        completedMax: 2,
-        activeNode: 2,
-        streamOutputReady: false,
-      });
-      triggerFxPulse('pass');
-      setFxState({mode: 'idle', ...getNodeFocusRatio(2)});
+    onWelcomeMounted() {
       syncPipelineDom();
       syncStatusBarDom();
-      toast('计划已就绪（0 积分）');
-    } catch (err) {
-      setFxState({mode: 'idle'});
-      toast(err.message);
-    }
+      const mapCanvas = root.querySelector('#world-map-canvas');
+      if (mapCanvas) {
+        drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'CN']});
+        bindWorldMapHover(mapCanvas, root.querySelector('#map-tooltip'), ['US', 'GB', 'DE', 'CN']);
+      }
+      root.querySelector('#btn-play-demo')?.addEventListener('click', startDemoStream);
+      root.querySelector('#card-balance-check')?.addEventListener('click', () => actions.refreshBalance());
+      root.querySelector('#dock-ops')?.addEventListener('click', () => {
+        if (state.jobRunning) document.getElementById('console-drawer').hidden = false;
+        else actions.startDirect({command: 'heartbeat', flags: {}});
+      });
+    },
   });
 }
 
@@ -336,6 +304,12 @@ function attachConsole(job) {
   b1.dataset.state = 'running';
   b2.dataset.state = 'running';
   setFxState({mode: 'running', ...getNodeFocusRatio(state.activeNode)});
+  agent.syncJobEvent({
+    command: job.command,
+    status: 'running',
+    activeNode: state.activeNode,
+    title: `${job.command} 执行中`,
+  });
   syncPipelineDom();
   syncStatusBarDom();
 
@@ -354,6 +328,12 @@ function attachConsole(job) {
       state.completedMax = Math.max(state.completedMax, info.stageIdx - 1);
       if (info.severity === 'warn' || info.severity === 'alert') state.nodeStates[info.stageIdx] = info.severity;
       setFxState({mode: 'running', ...getNodeFocusRatio(info.stageIdx)});
+      agent.syncJobEvent({
+        command: job.command,
+        status: 'running',
+        activeNode: state.activeNode,
+        title: `${job.command} 执行中`,
+      });
       syncPipelineDom();
     }
     if (info.severity === 'alert' || info.severity === 'warn') {
@@ -390,6 +370,12 @@ function attachConsole(job) {
     }
     syncPipelineDom();
     syncStatusBarDom();
+    agent.syncJobEvent({
+      command: done.command,
+      status: ok ? 'completed' : 'failed',
+      activeNode: ok ? 5 : state.activeNode,
+      title: state.streamTitle,
+    });
   });
 }
 
@@ -434,8 +420,28 @@ const actions = {
     state.launcherTab = 'dive';
     switchTab('launcher');
   },
+  resumeBlueocean(dirRel) {
+    state.pendingResume = dirRel;
+    state.launcherTab = 'blueocean';
+    switchTab('launcher');
+  },
   switchTab(tab) {
     switchTab(tab);
+  },
+  askAgent(text = '') {
+    tick();
+    stopDemoStream();
+    switchTab('overview');
+    if (text && String(text).trim()) agent.send(text);
+    else agent.focusInput();
+  },
+  setBalance(creditLeft) {
+    if (creditLeft == null || !Number.isFinite(Number(creditLeft))) return;
+    state.balance = Number(creditLeft);
+    const topEl = document.getElementById('tele-balance');
+    if (topEl) animateNumber(topEl, state.balance);
+    const ovEl = document.getElementById('ov-balance');
+    if (ovEl) animateNumber(ovEl, state.balance);
   },
   async reloadScoreboard() {
     state.scoreboard = await api('/api/scoreboard');
@@ -525,7 +531,7 @@ const actions = {
           state.scoreboard = {...(state.scoreboard || {}), summary: res.summary};
           outcomeDrawer.close();
           toast(`已保存 ${res.entry.asin}`);
-          renderCurrent();
+          await actions.reloadScoreboard();
         } catch (err) {
           toast(err.message);
         }
@@ -540,15 +546,19 @@ function renderCurrent() {
   if (state.tab === 'overview') renderOverview(root);
   else if (state.tab === 'launcher') renderLauncherView(root, state, actions);
   else if (state.tab === 'reports') renderProductHubView(root, state, actions);
-  else if (state.tab === 'scoreboard') renderScoreboardView(root, state, actions);
   else if (state.tab === 'config') renderConfigView(root, state, actions);
   root.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => switchTab(el.dataset.goto)));
 }
 
 function switchTab(tab) {
-  state.tab = tab;
+  if (tab === 'scoreboard') {
+    state.hubMode = 'live';
+    state.tab = 'reports';
+  } else {
+    state.tab = tab;
+  }
   tick();
-  document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === tab));
+  document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === state.tab));
   renderCurrent();
 }
 
@@ -596,6 +606,15 @@ document.getElementById('confirm-go').addEventListener('click', async () => {
 });
 document.getElementById('outcome-close').addEventListener('click', () => outcomeDrawer.close());
 document.getElementById('product-modal-close').addEventListener('click', () => productModal.close());
+const agent = createInlineAgent({state, actions, token: TOKEN});
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    tick();
+    switchTab('overview');
+    agent.focusInput();
+  }
+});
 window.addEventListener(
   'resize',
   () => {
