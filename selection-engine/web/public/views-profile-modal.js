@@ -79,6 +79,12 @@ export function renderProfileModal(modal, info, esc, {onSave, onReset}) {
       body.querySelector('#pm-usd').value = b.dataset.pmUsd;
     }),
   );
+  body.querySelector('#pm-usd')?.addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    body
+      .querySelectorAll('[data-pm-usd]')
+      .forEach((x) => x.classList.toggle('active', Number(x.dataset.pmUsd) === val));
+  });
   body.querySelector('#pm-cancel').onclick = () => modal.close();
   body.querySelector('#pm-reset').onclick = async () => {
     await onReset();

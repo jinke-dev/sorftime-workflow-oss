@@ -29,6 +29,18 @@
             </button>
           </div>
 
+          <button class="rail-setup-guide" id="rail-setup-guide" type="button" data-goto="config" aria-label="查看环境就绪状态">
+            <div class="rsg-head">
+              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="3" y="3.5" width="14" height="13" rx="2" stroke="currentColor" stroke-width="1.25" />
+                <path d="m6.8 10.2 2.1 2.1 4.4-4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="rail-label">环境就绪</span>
+            </div>
+            <div class="rsg-sub rail-label" id="rail-setup-text">检测通道中…</div>
+            <div class="rsg-track rail-label"><span class="rsg-fill" id="rail-setup-fill" style="width:0%"></span></div>
+          </button>
+
           <button class="rail-search" id="btn-cmd-search" type="button" aria-label="搜索或问 AI">
             <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.25" />
@@ -51,55 +63,66 @@
               <span class="rail-label">指挥台</span>
             </button>
 
-            <button class="nav-item" type="button" data-tab="agent">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M12 3C13 8 16 11 21 12C16 13 13 16 12 21C11 16 8 13 3 12C8 11 11 8 12 3Z"
-                  stroke="currentColor"
-                  stroke-width="1.35"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <span class="rail-label">Agent 团队</span>
-            </button>
-            <div class="nav-sub-list" aria-label="Agent 快捷入口">
-              <button class="nav-sub-item" type="button" data-agent-pick="orchestrator">总控编排</button>
-              <button class="nav-sub-item" type="button" data-agent-pick="selection">全平台选品</button>
-              <button class="nav-sub-item" type="button" data-agent-pick="patent">专利排雷</button>
+            <div class="nav-group" data-group="agent">
+              <button class="nav-item" type="button" data-tab="agent">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M12 3C13 8 16 11 21 12C16 13 13 16 12 21C11 16 8 13 3 12C8 11 11 8 12 3Z"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span class="rail-label">Agent 团队</span>
+              </button>
+              <div class="nav-sub-list" aria-label="Agent 快捷入口">
+                <button class="nav-sub-item" type="button" data-agent-pick="orchestrator">总控编排</button>
+                <button class="nav-sub-item" type="button" data-agent-pick="selection">全平台选品</button>
+                <button class="nav-sub-item" type="button" data-agent-pick="patent">专利排雷</button>
+              </div>
             </div>
 
-            <button class="nav-item" type="button" data-tab="launcher">
-              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path
-                  d="M10 3 16.5 6.6v6.8L10 17l-6.5-3.6V6.6L10 3Z"
-                  stroke="currentColor"
-                  stroke-width="1.25"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M10 10 16.5 6.6M10 10v7M10 10 3.5 6.6"
-                  stroke="currentColor"
-                  stroke-width="1.15"
-                  opacity="0.6"
-                />
-              </svg>
-              <span class="rail-label">自动流水线</span>
-            </button>
+            <div class="nav-group" data-group="launcher">
+              <button class="nav-item" type="button" data-tab="launcher">
+                <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path
+                    d="M10 3 16.5 6.6v6.8L10 17l-6.5-3.6V6.6L10 3Z"
+                    stroke="currentColor"
+                    stroke-width="1.25"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M10 10 16.5 6.6M10 10v7M10 10 3.5 6.6"
+                    stroke="currentColor"
+                    stroke-width="1.15"
+                    opacity="0.6"
+                  />
+                </svg>
+                <span class="rail-label">自动流水线</span>
+              </button>
+              <div class="nav-sub-list" aria-label="流水线通道快捷入口">
+                <button class="nav-sub-item" type="button" data-launcher-tab="blueocean">蓝海编排</button>
+                <button class="nav-sub-item" type="button" data-launcher-tab="crossplatform">5 平台编排</button>
+                <button class="nav-sub-item" type="button" data-launcher-tab="dive">单品深挖</button>
+              </div>
+            </div>
 
-            <button class="nav-item" type="button" data-tab="reports">
-              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <rect x="3" y="3" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
-                <rect x="11" y="3" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
-                <rect x="3" y="11" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
-                <rect x="11" y="11" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
-              </svg>
-              <span class="rail-label">选品库</span>
-              <span class="nav-count" id="nav-products-count" hidden></span>
-            </button>
-            <div class="nav-sub-list" aria-label="选品库快捷入口">
-              <button class="nav-sub-item" type="button" data-hub-mode="gallery">精选商品</button>
-              <button class="nav-sub-item" type="button" data-hub-mode="batches">历史报告</button>
-              <button class="nav-sub-item" type="button" data-hub-mode="live">实盘追踪</button>
+            <div class="nav-group" data-group="reports">
+              <button class="nav-item" type="button" data-tab="reports">
+                <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="3" y="3" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+                  <rect x="11" y="3" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+                  <rect x="3" y="11" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+                  <rect x="11" y="11" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+                </svg>
+                <span class="rail-label">选品库</span>
+                <span class="nav-count" id="nav-products-count" hidden></span>
+              </button>
+              <div class="nav-sub-list" aria-label="选品库快捷入口">
+                <button class="nav-sub-item" type="button" data-hub-mode="gallery">精选商品</button>
+                <button class="nav-sub-item" type="button" data-hub-mode="batches">历史报告</button>
+                <button class="nav-sub-item" type="button" data-hub-mode="live">实盘追踪</button>
+              </div>
             </div>
           </nav>
 

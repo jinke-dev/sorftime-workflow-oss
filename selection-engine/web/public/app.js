@@ -91,9 +91,21 @@ function updateTelemetry() {
   if (!st) return;
   const beacon = document.getElementById('system-beacon');
   const text = document.getElementById('tele-system');
-  if (!beacon || !text) return;
-  beacon.dataset.state = st.mcp?.configured ? 'ok' : 'warn';
-  text.textContent = st.mcp?.configured ? '系统在线' : '待配密钥';
+  if (beacon && text) {
+    beacon.dataset.state = st.mcp?.configured ? 'ok' : 'warn';
+    text.textContent = st.mcp?.configured ? '系统在线' : '待配密钥';
+  }
+  const {ready, total} = readinessInfo();
+  const guideText = document.getElementById('rail-setup-text');
+  const guideFill = document.getElementById('rail-setup-fill');
+  if (guideText) {
+    guideText.textContent =
+      ready === total ? `${ready}/${total} · MCP 与 CLI 已就绪` : `${ready}/${total} · 点击补齐连接`;
+  }
+  if (guideFill) {
+    guideFill.style.width = `${Math.round((ready / Math.max(1, total)) * 100)}%`;
+    guideFill.classList.toggle('is-warn', ready < total);
+  }
 }
 
 function updateProfileBadge() {
@@ -469,6 +481,7 @@ const actions = {
       state.reportTabKey = null;
       state.tab = 'report-viewer';
       document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === 'reports'));
+      syncSubNavActive();
       renderCurrent();
       window.scrollTo({top: 0, behavior: 'smooth'});
     } catch (err) {
@@ -624,8 +637,19 @@ function renderCurrent() {
 let lastAgentPick = 'orchestrator';
 function syncSubNavActive(agentId = null) {
   if (agentId) lastAgentPick = agentId;
+  document.querySelectorAll('.nav-group').forEach((g) => {
+    const grp = g.dataset.group;
+    const isOpen =
+      (grp === 'agent' && state.tab === 'agent') ||
+      (grp === 'launcher' && state.tab === 'launcher') ||
+      (grp === 'reports' && (state.tab === 'reports' || state.tab === 'report-viewer'));
+    g.classList.toggle('is-open', isOpen);
+  });
   document.querySelectorAll('[data-agent-pick]').forEach((el) => {
     el.classList.toggle('active', state.tab === 'agent' && el.dataset.agentPick === lastAgentPick);
+  });
+  document.querySelectorAll('[data-launcher-tab]').forEach((el) => {
+    el.classList.toggle('active', state.tab === 'launcher' && el.dataset.launcherTab === state.launcherTab);
   });
   document.querySelectorAll('[data-hub-mode]').forEach((el) => {
     el.classList.toggle('active', state.tab === 'reports' && el.dataset.hubMode === state.hubMode);
@@ -668,6 +692,12 @@ document.querySelectorAll('[data-hub-mode]').forEach((b) =>
   b.addEventListener('click', () => {
     state.hubMode = b.dataset.hubMode;
     switchTab('reports');
+  }),
+);
+document.querySelectorAll('[data-launcher-tab]').forEach((b) =>
+  b.addEventListener('click', () => {
+    state.launcherTab = b.dataset.launcherTab;
+    switchTab('launcher');
   }),
 );
 document.getElementById('btn-toggle-console').addEventListener('click', () => {

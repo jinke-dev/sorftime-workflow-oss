@@ -58,7 +58,7 @@ export function renderConfigView(root, state, actions) {
             <div class="pw-wrap"><input class="input" id="mcp-key" type="password" autocomplete="off" placeholder="粘贴 MCP 密钥（不会回显或上传）" required /><button class="btn btn-ghost btn-sm" type="button" data-toggle-pw="mcp-key">显</button></div>
             <label class="switch-row"><span>同步至 Codex 配置</span><input class="apple-switch" type="checkbox" id="mcp-sync-codex" checked /></label>
             <div class="ask-row">
-              <button class="btn btn-primary" type="submit">保存</button>
+              <button class="btn btn-ink" type="submit">保存</button>
               <button class="btn btn-ghost" id="btn-test-mcp" type="button">测连通 · 0 积分</button>
             </div>
           </form>
@@ -75,7 +75,7 @@ export function renderConfigView(root, state, actions) {
           <form id="cfg-cli" class="field" style="gap:10px">
             <input class="input" id="cli-profile" value="${esc(cli.currentProfile || 'myaccount')}" placeholder="Profile 名称" required />
             <div class="pw-wrap"><input class="input" id="cli-sk" type="password" autocomplete="off" placeholder="粘贴 Account-SK" required /><button class="btn btn-ghost btn-sm" type="button" data-toggle-pw="cli-sk">显</button></div>
-            <div class="ask-row"><button class="btn btn-primary" type="submit">保存</button></div>
+            <div class="ask-row"><button class="btn btn-ink" type="submit">保存</button></div>
           </form>
         </section>
 
@@ -107,10 +107,63 @@ export function renderConfigView(root, state, actions) {
             <input class="input" id="ai-url" placeholder="Base URL（例如 https://api.deepseek.com/v1）" required />
             <input class="input" id="ai-model" placeholder="模型名（例如 deepseek-chat）" required />
             <div class="pw-wrap"><input class="input" id="ai-key" type="password" autocomplete="off" placeholder="API Key" required /><button class="btn btn-ghost btn-sm" type="button" data-toggle-pw="ai-key">显</button></div>
-            <div class="ask-row"><button class="btn btn-primary" type="submit">保存</button></div>
+            <div class="ask-row"><button class="btn btn-ink" type="submit">保存</button></div>
           </form>
         </section>
       </div>
+
+      <section class="rh-table-section wf-recent-section" aria-label="本机配置与安全边界">
+        <div class="rh-table-head">
+          <div class="rh-tabs">
+            <span class="rh-tab active">本机配置与安全边界<span>5</span></span>
+          </div>
+          <span class="rh-more-link" style="cursor:default">严禁打印或回显原始密钥</span>
+        </div>
+        <div class="rh-table-wrap">
+          <table class="rh-table cfg-audit-table">
+            <thead>
+              <tr>
+                <th>通道 / 组件</th>
+                <th>状态</th>
+                <th>配置文件 / 模型口径</th>
+                <th class="is-right">权限与边界</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="rh-row" style="cursor:default">
+                <td class="rh-cell-prod"><div class="rh-prod-text"><div class="rh-prod-title">Sorftime MCP</div><div class="rh-prod-meta">主数据面与多 Agent 工具通道</div></div></td>
+                <td><span class="badge ${mcp.configured ? 'badge-ok' : 'badge-warn'}">${mcp.configured ? '已配置' : '待配置'}</span></td>
+                <td class="rh-num mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(mcp.file || '~/.codex/config.toml')}</td>
+                <td class="rh-cell-patent rh-muted">0600 · 不回显密钥</td>
+              </tr>
+              <tr class="rh-row" style="cursor:default">
+                <td class="rh-cell-prod"><div class="rh-prod-text"><div class="rh-prod-title">Sorftime CLI</div><div class="rh-prod-meta">逐日销量 / Alexa 提问 / 品牌画像</div></div></td>
+                <td><span class="badge ${cli.configured ? 'badge-ok' : 'badge-info'}">${cli.configured ? '已就绪' : '可选'}</span></td>
+                <td class="rh-num mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cli.file || '~/.sorftime/config.json')}${cli.profiles?.length ? ` · ${cli.profiles.length} 个 Profile` : ''}</td>
+                <td class="rh-cell-patent rh-muted">0600 · 禁用 list 命令</td>
+              </tr>
+              <tr class="rh-row" style="cursor:default">
+                <td class="rh-cell-prod"><div class="rh-prod-text"><div class="rh-prod-title">本地 AI（Ollama）</div><div class="rh-prod-meta">0 积分常识闸与外观初核</div></div></td>
+                <td><span class="badge ${localOk ? 'badge-ok' : 'badge-info'}">${localOk ? '在线' : '未启动'}</span></td>
+                <td class="rh-num mono">${localOk ? esc(local.model || '已安装') : '未检测到运行中的本地模型'}</td>
+                <td class="rh-cell-patent rh-muted">仅本机回环推理</td>
+              </tr>
+              <tr class="rh-row" style="cursor:default">
+                <td class="rh-cell-prod"><div class="rh-prod-text"><div class="rh-prod-title">云端 AI（可选）</div><div class="rh-prod-meta">ReAct Tool-Calling 与回流解读</div></div></td>
+                <td><span class="badge ${cloud.configured ? 'badge-ok' : 'badge-info'}">${cloud.configured ? '已配置' : '可选'}</span></td>
+                <td class="rh-num mono">${cloud.configured ? esc(cloud.model || '已配置模型') : '未配置（可回退本地/规则）'}</td>
+                <td class="rh-cell-patent rh-muted">0600 · 仅对话调用</td>
+              </tr>
+              <tr class="rh-row" style="cursor:default">
+                <td class="rh-cell-prod"><div class="rh-prod-text"><div class="rh-prod-title">控制台安全边界</div><div class="rh-prod-meta">CSRF Token + Origin 校验 + 防路径穿越</div></div></td>
+                <td><span class="badge badge-ok">受保护</span></td>
+                <td class="rh-num mono">http://127.0.0.1:3848</td>
+                <td class="rh-cell-patent rh-muted">仅本机可访问 · 离线字体</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   `;
 

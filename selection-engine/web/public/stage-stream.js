@@ -165,18 +165,18 @@ function roundScale(rawMax, metric) {
 
 function renderRampChartSvg(items, chartType = 'line', metric = 'margin', containerW = 1200) {
   if (!items.length) {
-    return '<div class="rh-empty" style="padding:84px 0">当前筛选下暂无可绘制数据</div>';
+    return '<div class="rh-empty" style="padding:118px 0">当前筛选下暂无可绘制数据</div>';
   }
   const ordered = [...items].sort((a, b) => valueOf(a, metric) - valueOf(b, metric));
   const vals = ordered.map((p) => valueOf(p, metric));
   const {maxVal, ticks, fmt} = roundScale(Math.max(...vals, 1), metric);
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
   const W = Math.max(560, Math.round(containerW || 1200));
-  const H = 218;
-  const padL = 44;
-  const padR = 14;
-  const padT = 14;
-  const padB = 26;
+  const H = 300;
+  const padL = 48;
+  const padR = 16;
+  const padT = 22;
+  const padB = 28;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const yOf = (v) => padT + plotH - (Math.max(0, v) / maxVal) * plotH;
@@ -198,16 +198,17 @@ function renderRampChartSvg(items, chartType = 'line', metric = 'margin', contai
     })
     .join('');
 
+  const baseLine = `<line class="rh-base-line" x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" />`;
   const avgY = yOf(avg).toFixed(1);
   const avgLine = `<line class="rh-avg-line" x1="${padL}" y1="${avgY}" x2="${W - padR}" y2="${avgY}" />`;
 
   let bodySvg;
   if (chartType === 'bar') {
-    const barW = Math.min(46, Math.max(12, slotW * 0.56));
+    const barW = Math.min(48, Math.max(12, slotW * 0.54));
     bodySvg = ordered
       .map((p, i) => {
         const g = String(p.grade || 'C').toUpperCase();
-        const fill = g === 'A' ? '#3b66b3' : g === 'B' ? '#75849c' : '#cfcdc5';
+        const fill = g === 'A' ? '#2c3d35' : g === 'B' ? '#707880' : '#c9c7be';
         const val = valueOf(p, metric);
         const x = padL + i * slotW + (slotW - barW) / 2;
         const y = yOf(val);
@@ -237,19 +238,20 @@ function renderRampChartSvg(items, chartType = 'line', metric = 'margin', contai
     bodySvg = `
       <defs>
         <linearGradient id="ramp-area-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="rgba(43, 85, 163, 0.08)" />
-          <stop offset="100%" stop-color="rgba(43, 85, 163, 0.0)" />
+          <stop offset="0%" stop-color="rgba(68, 84, 78, 0.22)" />
+          <stop offset="72%" stop-color="rgba(68, 84, 78, 0.06)" />
+          <stop offset="100%" stop-color="rgba(68, 84, 78, 0.01)" />
         </linearGradient>
       </defs>
       <path d="${areaD}" fill="url(#ramp-area-grad)" />
       <path class="rh-line-path" d="${lineD}" />
       <line class="rh-hover-line" id="rh-hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" hidden />
-      <circle id="rh-hover-dot" cx="0" cy="0" r="4" fill="#2b55a3" stroke="#ffffff" stroke-width="1.8" hidden />
+      <circle id="rh-hover-dot" cx="0" cy="0" r="3.8" fill="#181816" stroke="#ffffff" stroke-width="1.8" hidden />
       ${strips}
     `;
   }
 
-  return `<svg class="rh-chart-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="精选商品指标分布图">${gridV}${gridY}${avgLine}${bodySvg}</svg>`;
+  return `<svg class="rh-chart-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="精选商品指标分布图">${gridV}${baseLine}${gridY}${avgLine}${bodySvg}</svg>`;
 }
 
 function renderPickRowHtml(p) {
@@ -352,51 +354,63 @@ export function bindOverviewTable(root, products, actions) {
     const hLine = chartSlot?.querySelector('#rh-hover-line');
     const hDot = chartSlot?.querySelector('#rh-hover-dot');
     if (!chartSlot || !tip || !wrap) return;
-    chartSlot.querySelectorAll('[data-asin]').forEach((el) => {
-      el.addEventListener('pointerenter', () => {
-        const cx = Number(el.dataset.cx) || 0;
-        const cy = Number(el.dataset.cy) || 0;
-        if (hLine) {
-          hLine.setAttribute('x1', cx);
-          hLine.setAttribute('x2', cx);
-          hLine.hidden = false;
-        }
-        if (hDot) {
-          hDot.setAttribute('cx', cx);
-          hDot.setAttribute('cy', cy);
-          hDot.hidden = false;
-        }
-        const label =
-          metric === 'monthly'
-            ? `预估月净利 $${Math.round(Number(el.dataset.val) || 0).toLocaleString('en-US')}`
-            : `毛利率 ${el.dataset.val}%${el.dataset.net ? ` · 月净利 $${Number(el.dataset.net).toLocaleString('en-US')}` : ''}`;
-        tip.hidden = false;
-        tip.textContent = `${el.dataset.asin} · ${label}`;
-        const er = el.getBoundingClientRect();
-        const wr = wrap.getBoundingClientRect();
-        const isLine = el.classList.contains('rh-hit-strip');
-        const svgEl = chartSlot.querySelector('svg');
-        const sr = svgEl ? svgEl.getBoundingClientRect() : wr;
-        const curW = Math.max(560, lastChartW || chartWidth());
-        const scale = Math.min(sr.width / curW, sr.height / 218);
-        const ox = sr.left - wr.left + (sr.width - curW * scale) / 2;
-        const oy = sr.top - wr.top + (sr.height - 218 * scale) / 2;
-        const px = isLine ? ox + cx * scale : er.left - wr.left + er.width / 2;
-        const py = isLine ? oy + cy * scale : er.top - wr.top;
-        const tx = Math.min(wr.width - 216, Math.max(4, px - 86));
-        const ty = Math.min(wr.height - 34, Math.max(4, py - 38));
-        tip.style.transform = `translate(${tx}px, ${ty}px)`;
-      });
-      el.addEventListener('pointerleave', () => {
+    const targets = [...chartSlot.querySelectorAll('[data-asin]')];
+    const showFor = (el) => {
+      const cx = Number(el.dataset.cx) || 0;
+      const cy = Number(el.dataset.cy) || 0;
+      if (hLine) {
+        hLine.setAttribute('x1', cx);
+        hLine.setAttribute('x2', cx);
+        hLine.hidden = false;
+      }
+      if (hDot) {
+        hDot.setAttribute('cx', cx);
+        hDot.setAttribute('cy', cy);
+        hDot.hidden = false;
+      }
+      const label =
+        metric === 'monthly'
+          ? `月净利 $${Math.round(Number(el.dataset.val) || 0).toLocaleString('en-US')}`
+          : `${el.dataset.val}%${el.dataset.net ? ` · 月净利 $${Number(el.dataset.net).toLocaleString('en-US')}` : ''}`;
+      tip.hidden = false;
+      tip.textContent = `${el.dataset.asin} · ${label}`;
+      const er = el.getBoundingClientRect();
+      const wr = wrap.getBoundingClientRect();
+      const isLine = el.classList.contains('rh-hit-strip');
+      const svgEl = chartSlot.querySelector('svg');
+      const sr = svgEl ? svgEl.getBoundingClientRect() : wr;
+      const curW = Math.max(560, lastChartW || chartWidth());
+      const scale = Math.min(sr.width / curW, sr.height / 300);
+      const ox = sr.left - wr.left + (sr.width - curW * scale) / 2;
+      const oy = sr.top - wr.top + (sr.height - 300 * scale) / 2;
+      const px = isLine ? ox + cx * scale : er.left - wr.left + er.width / 2;
+      const py = isLine ? oy + cy * scale : er.top - wr.top;
+      const tx = Math.min(Math.max(4, wr.width - tip.offsetWidth - 8), Math.max(4, px - tip.offsetWidth / 2));
+      const ty = Math.max(2, py - 34);
+      tip.style.transform = `translate(${tx}px, ${ty}px)`;
+    };
+    const showDefaultPeak = () => {
+      if (chartType !== 'line' || !targets.length) {
         tip.hidden = true;
         if (hLine) hLine.hidden = true;
         if (hDot) hDot.hidden = true;
-      });
+        return;
+      }
+      let peakEl = targets[0];
+      for (const el of targets) {
+        if ((Number(el.dataset.val) || 0) >= (Number(peakEl.dataset.val) || 0)) peakEl = el;
+      }
+      showFor(peakEl);
+    };
+    targets.forEach((el) => {
+      el.addEventListener('pointerenter', () => showFor(el));
+      el.addEventListener('pointerleave', showDefaultPeak);
       el.addEventListener('click', () => {
         const item = list.find((x) => x.asin === el.dataset.asin);
         if (item) actions.openProductModal(item);
       });
     });
+    showDefaultPeak();
   };
 
   const bindRows = () => {
@@ -580,6 +594,31 @@ export function buildOverviewHtml({balance, products = [], productsCount = 0, re
             </select>
           </div>
         </div>
+      </div>
+
+      <section class="rh-kpi-row" aria-label="核心指标与图表切换">
+        <div class="rh-kpi-strip">
+          <div class="rh-kpi">
+            <div class="rh-kpi-label">可做精选品</div>
+            <div class="rh-kpi-num">${totalCount}</div>
+            <div class="rh-kpi-sub">A ${cntA} · B ${cntB} · C ${cntC}</div>
+          </div>
+          <div class="rh-kpi">
+            <div class="rh-kpi-label">平均预估毛利率</div>
+            <div class="rh-kpi-num">${avgMargin != null ? fmtSplitNum(avgMargin, {suffix: '%', decimals: 1}) : '—'}</div>
+            <div class="rh-kpi-sub">${margins.length} 款实测样本</div>
+          </div>
+          <div class="rh-kpi">
+            <div class="rh-kpi-label">最高预估月净利</div>
+            <div class="rh-kpi-num">${bestMonthlyNet != null ? fmtSplitNum(bestMonthlyNet, {prefix: bestItem?.currencySymbol || '$', decimals: 2}) : '—'}</div>
+            <div class="rh-kpi-sub">${bestItem ? escHtml(`${bestItem.asin} · ${bestItem.market || bestItem.site || 'US'}`) : '待核算'}</div>
+          </div>
+          <button class="rh-kpi rh-kpi-btn" type="button" id="card-balance-check" title="0 积分查询 Sorftime 余额">
+            <div class="rh-kpi-label">${escHtml(balLabel)}</div>
+            <div class="rh-kpi-num" id="ov-balance">${escHtml(balText)}</div>
+            <div class="rh-kpi-sub">${escHtml(balHint)}</div>
+          </button>
+        </div>
         <div class="rh-seg-toggle" role="group" aria-label="图表视图切换">
           <button class="rh-seg-btn active" type="button" data-chart="line">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m2 11.5 4-4 3 2.5 5-5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -590,29 +629,6 @@ export function buildOverviewHtml({balance, products = [], productsCount = 0, re
             柱状
           </button>
         </div>
-      </div>
-
-      <section class="rh-kpi-strip" aria-label="核心指标">
-        <div class="rh-kpi">
-          <div class="rh-kpi-label">可做精选品</div>
-          <div class="rh-kpi-num">${totalCount}</div>
-          <div class="rh-kpi-sub">A ${cntA} · B ${cntB} · C ${cntC}</div>
-        </div>
-        <div class="rh-kpi">
-          <div class="rh-kpi-label">平均预估毛利率</div>
-          <div class="rh-kpi-num">${avgMargin != null ? fmtSplitNum(avgMargin, {suffix: '%', decimals: 1}) : '—'}</div>
-          <div class="rh-kpi-sub">${margins.length} 款实测样本</div>
-        </div>
-        <div class="rh-kpi">
-          <div class="rh-kpi-label">最高预估月净利</div>
-          <div class="rh-kpi-num">${bestMonthlyNet != null ? fmtSplitNum(bestMonthlyNet, {prefix: bestItem?.currencySymbol || '$', decimals: 2}) : '—'}</div>
-          <div class="rh-kpi-sub">${bestItem ? escHtml(`${bestItem.asin} · ${bestItem.market || bestItem.site || 'US'}`) : '待核算'}</div>
-        </div>
-        <button class="rh-kpi rh-kpi-btn" type="button" id="card-balance-check" title="0 积分查询 Sorftime 余额">
-          <div class="rh-kpi-label">${escHtml(balLabel)}</div>
-          <div class="rh-kpi-num" id="ov-balance">${escHtml(balText)}</div>
-          <div class="rh-kpi-sub">${escHtml(balHint)}</div>
-        </button>
       </section>
 
       <section class="rh-chart-section" aria-label="精选品分布图">
