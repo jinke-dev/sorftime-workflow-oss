@@ -24,10 +24,11 @@ import {
 import {readJson, readJsonl, watchItemsOf} from '../audit/pick-scoreboard.mjs';
 import {readRedactedConfigStatus, saveCliKey, saveCloudAi, saveMcpKey, testMcpBalance} from './config-store.mjs';
 import {buildAsinImageMap, resolveSafeOutFile, scanProducts, scanReports} from './reports-index.mjs';
+import {loadReportDetail, renderDownloadableReport} from './report-detail.mjs';
 import {createJobRunner} from './job-runner.mjs';
 import {runAgentChat, runAgentReadback} from './agent-chat.mjs';
 import {clearAgentThread, loadAgentMemory} from './agent-memory.mjs';
-import {scanArtifactDossiers} from './artifact-summary.mjs';
+import {scanArtifactDossiers, summarizeArtifactFile} from './artifact-summary.mjs';
 import {parseLink, extractGoods} from '../programs/link-parse.mjs';
 import {
   clearProfileFile,
@@ -62,12 +63,14 @@ const STATIC_FILES = new Set([
   '/styles-studio.css',
   '/styles-gallery.css',
   '/styles-agent.css',
+  '/styles-report.css',
   '/fx-canvas.js',
   '/stage-stream.js',
   '/app.js',
   '/launcher-meta.js',
   '/views-launcher.js',
   '/views-products.js',
+  '/views-report-viewer.js',
   '/views-data.js',
   '/views-profile-modal.js',
   '/agent-cards.js',
@@ -172,6 +175,7 @@ export function createCockpitServer({
   balanceCheck = testMcpBalance,
   jobRunner = null,
   agentLlm = null,
+  includeSeed = root === repoRoot,
 } = {}) {
   const sessionToken = randomBytes(32).toString('hex');
   const runner = jobRunner ?? createJobRunner({root, outRoot});
@@ -268,6 +272,7 @@ export function createCockpitServer({
             localProbe,
             balanceCheck,
             llmStreamImpl: agentLlm,
+            includeSeed,
           });
           return sendJson(res, 200, result);
         }
@@ -294,6 +299,7 @@ export function createCockpitServer({
             localProbe,
             balanceCheck,
             llmStreamImpl: agentLlm,
+            includeSeed,
             signal: ac.signal,
             onEvent(ev, data) {
               if (!res.writableEnded) res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -440,10 +446,32 @@ export function createCockpitServer({
         return sendJson(res, 200, {ok: true, artifacts: scanArtifactDossiers({outRoot})});
       }
       if (method === 'GET' && pathname === '/api/reports') {
-        return sendJson(res, 200, {ok: true, reports: scanReports({outRoot})});
+        return sendJson(res, 200, {ok: true, reports: scanReports({outRoot, includeSeed})});
       }
       if (method === 'GET' && pathname === '/api/products') {
-        return sendJson(res, 200, {ok: true, products: scanProducts({outRoot})});
+        return sendJson(res, 200, {ok: true, products: scanProducts({outRoot, includeSeed})});
+      }
+      if (method === 'GET' && pathname === '/api/reports/detail') {
+        const rel = url.searchParams.get('path') ?? '';
+        const seedId = url.searchParams.get('seedId') ?? '';
+        const detail = loadReportDetail({outRoot, relPath: rel, seedId, summarizeFn: summarizeArtifactFile});
+        if (!detail) return sendJson(res, 404, {ok: false, error: '报告不存在或路径越界'});
+        return sendJson(res, 200, detail);
+      }
+      if (method === 'GET' && pathname === '/api/reports/download') {
+        const rel = url.searchParams.get('path') ?? '';
+        const seedId = url.searchParams.get('seedId') ?? '';
+        const file = renderDownloadableReport({outRoot, relPath: rel, seedId});
+        if (!file) return sendJson(res, 404, {ok: false, error: '报告不存在或路径越界'});
+        const asciiName = String(file.filename || 'Sorftime-report.html').replace(/[^a-zA-Z0-9._-]+/g, '-');
+        res.writeHead(200, {
+          'Content-Type': file.contentType,
+          'Content-Disposition': `attachment; filename="${asciiName}"`,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        res.end(file.body);
+        return;
       }
       if (method === 'GET' && pathname === '/api/reports/file') {
         const rel = url.searchParams.get('path') ?? '';

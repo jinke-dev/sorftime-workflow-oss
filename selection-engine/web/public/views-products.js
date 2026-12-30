@@ -1,4 +1,4 @@
-// views-products.js — 统一选品库（全 5 平台商品画廊 | 结构化分析档案 | 选品批次拼图 | 我的实盘；零 Markdown 墙）
+// views-products.js — 统一选品库（严格 A/B/C 级 + 跨平台可做；原生报告预览 + 零 D 级 + 零 Markdown 墙）
 
 function attachImgFallback(container, label = '暂无图') {
   container.querySelectorAll('img[data-fallback]').forEach((img) => {
@@ -32,19 +32,28 @@ function trackedByAsin(state) {
   return m;
 }
 
+function reportDownloadUrl({jsonRel, htmlRel, seedId}) {
+  if (seedId) return `/api/reports/download?seedId=${encodeURIComponent(seedId)}`;
+  const rel = jsonRel || htmlRel;
+  return rel ? `/api/reports/download?path=${encodeURIComponent(rel)}` : null;
+}
+
 function renderGallery(host, state, actions) {
   const esc = actions.esc;
   const filter = state.productFilter || 'all';
   const platFilter = state.productPlatform || 'all';
-  const hideLegacyD = state.hideLegacyD !== false;
   const q = String(state.productQuery || '')
     .trim()
     .toLowerCase();
   const tracked = trackedByAsin(state);
   const labels = stageLabelMap(state);
   const all = state.products || [];
-  const legacyDCount = all.filter((p) => p.grade === 'D').length;
+  const hasLocal = all.some((p) => p.origin === 'local');
+  const hasSeed = all.some((p) => p.origin === 'seed');
 
+  const cntA = all.filter((p) => p.grade === 'A').length;
+  const cntB = all.filter((p) => p.grade === 'B').length;
+  const cntC = all.filter((p) => p.grade === 'C').length;
   const platCounts = {all: all.length, amazon: 0, tiktok: 0, temu: 0, shopee: 0, walmart: 0};
   for (const p of all) {
     const pk = String(p.platform || 'amazon').toLowerCase();
@@ -54,9 +63,9 @@ function renderGallery(host, state, actions) {
   const filtered = all.filter((p) => {
     const pk = String(p.platform || 'amazon').toLowerCase();
     if (platFilter !== 'all' && pk !== platFilter) return false;
-    if (hideLegacyD && filter === 'all' && p.grade === 'D') return false;
     if (filter === 'A' && p.grade !== 'A') return false;
     if (filter === 'B' && p.grade !== 'B') return false;
+    if (filter === 'C' && p.grade !== 'C') return false;
     if (filter === 'hot' && !(Number(p.sales) >= 200)) return false;
     if (filter === 'margin' && !(Number(p.grossMarginPct) >= 35)) return false;
     if (filter === 'tracked' && !tracked.has(p.asin)) return false;
@@ -65,9 +74,10 @@ function renderGallery(host, state, actions) {
   });
 
   const filters = [
-    ['all', `全部 ${all.length - (hideLegacyD ? legacyDCount : 0)}`],
-    ['A', 'A 级'],
-    ['B', 'B 级'],
+    ['all', `全部 ${all.length}`],
+    ['A', `A 级 (${cntA})`],
+    ['B', `B 级 (${cntB})`],
+    ['C', `C 级 (${cntC})`],
     ['hot', '月销 200+'],
     ['margin', '毛利 35%+'],
     ['tracked', `实盘 ${tracked.size}`],
@@ -84,9 +94,8 @@ function renderGallery(host, state, actions) {
   host.innerHTML = `
     <div class="hub-toolbar" style="flex-wrap:wrap;gap:10px">
       <div class="subtabs">
-        ${platTabs.map(([k, l]) => `<button type="button" class="chip ${platFilter === k ? 'active' : ''}" data-pp="${k}">${esc(l)}</button>`).join('')}
+        ${platTabs.length > 2 ? platTabs.map(([k, l]) => `<button type="button" class="chip ${platFilter === k ? 'active' : ''}" data-pp="${k}">${esc(l)}</button>`).join('') : ''}
         ${filters.map(([k, l]) => `<button type="button" class="chip ${filter === k ? 'active' : ''}" data-pf="${k}">${esc(l)}</button>`).join('')}
-        ${legacyDCount ? `<button type="button" class="chip ${!hideLegacyD ? 'active' : ''}" id="btn-toggle-legacy-d">${hideLegacyD ? `显示旧 D 级 (${legacyDCount})` : '隐藏旧 D 级'}</button>` : ''}
       </div>
       <input class="input hub-search" id="prod-search" value="${esc(state.productQuery || '')}" placeholder="搜 ASIN / 品名 / 平台 / 类目" />
     </div>
@@ -98,10 +107,18 @@ function renderGallery(host, state, actions) {
               const sym = p.currencySymbol || '$';
               const pk = String(p.platform || 'amazon').toLowerCase();
               const trLbl = tr ? labels[tr.stage] || tr.stage : null;
-              const badgeLeft = p.grade ? `${p.grade} 级` : p.verdict || (pk === 'amazon' ? '跨站线索' : pk);
+              const badgeLeft = p.grade ? `${p.grade} 级` : p.verdict || '可做';
+              const originHint =
+                hasLocal && hasSeed
+                  ? p.origin === 'seed'
+                    ? ' · 实测'
+                    : ' · 自跑'
+                  : p.origin === 'seed'
+                    ? ' · 实测'
+                    : '';
               const badgeRight =
                 trLbl ||
-                (p.patentStatus === 'cleared' ? `${p.site} · 低风险` : `${pk === 'amazon' ? '' : `${pk} · `}${p.site}`);
+                `${p.patentStatus === 'cleared' ? `${p.site} · 低风险` : `${pk === 'amazon' ? '' : `${pk} · `}${p.site}`}${originHint}`;
               const thirdLabel = p.grossMarginPct != null ? '毛利率' : '评论数';
               const thirdVal = p.grossMarginPct != null ? `${p.grossMarginPct}%` : (p.reviews ?? '待核');
               return `
@@ -131,7 +148,7 @@ function renderGallery(host, state, actions) {
           </article>`;
             })
             .join('')}</div>`
-        : `<div class="empty-state">暂无匹配商品<br/><br/><button class="btn btn-primary btn-sm" type="button" data-goto="launcher">去跑一轮全平台选品</button></div>`
+        : `<div class="empty-state">当前筛选下暂无符合条件的 A/B/C 级商品（宁缺毋滥，不混入 D 级或待核线索）<br/><br/><button class="btn btn-primary btn-sm" type="button" data-goto="launcher">去跑一轮全平台选品</button></div>`
     }`;
 
   attachImgFallback(host);
@@ -150,10 +167,6 @@ function renderGallery(host, state, actions) {
       renderGallery(host, state, actions);
     }),
   );
-  host.querySelector('#btn-toggle-legacy-d')?.addEventListener('click', () => {
-    state.hideLegacyD = !hideLegacyD;
-    renderGallery(host, state, actions);
-  });
   const searchEl = host.querySelector('#prod-search');
   searchEl.addEventListener('input', () => {
     state.productQuery = searchEl.value;
@@ -215,7 +228,7 @@ function renderArtifactsPanel(host, state, actions) {
       filtered.length
         ? `<div class="artifact-grid">${filtered
             .map((a) => {
-              const htmlUrl = a.htmlRel ? `/api/reports/file?path=${encodeURIComponent(a.htmlRel)}` : null;
+              const rel = a.jsonRel || a.htmlRel || a.mdRel || null;
               return `
           <article class="ag-artifact-card">
             <div class="ag-card-head">
@@ -241,7 +254,7 @@ function renderArtifactsPanel(host, state, actions) {
             }
             <div class="ag-card-actions">
               <button type="button" class="btn btn-sm btn-primary" data-art-ai="${esc(a.id)}">✦ 派给 Agent 解读</button>
-              ${htmlUrl ? `<a class="btn btn-sm btn-ghost" href="${htmlUrl}" target="_blank" rel="noopener">完整报告</a>` : ''}
+              ${rel ? `<button type="button" class="btn btn-sm btn-ghost" data-art-open="${esc(rel)}">完整报告</button>` : ''}
             </div>
           </article>`;
             })
@@ -263,6 +276,11 @@ function renderArtifactsPanel(host, state, actions) {
       if (hit) actions.readbackArtifact?.(hit);
     }),
   );
+  host.querySelectorAll('[data-art-open]').forEach((b) =>
+    b.addEventListener('click', () => {
+      actions.openReportViewer?.({path: b.dataset.artOpen});
+    }),
+  );
 }
 
 function renderBatchesPanel(host, state, actions) {
@@ -273,23 +291,28 @@ function renderBatchesPanel(host, state, actions) {
         .map((r) => {
           const imgs = Array.isArray(r.previewImages) ? r.previewImages.slice(0, 3) : [];
           const count = r.picksCount ?? 0;
-          const htmlUrl = r.hasHtml && r.htmlRel ? `/api/reports/file?path=${encodeURIComponent(r.htmlRel)}` : null;
+          const canOpen = Boolean(r.seedId || r.jsonRel || r.htmlRel);
+          const dlUrl = reportDownloadUrl({jsonRel: r.jsonRel, htmlRel: r.htmlRel, seedId: r.seedId});
           const mediaHtml = imgs.length
             ? `<div class="batch-collage cols-${imgs.length}">${imgs.map((u) => `<div class="batch-shot"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" alt="${esc(r.displayTitle || '入选商品')}" data-fallback="图" /></div>`).join('')}</div>`
-            : `<div class="batch-empty-art"><span class="v-chip">${count > 0 ? `${count} 款入选` : '本轮 0 款入选'}</span></div>`;
+            : `<div class="batch-empty-art"><span class="v-chip">${count > 0 ? `${count} 款 A/B/C 级` : '本轮 0 款合格'}</span></div>`;
           return `
         <article class="batch-card">
           ${mediaHtml}
           <div class="batch-body">
             <h3 class="batch-title">${esc(r.displayTitle || (r.kind === 'blueocean' ? '蓝海选品' : '跨平台选品'))}</h3>
             <div class="launch-pills">
-              <span class="badge ${count > 0 ? 'badge-ok' : 'badge-info'}">${count} 款入选</span>
+              <span class="badge ${count > 0 ? 'badge-ok' : 'badge-info'}">${count} 款合格</span>
+              ${r.origin === 'seed' ? '<span class="v-chip">官方实测</span>' : ''}
               ${r.credits != null ? `<span class="v-chip">${r.credits} 积分</span>` : ''}
               ${r.resumable ? '<span class="v-chip v-chip-warn">可续跑</span>' : ''}
             </div>
             <div class="batch-actions">
-              ${r.resumable ? `<button class="btn btn-sm btn-ghost" type="button" data-resume="${esc(r.dirRel)}">续跑</button>` : '<span></span>'}
-              ${htmlUrl ? `<a class="btn btn-sm btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">打开报告</a>` : `<button class="btn btn-sm btn-primary" type="button" data-gen="${esc(r.dirRel)}">生成报告</button>`}
+              <div class="subtabs" style="gap:6px">
+                ${r.resumable ? `<button class="btn btn-sm btn-ghost" type="button" data-resume="${esc(r.dirRel)}">续跑</button>` : ''}
+                ${dlUrl ? `<a class="btn btn-sm btn-ghost" href="${esc(dlUrl)}" download>下载</a>` : ''}
+              </div>
+              ${canOpen ? `<button class="btn btn-sm btn-primary" type="button" data-batch-open="${esc(r.jsonRel || r.htmlRel || '')}" data-batch-seed="${esc(r.seedId || '')}">打开报告</button>` : `<button class="btn btn-sm btn-primary" type="button" data-gen="${esc(r.dirRel)}">生成报告</button>`}
             </div>
           </div>
         </article>`;
@@ -306,6 +329,11 @@ function renderBatchesPanel(host, state, actions) {
   host
     .querySelectorAll('[data-resume]')
     .forEach((b) => b.addEventListener('click', () => actions.resumeBlueocean?.(b.dataset.resume)));
+  host.querySelectorAll('[data-batch-open]').forEach((b) =>
+    b.addEventListener('click', () => {
+      actions.openReportViewer?.({path: b.dataset.batchOpen || '', seedId: b.dataset.batchSeed || ''});
+    }),
+  );
 }
 
 function renderLiveTrackingPanel(host, state, actions) {
@@ -396,7 +424,8 @@ export function renderProductDossierModal(modal, p, esc, actions) {
   const pk = String(p.platform || 'amazon').toLowerCase();
   modal.querySelector('#product-modal-title').textContent = `${p.asin} · ${pk} ${p.site}`;
   const body = modal.querySelector('#product-modal-body');
-  const htmlUrl = p.htmlRel ? `/api/reports/file?path=${encodeURIComponent(p.htmlRel)}` : null;
+  const canOpen = Boolean(p.seedReportId || p.jsonRel || p.htmlRel);
+  const dlUrl = reportDownloadUrl({jsonRel: p.jsonRel, htmlRel: p.htmlRel, seedId: p.seedReportId});
   body.innerHTML = `
     <div class="dossier-split">
       <div class="dossier-media">
@@ -408,6 +437,7 @@ export function renderProductDossierModal(modal, p, esc, actions) {
       <div class="field" style="gap:14px">
         <div class="launch-pills">
           <span class="badge ${p.grade === 'A' ? 'badge-ok' : p.grade === 'B' ? 'badge-info' : 'badge-warn'}">${esc(p.grade ? `${p.grade} 级` : p.verdict || pk)}</span>
+          ${p.origin === 'seed' ? '<span class="v-chip">官方实测</span>' : ''}
           ${p.market ? `<span class="v-chip">${esc(p.market)}</span>` : ''}
           <span class="v-chip">${esc(p.day || '')}</span>
         </div>
@@ -421,7 +451,8 @@ export function renderProductDossierModal(modal, p, esc, actions) {
           <div class="dossier-stat"><span>专利状态</span><strong>${esc(p.patentStatus === 'cleared' ? '低风险' : p.patentStatus === 'cleared_with_notes' ? '有提醒' : p.patentStatus || '待核')}</strong></div>
         </div>
         <div class="ask-row" style="margin-top:4px">
-          ${htmlUrl ? `<a class="btn btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">完整报告</a>` : ''}
+          ${canOpen ? `<button class="btn btn-primary" type="button" id="dm-report">完整报告</button>` : ''}
+          ${dlUrl ? `<a class="btn btn-ghost" href="${esc(dlUrl)}" download>下载 HTML</a>` : ''}
           <button class="btn btn-ghost" type="button" id="dm-agent">✦ 派给核价 Agent</button>
           <button class="btn btn-ghost" type="button" id="dm-patent">专利排雷 Agent</button>
           <button class="btn btn-ghost" type="button" id="dm-track">实盘跟进</button>
@@ -429,6 +460,10 @@ export function renderProductDossierModal(modal, p, esc, actions) {
       </div>
     </div>`;
   attachImgFallback(body);
+  body.querySelector('#dm-report')?.addEventListener('click', () => {
+    modal.close();
+    actions.openReportViewer?.({path: p.jsonRel || p.htmlRel || '', seedId: p.seedReportId || ''});
+  });
   body.querySelector('#dm-agent').onclick = () => {
     modal.close();
     actions.askAgent?.(`帮我深挖 ${pk} ${p.site} ${p.asin}`, 'sourcing');

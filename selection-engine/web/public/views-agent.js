@@ -241,6 +241,9 @@ export function createInlineAgent({state, actions, token}) {
     scope
       .querySelectorAll('[data-ag-goto]')
       .forEach((b) => b.addEventListener('click', () => actions.switchTab(b.dataset.agGoto)));
+    scope
+      .querySelectorAll('[data-ag-open-report]')
+      .forEach((b) => b.addEventListener('click', () => actions.openReportViewer?.({path: b.dataset.agOpenReport})));
     scope.querySelectorAll('[data-ag-tune]').forEach((b) =>
       b.addEventListener('click', () => {
         state.launcherTab = b.dataset.agTune;

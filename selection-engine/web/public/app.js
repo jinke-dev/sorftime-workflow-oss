@@ -22,6 +22,7 @@ import {
 import {renderLauncherView} from './views-launcher.js';
 import {renderConfigView, renderOutcomeDrawerForm} from './views-data.js';
 import {renderProductDossierModal, renderProductHubView} from './views-products.js';
+import {renderReportViewer} from './views-report-viewer.js';
 import {renderProfileModal} from './views-profile-modal.js';
 import {createInlineAgent} from './views-agent.js';
 
@@ -49,8 +50,10 @@ const state = {
   hubMode: 'gallery',
   productFilter: 'all',
   productPlatform: 'all',
-  hideLegacyD: true,
   productQuery: '',
+  activeReport: null,
+  activeReportReturnTab: 'reports',
+  reportTabKey: null,
   pendingDive: null,
   pendingResume: null,
   lastDoneJob: null,
@@ -395,9 +398,12 @@ function attachConsole(job) {
     state.lastDoneJob = done;
     toast(ok ? `${done.command} 执行完成，正在汇总结果` : `${done.command} 已结束`);
     await Promise.all([actions.reloadReports(), actions.reloadScoreboard()]);
-    if (done.output?.htmlPath) {
+    if (done.output?.htmlPath || done.output?.jsonPath) {
+      const rawOut = String(done.output?.jsonPath || done.output?.htmlPath || '').replace(/\\/g, '/');
+      const idx = rawOut.lastIndexOf('/out/');
+      const relOut = idx >= 0 ? rawOut.slice(idx + 5) : rawOut.replace(/^out\//, '');
       outBtn.hidden = false;
-      outBtn.onclick = () => switchTab('reports');
+      outBtn.onclick = () => actions.openReportViewer({path: relOut});
     }
     syncPipelineDom();
     syncStatusBarDom();
@@ -502,6 +508,22 @@ const actions = {
     tick();
     switchTab('agent');
     if (state.lastDoneJob) agent.triggerReadback({job: state.lastDoneJob});
+  },
+  async openReportViewer({path = '', seedId = ''} = {}) {
+    tick();
+    const qs = seedId ? `seedId=${encodeURIComponent(seedId)}` : `path=${encodeURIComponent(path)}`;
+    try {
+      const res = await api(`/api/reports/detail?${qs}`);
+      if (state.tab !== 'report-viewer') state.activeReportReturnTab = state.tab;
+      state.activeReport = res.report;
+      state.reportTabKey = null;
+      state.tab = 'report-viewer';
+      document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === 'reports'));
+      renderCurrent();
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    } catch (err) {
+      toast(`打开报告失败：${err.message}`);
+    }
   },
   openProductModal(item) {
     tick();
@@ -640,6 +662,7 @@ function renderCurrent() {
   else if (state.tab === 'agent') agent.mount(root);
   else if (state.tab === 'launcher') renderLauncherView(root, state, actions);
   else if (state.tab === 'reports') renderProductHubView(root, state, actions);
+  else if (state.tab === 'report-viewer') renderReportViewer(root, state, actions);
   else if (state.tab === 'config') renderConfigView(root, state, actions);
   root.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => switchTab(el.dataset.goto)));
 }

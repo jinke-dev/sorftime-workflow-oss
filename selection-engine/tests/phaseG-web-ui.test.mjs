@@ -591,3 +591,170 @@ test('P0+P1 闭环：统一 5 平台选品库、结构化分析档案、卖家�
     }
   });
 });
+
+test('严格准入过滤、已验证种子合并与工作台原生报告详情/下载接口（0 积分，防穿越）', async () => {
+  await withTmp(async (dir) => {
+    const outRoot = join(dir, 'out');
+    // 1. Blueocean: A (pass), B (pass), D (reject), eliminated C (reject), negative-net C (reject)
+    //    AND older run where D-grade item used to be C-grade (must NOT resurrect!)
+    mkdirSync(join(outRoot, 'blueocean', '2026-12-29-US-new'), {recursive: true});
+    writeFileSync(
+      join(outRoot, 'blueocean', '2026-12-29-US-new', 'blueocean.json'),
+      JSON.stringify({
+        generatedAt: '2026-12-29T00:00:00Z',
+        profile: {site: 'US'},
+        directions: ['mat'],
+        passedMarkets: [{name: 'Cat Mats', monthlySales: 50000}],
+        picks: [
+          {
+            asin: 'B0KEEP000A',
+            title: 'Keep A',
+            price: 29.99,
+            sales: 300,
+            grade: {letter: 'A', label: 'A级'},
+            account: {grossMarginPct: 42, netAfterAd: 6.5, quote: {cny: 18, moq: 1, grade: 'A'}},
+          },
+          {
+            asin: 'B0DROP000D',
+            title: 'Drop D',
+            price: 29.99,
+            sales: 100,
+            grade: {letter: 'D', label: 'D级'},
+            account: {grossMarginPct: 25, netAfterAd: 2.0},
+          },
+          {
+            asin: 'B0DROPELIM',
+            title: 'Drop Eliminated',
+            price: 25.0,
+            sales: 120,
+            grade: {letter: 'C', eliminated: true},
+            account: {netAfterAd: 4.0},
+          },
+          {
+            asin: 'B0DROPNEG1',
+            title: 'Drop Negative Net',
+            price: 20.0,
+            sales: 100,
+            grade: {letter: 'C'},
+            account: {netAfterAd: -1.5},
+          },
+        ],
+      }),
+    );
+    mkdirSync(join(outRoot, 'blueocean', '2026-12-17-US-old'), {recursive: true});
+    writeFileSync(
+      join(outRoot, 'blueocean', '2026-12-17-US-old', 'blueocean.json'),
+      JSON.stringify({
+        generatedAt: '2026-12-17T00:00:00Z',
+        profile: {site: 'US'},
+        picks: [
+          {
+            asin: 'B0DROP000D',
+            title: 'Old C must not resurrect',
+            price: 29.99,
+            sales: 100,
+            grade: {letter: 'C'},
+            account: {netAfterAd: 5.0},
+          },
+        ],
+      }),
+    );
+    // 2. Select: Amazon US '可做' MUST be excluded; TikTok GB '可做' MUST pass; TikTok GB '待核' MUST be excluded
+    mkdirSync(join(outRoot, 'boards', '2026-12-29', 'select-amz-us'), {recursive: true});
+    writeFileSync(
+      join(outRoot, 'boards', '2026-12-29', 'select-amz-us', 'select.json'),
+      JSON.stringify({
+        meta: {platform: 'amazon', site: 'US', currency: 'USD'},
+        picklist: [{id: 'B0AMZROUGH', title: 'Rough Amz US', verdict: '可做', price: 20, salesMonthly: 200}],
+      }),
+    );
+    mkdirSync(join(outRoot, 'boards', '2026-12-29', 'select-tk-gb'), {recursive: true});
+    writeFileSync(
+      join(outRoot, 'boards', '2026-12-29', 'select-tk-gb', 'select.json'),
+      JSON.stringify({
+        meta: {platform: 'tiktok', site: 'GB', currency: 'GBP'},
+        picklist: [
+          {id: '173100000001', title: 'TK Good', verdict: '可做', price: 15, salesMonthly: 500},
+          {id: '173100000002', title: 'TK Pending', verdict: '待核', price: 15, salesMonthly: 500},
+        ],
+      }),
+    );
+
+    const strict = scanProducts({outRoot});
+    assert.deepEqual(
+      strict.map((p) => p.asin),
+      ['B0KEEP000A', '173100000001'],
+    );
+    assert.equal(strict[0].origin, 'local');
+    assert.equal(strict[1].currencySymbol, '£');
+
+    // 3. Seed merge: empty out/ yields verified 11 A/B/C picks; local run appends & overrides matching ASIN
+    const emptyOut = join(dir, 'empty-out');
+    mkdirSync(emptyOut, {recursive: true});
+    const seedOnly = scanProducts({outRoot: emptyOut, includeSeed: true});
+    assert.equal(seedOnly.length, 11);
+    assert.ok(seedOnly.every((p) => ['A', 'B', 'C'].includes(p.grade) && p.origin === 'seed'));
+
+    const merged = scanProducts({outRoot, includeSeed: true});
+    assert.equal(merged.length, 13);
+    assert.equal(merged[0].origin, 'local');
+    assert.equal(merged[1].origin, 'local');
+    assert.equal(merged[2].origin, 'seed');
+
+    const seedReports = scanReports({outRoot: emptyOut, includeSeed: true});
+    assert.equal(seedReports.filter((r) => r.origin === 'seed').length, 7);
+
+    // 4. Server endpoints: /api/reports/detail + /api/reports/download (live + seed + traversal blocked)
+    const {server} = createCockpitServer({
+      root: dir,
+      outRoot,
+      env: {USERPROFILE: dir, HOME: dir, SORFTIME_OFFLINE: '1'},
+      home: dir,
+      includeSeed: true,
+      localProbe: async () => ({available: false, modelInstalled: false, reason: 'offline'}),
+      balanceCheck: async () => ({ok: true, creditLeft: 5000}),
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+      const cssRes = await fetch(`${base}/styles-report.css`);
+      assert.equal(cssRes.status, 200);
+      const jsRes = await fetch(`${base}/views-report-viewer.js`);
+      assert.equal(jsRes.status, 200);
+
+      const detLocal = await (
+        await fetch(`${base}/api/reports/detail?path=blueocean%2F2026-12-29-US-new%2Fblueocean.json`)
+      ).json();
+      assert.equal(detLocal.ok, true);
+      assert.equal(detLocal.report.origin, 'local');
+      assert.equal(detLocal.report.pickCards.length, 1);
+      assert.equal(detLocal.report.pickCards[0].costBreakdown.net, 6.5);
+
+      const dlLocal = await fetch(`${base}/api/reports/download?path=blueocean%2F2026-12-29-US-new%2Fblueocean.json`);
+      assert.equal(dlLocal.status, 200);
+      assert.match(String(dlLocal.headers.get('content-disposition') || ''), /attachment; filename="Sorftime-/);
+      const dlHtml = await dlLocal.text();
+      assert.match(dlHtml, /data-theme="dark"/);
+      assert.match(dlHtml, /Sorftime/);
+
+      const firstSeedId = seedReports[0].seedId;
+      const detSeed = await (
+        await fetch(`${base}/api/reports/detail?seedId=${encodeURIComponent(firstSeedId)}`)
+      ).json();
+      assert.equal(detSeed.ok, true);
+      assert.equal(detSeed.report.origin, 'seed');
+      assert.ok(detSeed.report.pickCards.length >= 1);
+
+      const dlSeed = await fetch(`${base}/api/reports/download?seedId=${encodeURIComponent(firstSeedId)}`);
+      assert.equal(dlSeed.status, 200);
+      assert.match(String(dlSeed.headers.get('content-disposition') || ''), /attachment;/);
+
+      const badDet = await fetch(`${base}/api/reports/detail?path=..%2Fpackage.json`);
+      assert.equal(badDet.status, 404);
+      const badDl = await fetch(`${base}/api/reports/download?path=..%2Fpackage.json`);
+      assert.equal(badDl.status, 404);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});

@@ -431,7 +431,7 @@ export function buildOverviewHtml({
           <div class="dock-row">
             <div>
               <div class="dock-num">${productsCount}</div>
-              <div class="dock-hint">实图选品库</div>
+              <div class="dock-hint">A/B/C 级实测库</div>
             </div>
             ${renderSparkSvg(reportsSeries, 'spark-rep')}
           </div>

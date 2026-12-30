@@ -203,6 +203,7 @@ export async function runAgentChat({
   onEvent = null,
   signal = undefined,
   persist = true,
+  includeSeed = false,
 }) {
   const {agent, rawKey} = resolveAgent(agentId);
   const cleanMsg = String(message ?? '')
@@ -220,7 +221,7 @@ export async function runAgentChat({
   const isFollowUp = /^(换成|改成|再看|改为|那)/.test(cleanMsg) && lastUser.length > 0;
   const effectiveText = isFollowUp ? `${lastUser} ${cleanMsg}` : cleanMsg;
 
-  const products = scanProducts({outRoot, limit: 160});
+  const products = scanProducts({outRoot, limit: 160, includeSeed});
   const profileSnap = buildProfileSnapshot(root);
   const ctx = {root, outRoot, env, home, runner, localProbe, balanceCheck, products, rawText: effectiveText};
 

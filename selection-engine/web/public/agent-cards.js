@@ -93,7 +93,7 @@ export function renderLaunchCard(launch, msgId) {
 
 export function renderArtifactCard(art) {
   if (!art) return '';
-  const htmlUrl = art.htmlRel ? `/api/reports/file?path=${encodeURIComponent(art.htmlRel)}` : null;
+  const reportRel = art.jsonRel || art.htmlRel || art.mdRel || null;
   const kpis = Array.isArray(art.metrics) ? art.metrics.slice(0, 4) : [];
   const highlights = Array.isArray(art.highlights) ? art.highlights.slice(0, 3) : [];
   const warnings = Array.isArray(art.warnings) ? art.warnings.slice(0, 2) : [];
@@ -117,7 +117,7 @@ export function renderArtifactCard(art) {
       ${highlights.length ? `<div class="ag-art-list">${highlights.map((h) => `<div>• ${escHtml(h)}</div>`).join('')}</div>` : ''}
       ${warnings.length ? `<div class="ag-art-warn">${warnings.map((w) => `<div>⚠ ${escHtml(w)}</div>`).join('')}</div>` : ''}
       <div class="ag-card-actions">
-        ${htmlUrl ? `<a class="btn btn-sm btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">打开完整报告</a>` : ''}
+        ${reportRel ? `<button type="button" class="btn btn-sm btn-primary" data-ag-open-report="${escHtml(reportRel)}">查看完整报告</button>` : ''}
         <button type="button" class="btn btn-sm btn-ghost" data-ag-goto="artifacts">全部档案</button>
       </div>
     </div>`;
