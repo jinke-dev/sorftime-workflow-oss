@@ -243,6 +243,7 @@ export function createCockpitServer({
         if (!wantsStream) {
           const result = await runAgentChat({
             message,
+            agentId: body?.agentId,
             history: body?.history,
             root,
             outRoot,
@@ -268,6 +269,7 @@ export function createCockpitServer({
         try {
           await runAgentChat({
             message,
+            agentId: body?.agentId,
             history: body?.history,
             root,
             outRoot,

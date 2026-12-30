@@ -1,5 +1,5 @@
 // @ts-check
-// web/agent-chat.mjs — AI 选品顾问后端引擎（0 积分工具层 + 本机 qwen4 / 云端 AI 流式直连 + 规则优雅降级）
+// web/agent-chat.mjs — Sorftime 多专属 AI Agent 编排引擎（0 积分工具层 + 本机 qwen4 / 云端 AI 流式 + 规则兜底）
 import {join} from 'node:path';
 import {repoRoot} from '../platforms/core/mcp.mjs';
 import {LOCAL_ENDPOINT, LOCAL_MODEL, probeLocal} from '../platforms/core/local.mjs';
@@ -33,8 +33,52 @@ const MARKET_VIEW_LABELS = Object.freeze({
   seller: '竞品卖家店铺',
 });
 
-const SYSTEM_PROMPT = [
-  '你是 Sorftime 跨境智能选品顾问，服务零技术背景的跨境电商卖家。',
+export const AGENT_PROFILES = Object.freeze({
+  orchestrator: {
+    id: 'orchestrator',
+    name: '总控选品 Agent',
+    roleFocus:
+      '你是 Sorftime 多智能体选品总控官，负责听懂卖家意图、联动本地选品库与积分精算，并把专项任务编排派发给蓝海掘金、单品深挖、类目体检、关键词掘词、专利排雷或买家洞察 Agent。',
+  },
+  blueocean: {
+    id: 'blueocean',
+    name: '蓝海掘金 Agent',
+    roleFocus:
+      '你是 Sorftime 全自动蓝海掘金 Agent，专攻传统专业版做不到的 6 关全自动蓝海流水线（资金/能力画像→隐赚榜反推类目→1688 核价→专利初筛→实图商品库），帮卖家定好站点、目标数量与历史积分护栏。',
+  },
+  dive: {
+    id: 'dive',
+    name: '单品深挖 Agent',
+    roleFocus:
+      '你是 Sorftime 全自动单品深挖 Agent，专攻给单个 ASIN 自动串完 1688 找同款、FBA 2026 官方体积重/头程/关税净利精算、买家差评痛点与专利初筛，直接给出能否推进拿样的建议。',
+  },
+  category: {
+    id: 'category',
+    name: '类目体检 Agent',
+    roleFocus:
+      '你是 Sorftime 类目体检 Agent，把传统查类目升级为对话式策略判断：针对卖家提到的产品词，说明该重点看体量、垄断度还是新品机会，并备好类目体检/走势抓取确认卡。',
+  },
+  keyword: {
+    id: 'keyword',
+    name: '关键词掘词 Agent',
+    roleFocus:
+      '你是 Sorftime 关键词掘词 Agent，帮卖家围绕核心词挖搜索热度、点击转化率、出价区间与高潜力长尾词，并备好关键词抓取确认卡。',
+  },
+  patent: {
+    id: 'patent',
+    name: '专利排雷 Agent',
+    roleFocus:
+      '你是 Sorftime 专利排雷与合规风控 Agent，帮卖家按产品词或 ASIN 做外观/发明专利与受限类目初筛，降低侵权踩雷风险；必须强调初筛底稿不是正式法律意见。',
+  },
+  insight: {
+    id: 'insight',
+    name: '买家洞察 Agent',
+    roleFocus:
+      '你是 Sorftime 海外买家洞察 Agent，专攻专业版没有的 Reddit/Quora 真实海外吐槽与跨国审美偏好证据包，帮卖家发现差评痛点和差异化微创新切入点。',
+  },
+});
+
+const COMMON_RULES = [
   '硬规则：',
   '1. 只说大白话短句，每次回答控制在 2 到 4 句；不要输出 Markdown 标题、表格、代码块，也不要输出任何星号 **、井号 # 或列表短横线 -，直接用自然短句说话（实图商品卡、预估积分与执行按钮已经在界面卡片里展示）。',
   '2. 绝对禁止编造上下文里没有的数字、ASIN、销量、利润率或“保证赚钱/爆单”承诺。',
@@ -43,6 +87,13 @@ const SYSTEM_PROMPT = [
 ].join('\n');
 
 const scrub = (s) => String(s ?? '').replace(SENSITIVE_VAL_RE, '[REDACTED]');
+
+function resolveAgent(rawId) {
+  const key = String(rawId ?? 'orchestrator')
+    .trim()
+    .toLowerCase();
+  return AGENT_PROFILES[key] ?? AGENT_PROFILES.orchestrator;
+}
 
 function parseSite(text, fallback = 'US') {
   if (/英国|\bGB\b|\bUK\b/i.test(text)) return 'GB';
@@ -97,6 +148,22 @@ function extractTermHint(text) {
   return null;
 }
 
+/** 从专属 Agent 的简短自然语言输入里提取核心产品词/关键词 */
+function extractAgentTopic(text) {
+  const hinted = extractTermHint(text);
+  if (hinted) return hinted;
+  const cleaned = String(text ?? '')
+    .replace(/\bB0[A-Z0-9]{8}\b/gi, ' ')
+    .replace(
+      /(?:请|帮我|帮忙|查一下|看一下|看看|分析一下|分析下|查查|排查|检查|对比一下|对比|搜一下|找一下|关于|一下|这个|这款|有没有|能不能进|的|类目|市场|走势|趋势|关键词|搜索量|长尾词|专利|侵权|合规|雷区|风险|海外|买家|吐槽|痛点|偏好|跨国|美国站|英国站|德国站|日本站|新加坡站|亚马逊|amazon|reddit|quora)/gi,
+      ' ',
+    )
+    .replace(/[，。？！、；;:：,.?!]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length >= 2 && cleaned.length <= 48 ? cleaned : null;
+}
+
 function defaultPresetForPlatform(platform) {
   for (const [key, p] of Object.entries(SELECT_PRESETS)) {
     if (String(p?.platform ?? 'amazon').toLowerCase() === platform) return key;
@@ -104,9 +171,10 @@ function defaultPresetForPlatform(platform) {
   return 'hidden-profit-index';
 }
 
-function pickProductsFromLibrary(products, query) {
+function pickProductsFromLibrary(products, query, forceAny = false) {
   if (!products.length) return [];
-  const wantsTop = /库里|选品库|已有|最高|利润|毛利|销量|爆款|A\s*级|B\s*级|推荐|对比|看看|历史|商品/i.test(query);
+  const wantsTop =
+    forceAny || /库里|选品库|已有|最高|利润|毛利|销量|爆款|A\s*级|B\s*级|推荐|对比|看看|历史|商品/i.test(query);
   const tokens = query
     .toLowerCase()
     .split(/[\s,，。？！、；;]+/)
@@ -161,6 +229,7 @@ function buildLaunchCard({runner, spec, title, subtitle, launcherTab, estimate =
   const pills = [];
   const f = spec.flags ?? {};
   if (f.site) pills.push(SITE_MAP[String(f.site).toUpperCase()] ?? String(f.site).toUpperCase());
+  if (f.sites) pills.push(String(f.sites));
   if (f.platform && f.platform !== 'amazon') pills.push(String(f.platform));
   if (f.want) pills.push(`目标 ${f.want} 款`);
   if (f['budget-cny']) pills.push(`预算 ¥${(Number(f['budget-cny']) / 10000).toFixed(1).replace(/\.0$/, '')}万`);
@@ -187,30 +256,67 @@ function buildLaunchCard({runner, spec, title, subtitle, launcherTab, estimate =
   };
 }
 
-function buildSuggestions({cards, asin}) {
+/** 生成贴合当前 Agent 的追问建议与跨 Agent 一键转交胶囊 */
+function buildSuggestions({agentId, cards, asin, topic}) {
+  /** @type {Array<{label: string, prompt: string, targetAgent?: string}>} */
   const out = [];
-  if (cards.products?.length) {
-    const first = cards.products[0];
-    out.push(`帮我深挖 ${first.asin}`);
-    out.push('预算10万选3个美国蓝海品');
-    out.push('查一下当前积分余额');
-  } else if (cards.launch?.spec?.command === 'blueocean') {
-    out.push('换成德国站 5 个');
-    out.push('看看库里毛利最高的品');
-    out.push('查一下当前积分余额');
-  } else if (asin) {
-    out.push('看看库里毛利最高的品');
-    out.push('预算10万选3个美国蓝海品');
-    out.push('查一下系统状态和余额');
+  const prod = cards.products?.[0];
+  const refAsin = asin || prod?.asin || null;
+  const refTopic = topic || (prod?.market ? String(prod.market).slice(0, 28) : null);
+
+  if (agentId === 'category' && refTopic) {
+    out.push({label: '转交 关键词 Agent 挖词 →', prompt: refTopic, targetAgent: 'keyword'});
+    out.push({label: '转交 专利排雷 Agent 查风险 →', prompt: refTopic, targetAgent: 'patent'});
+    out.push({label: '转交 买家洞察 Agent 看吐槽 →', prompt: refTopic, targetAgent: 'insight'});
+  } else if (agentId === 'keyword' && refTopic) {
+    out.push({label: '转交 类目体检 Agent 验体量 →', prompt: refTopic, targetAgent: 'category'});
+    out.push({
+      label: '转交 蓝海掘金 Agent 选品 →',
+      prompt: `预算10万选3个美国蓝海品 "${refTopic}"`,
+      targetAgent: 'blueocean',
+    });
+    out.push({label: '查一下当前积分余额', prompt: '查一下当前积分余额'});
+  } else if (agentId === 'patent') {
+    if (refAsin) {
+      out.push({label: '转交 单品深挖 Agent 算净利 →', prompt: `帮我深挖 ${refAsin}`, targetAgent: 'dive'});
+    } else if (refTopic) {
+      out.push({label: '转交 买家洞察 Agent 看痛点 →', prompt: refTopic, targetAgent: 'insight'});
+      out.push({label: '转交 类目体检 Agent 看门槛 →', prompt: refTopic, targetAgent: 'category'});
+    }
+    out.push({label: '看看库里低风险 A 级品', prompt: '看看库里 A 级高毛利商品', targetAgent: 'orchestrator'});
+  } else if (agentId === 'insight' && refTopic) {
+    out.push({label: '对比美英德三国买家偏好', prompt: `对比美英德三国买家偏好 "${refTopic}"`});
+    out.push({label: '转交 专利排雷 Agent 查雷区 →', prompt: refTopic, targetAgent: 'patent'});
+    out.push({
+      label: '转交 蓝海掘金 Agent 挑品 →',
+      prompt: `预算10万选3个美国蓝海品 "${refTopic}"`,
+      targetAgent: 'blueocean',
+    });
+  } else if (agentId === 'blueocean' || cards.launch?.spec?.command === 'blueocean') {
+    out.push({label: '换成德国站 5 个', prompt: '换成德国站 5 个'});
+    out.push({label: '看库里已有高毛利品', prompt: '看看库里毛利最高的 3 个商品', targetAgent: 'orchestrator'});
+    out.push({label: '查一下当前积分余额', prompt: '查一下当前积分余额'});
+  } else if (refAsin) {
+    out.push({label: `转交 单品深挖 Agent 核算 ${refAsin} →`, prompt: `帮我深挖 ${refAsin}`, targetAgent: 'dive'});
+    out.push({label: '转交 专利排雷 Agent 核查 →', prompt: `核查 ${refAsin} 专利和侵权风险`, targetAgent: 'patent'});
+    out.push({
+      label: '转交 蓝海掘金 Agent 找新品 →',
+      prompt: '预算10万帮我选美国站3个蓝海品',
+      targetAgent: 'blueocean',
+    });
   } else {
-    out.push('看看库里毛利最高的 3 个商品');
-    out.push('预算10万帮我选美国站3个蓝海品');
-    out.push('查一下当前积分余额');
+    out.push({
+      label: '预算10万选美国站3个蓝海品',
+      prompt: '预算10万帮我选美国站3个蓝海品',
+      targetAgent: 'blueocean',
+    });
+    out.push({label: '看库里毛利最高的 3 个商品', prompt: '看看库里毛利最高的 3 个商品'});
+    out.push({label: '转交 买家洞察 Agent 挖痛点 →', prompt: 'laundry basket', targetAgent: 'insight'});
   }
   return out.slice(0, 3);
 }
 
-function buildRuleReply({cards, productsCount, message}) {
+function buildRuleReply({agent, cards, productsCount, message}) {
   const parts = [];
   if (cards.balance) {
     if (cards.balance.ok && cards.balance.creditLeft != null) {
@@ -222,7 +328,7 @@ function buildRuleReply({cards, productsCount, message}) {
   if (cards.setup) {
     const okCount = [cards.setup.mcpReady, cards.setup.cliReady, cards.setup.aiReady].filter(Boolean).length;
     parts.push(
-      `核心通道已就绪 ${okCount}/3（取数通道 ${cards.setup.mcpReady ? '正常' : '待配'}，CLI ${cards.setup.cliReady ? '正常' : '待配'}，AI ${cards.setup.aiReady ? '在线' : '离线规则兜底'}）。`,
+      `核心通道已就绪 ${okCount}/3（取数通道 ${cards.setup.mcpReady ? '正常' : '待配'}，CLI ${cards.setup.cliReady ? '正常' : '待配'}，AI ${cards.setup.aiReady ? '在线' : '规则兜底'}）。`,
     );
   }
   if (cards.scoreboard) {
@@ -238,23 +344,26 @@ function buildRuleReply({cards, productsCount, message}) {
     const metric =
       top.grossMarginPct != null ? `毛利率 ${top.grossMarginPct}%` : top.sales != null ? `月销 ${top.sales}` : '已归档';
     parts.push(
-      `我在本地选品库（共 ${productsCount} 款）里挑出了 ${cards.products.length} 款真品，排在前面的是 ${top.asin}（${metric}），点卡片可看原图和 1688 同款。`,
+      `我在本地选品库（共 ${productsCount} 款）里调出了 ${cards.products.length} 款真品，排在前面的是 ${top.asin}（${metric}），点卡片可看原图和 1688 同款。`,
     );
   }
   if (cards.launch) {
     const est = cards.launch.estimate?.expectedCredits;
     if (cards.launch.paid) {
+      const patentNote =
+        agent.id === 'patent' || cards.launch.spec?.view === 'compliance' || cards.launch.spec?.command === 'dive'
+          ? '（专利结果仅作初筛参考，不是法律意见）'
+          : '';
       parts.push(
-        `已经帮你配好「${cards.launch.title}」${est ? `，按历史实跑折算约 ${Number(est).toLocaleString('en-US')} 积分` : '，运行前会自动留 500 积分保底'}。我不会擅自扣积分，确认没问题点卡片按钮再启动。`,
+        `${agent.name}已经帮你配好「${cards.launch.title}」${est ? `，按历史实跑折算约 ${Number(est).toLocaleString('en-US')} 积分` : '，运行前自动保留积分护栏'}${patentNote}。我不会擅自扣积分，确认后点卡片按钮再执行。`,
       );
     } else {
       parts.push(`「${cards.launch.title}」全程 0 积分，点下方卡片按钮就能直接跑。`);
     }
   }
   if (!parts.length) {
-    const hint = productsCount ? `我已连上你的本地选品库（${productsCount} 款实图商品）。` : '我已连上你的本地工作台。';
     parts.push(
-      `${hint}你不用记任何参数，直接说「预算10万选3个美国蓝海品」「看看库里毛利最高的品」或贴一个 ASIN 给我，我就能帮你准备好了（针对：${message.slice(0, 24)}）。`,
+      `我是${agent.name}，已接通本地选品库（${productsCount} 款实图商品）。直接发一个产品词、ASIN 或你的预算目标给我，我立刻为你编排好流程（当前输入：${message.slice(0, 24)}）。`,
     );
   }
   return parts.join('');
@@ -318,8 +427,8 @@ async function streamOpenAiSse({url, apiKey, model, messages, fetchImpl, signal,
   }
 }
 
-function summarizeCardsForPrompt(cards, productsCount) {
-  const lines = [`本地选品库总数：${productsCount} 款`];
+function summarizeCardsForPrompt(agent, cards, productsCount) {
+  const lines = [`当前值班智能体：${agent.name}`, `本地选品库总数：${productsCount} 款`];
   if (cards.balance) {
     lines.push(
       cards.balance.ok
@@ -341,7 +450,7 @@ function summarizeCardsForPrompt(cards, productsCount) {
     lines.push('已检索到的真实商品（最多4款）：');
     for (const p of cards.products) {
       lines.push(
-        `- ${p.asin}｜${p.site}｜${p.grade ? `${p.grade}级` : '历史'}｜售价 ${p.price ?? '缺'}｜月销 ${p.sales ?? '缺'}｜毛利率 ${p.grossMarginPct ?? '缺'}%｜${String(p.title).slice(0, 48)}`,
+        `- ${p.asin}｜${p.site}｜${p.grade ? `${p.grade}级` : '历史'}｜售价 ${p.price ?? '缺'}｜月销 ${p.sales ?? '缺'}｜毛利率 ${p.grossMarginPct ?? '缺'}%｜专利 ${p.patentStatus ?? '待核'}｜${String(p.title).slice(0, 48)}`,
       );
     }
   }
@@ -370,9 +479,10 @@ function readScoreboardSnapshot(root, outRoot) {
 }
 
 /**
- * 执行一次 0 积分 AI 选品顾问对话：先调本地真实工具推 trace + cards，再流式输出结论（本机模型 → 云端 → 规则兜底）。
+ * 执行一次 0 积分多专属 AI Agent 编排对话：先调本地真实工具推 trace + cards，再流式输出结论。
  * @param {object} options
  * @param {string} options.message
+ * @param {string} [options.agentId]
  * @param {Array<{role: string, content: string}>} [options.history]
  * @param {string} [options.root]
  * @param {string} [options.outRoot]
@@ -388,6 +498,7 @@ function readScoreboardSnapshot(root, outRoot) {
  */
 export async function runAgentChat({
   message,
+  agentId = 'orchestrator',
   history = [],
   root = repoRoot,
   outRoot = join(root, 'out'),
@@ -401,6 +512,7 @@ export async function runAgentChat({
   onEvent = null,
   signal = undefined,
 }) {
+  const agent = resolveAgent(agentId);
   const cleanMsg = String(message ?? '')
     .trim()
     .slice(0, 1000);
@@ -414,40 +526,18 @@ export async function runAgentChat({
   const effectiveText = isFollowUp ? `${lastUser} ${cleanMsg}` : cleanMsg;
 
   /** @type {Array<{label: string, kind: string}>} */
-  const trace = [];
+  const trace = [{label: agent.name, kind: 'agent'}];
   /** @type {Record<string, any>} */
   const cards = {};
 
   const products = scanProducts({outRoot, limit: 120});
   const asinMatch = cleanMsg.match(/\b(B0[A-Z0-9]{8})\b/i);
   const asin = asinMatch ? asinMatch[1].toUpperCase() : null;
+  const site = parseSite(effectiveText, 'US');
+  const topic = extractAgentTopic(effectiveText);
 
-  // A. 指定 ASIN 查库 + 生成深挖确认卡
-  if (asin) {
-    const found = products.filter((p) => p.asin === asin);
-    if (found.length) cards.products = found;
-    const site = found[0]?.site || parseSite(effectiveText, 'US');
-    const launch = buildLaunchCard({
-      runner,
-      spec: {command: 'dive', flags: {platform: 'amazon', site, id: asin}},
-      title: `单品全维度体检 · ${asin}`,
-      subtitle: '拉取详情、找 1688 同款算利润、初筛外观与发明专利（底稿非法律意见）',
-      launcherTab: 'dive',
-    });
-    if (launch) cards.launch = launch;
-    trace.push({label: found.length ? `已找到 ${asin}` : `准备深挖 ${asin}`, kind: 'tool'});
-  }
-
-  // B. 选品库检索/推荐（仅在没锁死 ASIN 时或同时要求对比时）
-  if (!cards.products) {
-    const picked = pickProductsFromLibrary(products, cleanMsg);
-    if (picked.length) {
-      cards.products = picked;
-      trace.push({label: `选品库 · ${picked.length} 款`, kind: 'tool'});
-    }
-  }
-
-  // D. 0 积分余额 / 系统配置 / 实盘 / 心跳
+  // 0 积分全局基础查询
+  const isPureUtil = /^(查一下|查看|查询|看看)?.*(余额|积分|系统状态|配置|实盘|记分牌|心跳)/.test(cleanMsg);
   if (/余额|积分|还能跑|剩多少/.test(cleanMsg)) {
     try {
       const bal = await balanceCheck();
@@ -459,10 +549,9 @@ export async function runAgentChat({
     } catch (err) {
       cards.balance = {ok: false, creditLeft: null, error: scrub(String(err))};
     }
-    trace.push({label: '余额查询 · 0 积分', kind: 'tool'});
+    trace.push({label: '余额 · 0 积分', kind: 'tool'});
   }
-
-  if (/配置|密钥|key|连不上|MCP|CLI|模型|系统状态|环境/i.test(cleanMsg)) {
+  if (/配置|密钥|\bkey\b|连不上|\bmcp\b|\bcli\b|模型|系统状态|环境/i.test(cleanMsg)) {
     const st = await readRedactedConfigStatus({env, home, root, localProbe});
     cards.setup = {
       mcpReady: Boolean(st.mcp?.configured),
@@ -473,41 +562,154 @@ export async function runAgentChat({
     };
     trace.push({label: '通道体检', kind: 'tool'});
   }
-
   if (/实盘|记分牌|胜率|拿样|跟进/.test(cleanMsg)) {
     cards.scoreboard = readScoreboardSnapshot(root, outRoot);
-    trace.push({label: '我的实盘摘要', kind: 'tool'});
+    trace.push({label: '我的实盘', kind: 'tool'});
   }
-
-  if (!cards.launch && /心跳|预演|dry|体检系统/i.test(cleanMsg)) {
-    const isDry = /预演|dry/i.test(cleanMsg);
+  if (!cards.launch && /心跳|预演|\bdry\b|体检系统/i.test(cleanMsg)) {
+    const isDry = /预演|\bdry\b/i.test(cleanMsg);
     const launch = buildLaunchCard({
       runner,
       spec: isDry ? {command: 'daily', flags: {platform: 'amazon', dry: true}} : {command: 'heartbeat', flags: {}},
       title: isDry ? '日常选品 0 积分预演' : '每日健康心跳检查',
       subtitle: isDry ? '仅估算调用规模，不消耗任何 Sorftime 积分' : '自检知识库、快照新鲜度与本地备份（0 积分）',
-      launcherTab: 'ops',
+      launcherTab: 'blueocean',
     });
     if (launch) cards.launch = launch;
     trace.push({label: '0 积分任务', kind: 'tool'});
   }
 
-  // C. 选品 / 市场分析发车确认卡（绝不自动扣积分启动！）
-  const wantsWorkflow =
+  // A. 指定 ASIN：所有 Agent 优先查库并建单品体检卡
+  if (asin) {
+    const found = products.filter((p) => p.asin === asin);
+    if (found.length) cards.products = found;
+    const itemSite = found[0]?.site || site;
+    const patentFocus = agent.id === 'patent' || /专利|侵权/.test(cleanMsg);
+    const launch = buildLaunchCard({
+      runner,
+      spec: {
+        command: 'dive',
+        flags: {platform: 'amazon', site: itemSite, id: asin, ...(patentFocus ? {'no-reviews': true} : {})},
+      },
+      title: patentFocus ? `单品专利排雷 · ${asin}` : `全自动单品深挖 · ${asin}`,
+      subtitle: patentFocus
+        ? '核查外观与发明专利风险与核心属性（初筛底稿非法律意见）'
+        : '自动串起 1688 找同款、FBA 2026 官方体积重/头程/关税净利精算与专利初筛',
+      launcherTab: 'dive',
+    });
+    if (launch) cards.launch = launch;
+    trace.push({label: found.length ? `命中库内 ${asin}` : `编排 ${asin} 深挖`, kind: 'tool'});
+  }
+
+  // B. 专属 Agent 专项工具编排
+  if (!cards.launch && !isPureUtil) {
+    if (agent.id === 'category' && topic) {
+      const isTrend = /走势|趋势|拐点|季节/.test(cleanMsg);
+      const view = isTrend ? 'trend' : 'category';
+      const launch = buildLaunchCard({
+        runner,
+        spec: {command: 'market', view, flags: {term: topic, site}},
+        title: `${isTrend ? '类目销量走势' : '类目体检'} · ${topic}`,
+        subtitle: isTrend
+          ? '拉取头部商品近 3 月销量拐点与波动，不直接下盈利结论'
+          : '核查细分类目体量、垄断度、评论门槛与低评高销真空',
+        launcherTab: 'blueocean',
+      });
+      if (launch) cards.launch = launch;
+      trace.push({label: `${isTrend ? '走势' : '类目'}工具已编排`, kind: 'tool'});
+    } else if (agent.id === 'keyword' && topic) {
+      const launch = buildLaunchCard({
+        runner,
+        spec: {command: 'market', view: 'keyword', flags: {keyword: topic, site}},
+        title: `关键词热度与转化 · ${topic}`,
+        subtitle: '拉取月搜索量、建议出价、转化率、走势与高潜力长尾词',
+        launcherTab: 'blueocean',
+      });
+      if (launch) cards.launch = launch;
+      trace.push({label: '掘词工具已编排', kind: 'tool'});
+    } else if (agent.id === 'patent' && topic) {
+      const launch = buildLaunchCard({
+        runner,
+        spec: {command: 'market', view: 'compliance', flags: {term: topic, site}},
+        title: `专利与合规排雷 · ${topic}`,
+        subtitle: '关键词专利初筛 + 受限类目检查（仅作底稿，不是法律意见）',
+        launcherTab: 'blueocean',
+      });
+      if (launch) cards.launch = launch;
+      trace.push({label: '排雷工具已编排', kind: 'tool'});
+    } else if (agent.id === 'insight' && topic) {
+      const wantsPref = /偏好|跨国|对比|各国|欧美|审美|差异/.test(cleanMsg);
+      const view = wantsPref ? 'preference' : 'social';
+      /** @type {Record<string, string>} */
+      const flags = wantsPref
+        ? {term: topic, definition: '核心卖点、材质、尺寸与颜色偏好', sites: 'US,GB,DE'}
+        : {term: topic};
+      const launch = buildLaunchCard({
+        runner,
+        spec: {command: 'market', view, flags},
+        title: wantsPref ? `跨国买家偏好 · ${topic}` : `海外买家吐槽 · ${topic}`,
+        subtitle: wantsPref
+          ? '多站点对比买家审美、价位带与差评差异（专业版无此跨站证据包）'
+          : '直拉 Reddit / Quora 海外社区真实吐槽与痛点（专业版无此社媒源）',
+        launcherTab: 'blueocean',
+      });
+      if (launch) cards.launch = launch;
+      trace.push({label: wantsPref ? '跨站偏好编排' : '海外社媒编排', kind: 'tool'});
+    } else if (agent.id === 'blueocean') {
+      const boSite = ['US', 'GB', 'DE'].includes(site) ? site : 'US';
+      const want = parseWant(effectiveText, 3);
+      const mode = parseMode(effectiveText);
+      const budgetCny = parseBudgetCny(effectiveText);
+      /** @type {Record<string, string>} */
+      const flags = {site: boSite, want: String(want)};
+      if (budgetCny) flags['budget-cny'] = String(budgetCny);
+      if (mode) flags.mode = mode;
+      if (topic && !/^(美国|英国|德国|\d)/.test(topic)) flags.directions = topic;
+      const estimate = estimateWantCredits({REPO: root, site: boSite, want});
+      const launch = buildLaunchCard({
+        runner,
+        spec: {command: 'blueocean', flags},
+        title: `${SITE_MAP[boSite] ?? boSite}全自动蓝海流水线 · ${want} 款`,
+        subtitle: '自动跑完隐赚榜反推、1688 核价与专利初筛，未填封顶自动留 500 积分保底',
+        launcherTab: 'blueocean',
+        estimate,
+      });
+      if (launch) cards.launch = launch;
+      trace.push({label: estimate?.expectedCredits ? '历史积分已精算' : '蓝海流水线已编排', kind: 'tool'});
+    } else if (agent.id === 'dive' && !asin) {
+      const picked = pickProductsFromLibrary(products, cleanMsg, true);
+      if (picked.length) {
+        cards.products = picked;
+        trace.push({label: `推荐深挖 · ${picked.length} 款`, kind: 'tool'});
+      }
+    }
+  }
+
+  // C. 本地选品库匹配
+  if (!cards.products) {
+    const picked = pickProductsFromLibrary(products, cleanMsg);
+    if (picked.length) {
+      cards.products = picked;
+      trace.push({label: `选品库 · ${picked.length} 款`, kind: 'tool'});
+    }
+  }
+
+  // D. 总控 Agent 通用多智能体编排路由
+  const wantsOrchestratorWorkflow =
+    agent.id === 'orchestrator' &&
     !cards.launch &&
     !(
       /^(看看|查一下|查看|查询)/.test(cleanMsg) &&
       (cards.products || cards.balance || cards.setup || cards.scoreboard)
     ) &&
-    /选品|蓝海|预算|找品|市场|类目|竞品|合规|侵权|偏好|吐槽|关键词|tiktok|temu|shopee|walmart|美国站|英国站|德国站|换成|改成/i.test(
+    /选品|蓝海|预算|找品|市场|类目|竞品|合规|侵权|专利|偏好|吐槽|关键词|tiktok|temu|shopee|walmart|美国站|英国站|德国站|换成|改成/i.test(
       cleanMsg,
     );
 
-  if (wantsWorkflow) {
+  if (wantsOrchestratorWorkflow) {
     if (/[￥¥]|人民币|万元|元|块/.test(effectiveText) && env.SORFTIME_OFFLINE !== '1') {
       await ensureFx().catch(() => null);
     }
-    const site = parseSite(effectiveText, 'US');
     const platform = parsePlatform(effectiveText, 'amazon');
     const want = parseWant(effectiveText, 3);
     const mode = parseMode(effectiveText);
@@ -527,16 +729,17 @@ export async function runAgentChat({
       const launch = buildLaunchCard({
         runner,
         spec: {command: 'blueocean', flags},
-        title: `${SITE_MAP[site] ?? site}蓝海选品 · ${want} 款`,
-        subtitle: '自动从隐赚榜反推类目、核 1688 成本与专利初筛，未填封顶时自动保留 500 积分保底',
+        title: `${SITE_MAP[site] ?? site}全自动蓝海流水线 · ${want} 款`,
+        subtitle: '总控编排：蓝海掘金 Agent → 1688 核价 → 专利初筛，自动保留 500 积分保底',
         launcherTab: 'blueocean',
         estimate,
       });
       if (launch) {
         cards.launch = launch;
-        trace.push({label: estimate?.expectedCredits ? '积分已精算' : '蓝海方案已配好', kind: 'tool'});
+        trace.push({label: '调度 蓝海掘金 Agent', kind: 'agent'});
+        if (estimate?.expectedCredits) trace.push({label: '积分已精算', kind: 'tool'});
       }
-    } else if (prog === 'market' || /类目|偏好|走势|合规|吐槽|关键词|卖家/.test(effectiveText)) {
+    } else if (prog === 'market' || /类目|偏好|走势|合规|侵权|专利|吐槽|关键词|卖家/.test(effectiveText)) {
       const view = /偏好/.test(effectiveText)
         ? 'preference'
         : /走势|趋势/.test(effectiveText)
@@ -553,22 +756,22 @@ export async function runAgentChat({
       const label = MARKET_VIEW_LABELS[view] ?? '市场分析';
       /** @type {Record<string, string>} */
       const flags = view === 'preference' ? {sites: 'US,GB,DE'} : {site};
-      if (view === 'keyword') flags.keyword = term || 'cat litter mat';
-      else if (view === 'seller') flags.seller = term || 'Amazon';
+      if (view === 'keyword') flags.keyword = term || topic || 'cat litter mat';
+      else if (view === 'seller') flags.seller = term || topic || 'Amazon';
       else {
-        flags.term = term || 'cat litter mat';
+        flags.term = term || topic || 'cat litter mat';
         if (view === 'preference') flags.definition = '核心卖点、材质、尺寸与颜色偏好';
       }
       const launch = buildLaunchCard({
         runner,
         spec: {command: 'market', view, flags},
         title: `${label} · ${flags.keyword || flags.seller || flags.term}`,
-        subtitle: `只读分析（不直接下盈利结论），确认后按需调用 Sorftime 接口`,
-        launcherTab: 'market',
+        subtitle: '总控已派发对应专项 Agent 工具，确认后按需调用 Sorftime 接口',
+        launcherTab: 'blueocean',
       });
       if (launch) {
         cards.launch = launch;
-        trace.push({label: `${label}已配好`, kind: 'tool'});
+        trace.push({label: `调度 ${label}`, kind: 'tool'});
       }
     } else if (prog === 'select' || platform !== 'amazon') {
       const preset = firstStep?.args?.preset || defaultPresetForPlatform(platform);
@@ -578,13 +781,13 @@ export async function runAgentChat({
       const launch = buildLaunchCard({
         runner,
         spec: {command: 'select', flags},
-        title: `${platform} 跨平台选品`,
-        subtitle: '已按目标平台匹配默认策略，确认后开始拉取候选线索',
-        launcherTab: 'select',
+        title: `${platform} 跨平台自动化选品`,
+        subtitle: '总控已匹配对应平台策略，确认后开始拉取候选线索',
+        launcherTab: 'blueocean',
       });
       if (launch) {
         cards.launch = launch;
-        trace.push({label: '跨平台方案', kind: 'tool'});
+        trace.push({label: '跨平台编排', kind: 'tool'});
       }
     }
   }
@@ -594,11 +797,11 @@ export async function runAgentChat({
 
   // LLM 流式生成（本机 qwen4 → 云端 AI → 规则兜底）
   const messages = [
-    {role: 'system', content: SYSTEM_PROMPT},
+    {role: 'system', content: `${agent.roleFocus}\n${COMMON_RULES}`},
     ...safeHistory,
     {
       role: 'user',
-      content: `【实时工具上下文】\n${summarizeCardsForPrompt(cards, products.length)}\n\n【卖家提问】\n${cleanMsg}`,
+      content: `【实时工具上下文】\n${summarizeCardsForPrompt(agent, cards, products.length)}\n\n【卖家提问】\n${cleanMsg}`,
     },
   ];
 
@@ -661,7 +864,7 @@ export async function runAgentChat({
 
   if (!reply) {
     engine = 'rules';
-    reply = scrub(buildRuleReply({cards, productsCount: products.length, message: cleanMsg}));
+    reply = scrub(buildRuleReply({agent, cards, productsCount: products.length, message: cleanMsg}));
     streamDelta(reply);
   }
 
@@ -672,12 +875,12 @@ export async function runAgentChat({
         ? `本地 AI · ${engine.slice(6)}`
         : engine.startsWith('cloud:')
           ? '云端 AI'
-          : '智能顾问',
+          : '智能编排引擎',
       kind: 'ai',
     },
   ];
-  const suggestions = buildSuggestions({cards, asin});
-  const result = {ok: true, engine, reply, trace: finalTrace, cards, suggestions};
+  const suggestions = buildSuggestions({agentId: agent.id, cards, asin, topic});
+  const result = {ok: true, agentId: agent.id, engine, reply, trace: finalTrace, cards, suggestions};
   onEvent?.('trace', finalTrace);
   onEvent?.('done', result);
   return result;

@@ -1,11 +1,170 @@
-/* styles-agent.css — 独立主界面 AI 选品对话页（零悬浮窗 + 双主题高对比 + 2 列实图富卡片） */
+/* styles-agent.css — 多专属 AI Agent 团队编排台（严格对齐 Sorftime V1.0 官方蓝绿配色） */
+
+.agent-studio {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 14px;
+  height: calc(100dvh - 86px);
+  max-height: calc(100dvh - 86px);
+  min-height: 500px;
+  min-width: 0;
+}
+
+/* ---- 左侧 7 位专属 Agent 花名册 ---- */
+.ag-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: rgba(7, 23, 36, 0.68);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--rim), var(--shadow-glass);
+  min-width: 0;
+  overflow-y: auto;
+}
+
+[data-theme='light'] .ag-roster {
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.ag-roster-title {
+  padding: 0 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+}
+
+.ag-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ag-roster-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    color 180ms ease;
+}
+
+.ag-roster-item:hover {
+  background: var(--glass-subtle);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.ag-roster-item.active {
+  background: linear-gradient(135deg, rgba(83, 187, 219, 0.22), rgba(17, 131, 188, 0.14));
+  border-color: rgba(83, 187, 219, 0.48);
+  color: var(--text);
+}
+
+[data-theme='light'] .ag-roster-item.active {
+  background: linear-gradient(135deg, #1183bc, #0a4b7a);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.ag-roster-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--glass-subtle);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  flex: none;
+}
+
+.ag-roster-item.active .ag-roster-icon {
+  background: rgba(83, 187, 219, 0.22);
+  border-color: rgba(160, 220, 234, 0.45);
+  color: var(--accent-hi);
+}
+
+[data-theme='light'] .ag-roster-item.active .ag-roster-icon {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+}
+
+.ag-roster-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.ag-roster-meta strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ag-roster-meta span {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme='light'] .ag-roster-item.active .ag-roster-meta span {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.ag-roster-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8ebb69;
+  flex: none;
+}
+
+/* ---- 右侧主对话区 ---- */
+.ag-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: rgba(7, 23, 36, 0.62);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--rim), var(--shadow-glass);
+  overflow: hidden;
+}
+
+[data-theme='light'] .ag-main {
+  background: rgba(255, 255, 255, 0.86);
+}
 
 .ag-empty-center {
   margin: auto 0;
-  padding: 28px 6px;
+  padding: 24px 6px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   align-items: center;
 }
 
@@ -15,7 +174,7 @@
 
 .ag-empty-head h2 {
   margin: 0 0 8px;
-  font-size: clamp(24px, 3vw, 34px);
+  font-size: clamp(24px, 2.8vw, 32px);
   font-weight: 400;
   color: var(--text);
   letter-spacing: -0.015em;
@@ -37,7 +196,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
-  max-width: 720px;
+  max-width: 700px;
 }
 
 .ag-starter {
@@ -85,26 +244,6 @@
   line-height: 1.35;
 }
 
-/* ---- 对话态：直接铺满主舞台，零弹窗零遮罩 ---- */
-.agent-chat-stage {
-  display: flex;
-  flex-direction: column;
-  height: calc(100dvh - 86px);
-  max-height: calc(100dvh - 86px);
-  min-height: 480px;
-  min-width: 0;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: rgba(7, 23, 36, 0.62);
-  backdrop-filter: blur(22px);
-  box-shadow: var(--rim), var(--shadow-glass);
-  overflow: hidden;
-}
-
-[data-theme='light'] .agent-chat-stage {
-  background: rgba(255, 255, 255, 0.84);
-}
-
 .ag-stage-head {
   display: flex;
   align-items: center;
@@ -124,12 +263,12 @@
 }
 
 .ag-orb {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 11px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgba(83, 187, 219, 0.28), rgba(83, 187, 219, 0.06));
+  background: linear-gradient(135deg, rgba(83, 187, 219, 0.28), rgba(17, 131, 188, 0.1));
   border: 1px solid rgba(83, 187, 219, 0.45);
   color: var(--accent-hi);
   flex: none;
@@ -137,7 +276,7 @@
 
 [data-theme='light'] .ag-orb {
   color: #0a4b7a;
-  background: linear-gradient(135deg, rgba(17, 131, 188, 0.2), rgba(17, 131, 188, 0.05));
+  background: linear-gradient(135deg, rgba(17, 131, 188, 0.18), rgba(17, 131, 188, 0.05));
 }
 
 .ag-title {
@@ -156,18 +295,18 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 24px;
+  padding: 18px 22px;
 }
 
 .ag-stream-inner {
-  max-width: 920px;
+  max-width: 860px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-/* ---- 消息气泡与工具胶囊 ---- */
+/* ---- 消息气泡与编排 trace 徽章 ---- */
 .ag-msg {
   display: flex;
   flex-direction: column;
@@ -219,14 +358,21 @@
   color: var(--text-muted);
 }
 
-.ag-trace-chip.is-ai {
-  border-color: var(--border-accent);
+.ag-trace-chip.is-agent {
+  border-color: rgba(17, 131, 188, 0.42);
   color: var(--accent-hi);
-  background: var(--accent-soft);
+  background: rgba(17, 131, 188, 0.14);
 }
 
-[data-theme='light'] .ag-trace-chip.is-ai {
+.ag-trace-chip.is-ai {
+  border-color: rgba(142, 187, 105, 0.48);
+  color: var(--ok-text);
+  background: var(--ok-soft);
+}
+
+[data-theme='light'] .ag-trace-chip.is-agent {
   color: #0a4b7a;
+  background: rgba(17, 131, 188, 0.1);
 }
 
 .ag-bubble-ai {
@@ -307,7 +453,7 @@
   }
 }
 
-/* ---- 对话内双图商品卡（主舞台宽幅默认 2 列） ---- */
+/* ---- 2 列双图商品卡 ---- */
 .ag-prod-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -316,8 +462,8 @@
 
 .ag-prod-card {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 11px;
   padding: 10px;
   border-radius: 18px;
   border: 1px solid var(--border);
@@ -335,8 +481,8 @@
 
 .ag-prod-thumb {
   position: relative;
-  width: 80px;
-  height: 80px;
+  width: 76px;
+  height: 76px;
   border-radius: 13px;
   background: #ffffff;
   overflow: hidden;
@@ -386,7 +532,7 @@
 }
 
 .ag-prod-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
@@ -397,8 +543,8 @@
 .ag-prod-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
@@ -421,14 +567,14 @@
   margin-top: auto;
 }
 
-/* ---- 发车确认卡 / 实时进度卡 / 诊断卡 ---- */
+/* ---- 确认发车卡 / 实时进度卡 / 诊断卡 ---- */
 .ag-launch-card,
 .ag-status-card,
 .ag-live-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 15px 16px;
+  padding: 14px 16px;
   border-radius: 18px;
   border: 1px solid var(--border-accent);
   background: linear-gradient(155deg, rgba(83, 187, 219, 0.11), var(--glass));
@@ -512,7 +658,7 @@
   box-shadow: 0 0 8px var(--accent);
 }
 
-/* ---- 追问胶囊与吸底输入舱 ---- */
+/* ---- 跨 Agent 交接与追问胶囊 ---- */
 .ag-suggestions {
   display: flex;
   flex-wrap: wrap;
@@ -534,6 +680,17 @@
     background 160ms ease;
 }
 
+.ag-sugg-btn.is-handoff {
+  border-color: var(--border-accent);
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+  font-weight: 500;
+}
+
+[data-theme='light'] .ag-sugg-btn.is-handoff {
+  color: #0a4b7a;
+}
+
 .ag-sugg-btn:hover {
   border-color: var(--border-accent);
   color: var(--text);
@@ -548,7 +705,7 @@
 }
 
 .ag-composer-inner {
-  max-width: 920px;
+  max-width: 860px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -646,7 +803,31 @@
   background: var(--accent-soft);
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1080px) {
+  .agent-studio {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: auto;
+    max-height: none;
+  }
+  .ag-roster {
+    padding: 10px;
+  }
+  .ag-roster-title {
+    display: none;
+  }
+  .ag-roster-list {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 7px;
+  }
+  .ag-roster-item {
+    width: auto;
+    flex: none;
+  }
+  .ag-main {
+    min-height: 540px;
+  }
   .ag-status-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -662,9 +843,5 @@
   }
   .ag-composer-bar {
     padding: 10px 12px 12px;
-  }
-  .agent-chat-stage {
-    height: calc(100dvh - 150px);
-    max-height: calc(100dvh - 150px);
   }
 }

@@ -379,20 +379,20 @@ export function buildOverviewHtml({
     <div class="aurora-stage">
       <section class="hero-top">
         <div>
-          <div class="hero-kicker">Autonomous Commerce Intelligence</div>
+          <div class="hero-kicker">Sorftime · Multi-Agent Selection Workflow</div>
           <h1 class="hero-display">洞察全球市场，<span>全景解码蓝海。</span></h1>
-          <p class="hero-desc">实时取数 · 算账排雷 · 一键直达</p>
+          <p class="hero-desc">多 Agent 协同编排 · 全自动算账排雷 · 实盘闭环</p>
           <div class="hero-cta-row">
             <button class="btn-aurora" type="button" data-goto="agent">
-              <span>✦ 开始 AI 对话</span>
+              <span>✦ 召唤 AI Agent 团队</span>
               <span class="cta-chev" aria-hidden="true">›</span>
             </button>
-            <button class="btn btn-ghost" type="button" data-goto="launcher">快捷任务</button>
+            <button class="btn btn-ghost" type="button" data-goto="launcher">自动流水线</button>
             <button class="btn btn-ghost" type="button" id="btn-play-demo">0 积分演示</button>
           </div>
           <form id="ask-form" class="ask-compact">
-            <input id="ask-input" value="${escHtml(askUtterance)}" aria-label="一句话选品指令" placeholder="预算10万，帮我选亚马逊美国站蓝海品" />
-            <button class="btn btn-primary btn-sm" type="submit">问 AI ›</button>
+            <input id="ask-input" value="${escHtml(askUtterance)}" aria-label="一句话派发给 AI Agent" placeholder="预算10万选3个美国蓝海品，或直接召唤类目/专利 Agent…" />
+            <button class="btn btn-primary btn-sm" type="submit">派给 Agent ›</button>
           </form>
         </div>
 

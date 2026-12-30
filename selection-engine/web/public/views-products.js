@@ -336,8 +336,8 @@ export function renderProductDossierModal(modal, p, esc, actions) {
         </div>
         <div class="ask-row" style="margin-top:4px">
           ${htmlUrl ? `<a class="btn btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">完整报告</a>` : ''}
-          <button class="btn btn-ghost" type="button" id="dm-agent">✦ 问 AI 分析</button>
-          <button class="btn btn-ghost" type="button" id="dm-dive">单品深挖</button>
+          <button class="btn btn-ghost" type="button" id="dm-agent">✦ 派给深挖 Agent</button>
+          <button class="btn btn-ghost" type="button" id="dm-patent">专利排雷 Agent</button>
           <button class="btn btn-ghost" type="button" id="dm-track">实盘跟进</button>
         </div>
       </div>
@@ -346,11 +346,11 @@ export function renderProductDossierModal(modal, p, esc, actions) {
   attachImgFallback(body);
   body.querySelector('#dm-agent').onclick = () => {
     modal.close();
-    actions.askAgent?.(`帮我分析 ${p.asin} 这款商品的利润、风险和下一步建议`);
+    actions.askAgent?.(`帮我深挖 ${p.asin}`, 'dive');
   };
-  body.querySelector('#dm-dive').onclick = () => {
+  body.querySelector('#dm-patent').onclick = () => {
     modal.close();
-    actions.jumpToDive(p.asin, p.site);
+    actions.askAgent?.(`核查 ${p.asin} 专利和侵权风险`, 'patent');
   };
   body.querySelector('#dm-track').onclick = () => {
     modal.close();

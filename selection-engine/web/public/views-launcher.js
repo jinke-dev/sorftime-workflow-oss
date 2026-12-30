@@ -1,11 +1,9 @@
-// views-launcher.js — 零学习成本纯中文 3 步工作流画布（彻底消除英文内部 key；专家工具默认折叠保留全能力）
+// views-launcher.js — 全自动化双流水线工作台（只保留专业版做不到的 2 条自动化流水线；单项分析全部升级为专属 AI Agent）
 
 const ICONS = {
   blueocean:
     '<path d="M12 3.5 19 7.5v9L12 20.5 5 16.5v-9L12 3.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M12 12 19 7.5M12 12v8.5M12 12 5 7.5" stroke="currentColor" stroke-width="1.35" opacity="0.72"/>',
   dive: '<circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.65"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>',
-  market:
-    '<path d="M5 18V10M10 18V6M15 18v-5M20 18V8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   ai: '<path d="M12 2.5C13 8 16 11 21.5 12C16 13 13 16 12 21.5C11 16 8 13 2.5 12C8 11 11 8 12 2.5Z" fill="currentColor"/>',
   supply:
     '<path d="M4 9h16M5 9l1.5 9h11L19 9M8 9V6.5a4 4 0 0 1 8 0V9" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -14,98 +12,30 @@ const ICONS = {
   content:
     '<rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.55"/><circle cx="9" cy="10.5" r="1.5" fill="currentColor"/><path d="m4.5 16.5 4.8-4.2 4 3.5 3.2-2.6 3.5 3" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>',
   cert: '<path d="M12 3.5 18.5 6v5.2c0 4.2-2.8 7.6-6.5 9.3-3.7-1.7-6.5-5.1-6.5-9.3V6L12 3.5Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/><path d="m9.2 12 2 2 3.8-4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>',
-  globe:
-    '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.55"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.4 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.4-3.5-8.5s1.1-6 3.5-8.5Z" stroke="currentColor" stroke-width="1.35"/>',
-  chat: '<path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H11l-4 4v-4H7.5A2.5 2.5 0 0 1 5 12.5v-6Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>',
-  shop: '<path d="M4 9.5 5.8 4.5h12.4L20 9.5M5 9.5v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5M9.5 20v-5.5h5V20" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>',
 };
 
-const svgIcon = (name) =>
-  `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${ICONS[name] || ICONS.market}</svg>`;
+const svgIcon = (name) => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${ICONS[name] || ICONS.ai}</svg>`;
 const connector = () =>
   `<div class="flow-connector" aria-hidden="true"><svg viewBox="0 0 36 24"><line x1="0" y1="12" x2="36" y2="12"/></svg></div>`;
 const blueprintStrip = (steps) =>
-  `<div class="live-blueprint-strip" aria-label="执行步骤预览">${steps
+  `<div class="live-blueprint-strip" aria-label="自动执行链路预览">${steps
     .map(
       (s, i) =>
         `${i > 0 ? '<span class="bp-line" aria-hidden="true"></span>' : ''}<span class="bp-node ${s.cls || ''}"><span class="bp-dot" aria-hidden="true"></span>${s.label}</span>`,
     )
     .join('')}</div>`;
 
-const MARKET_SCENARIOS = [
-  {
-    key: 'category',
-    icon: 'market',
-    title: '查类目能不能进',
-    sub: '看市场体量、垄断度与头部销量',
-    fieldLabel: '想查的产品词（英文更准）',
-    placeholder: '例如：cat litter mat',
-    samples: ['cat litter mat', 'desk organizer', 'yoga mat'],
-    outputs: ['类目月销规模与供需比', '头部商品垄断度与评论门槛', '是否存在低评高销的真空机会'],
-  },
-  {
-    key: 'keyword',
-    icon: 'dive',
-    title: '查关键词搜索量',
-    sub: '看搜索热度、转化率与长尾词',
-    fieldLabel: '要查的搜索关键词',
-    placeholder: '例如：silicone baking mat',
-    samples: ['silicone baking mat', 'dog car seat', 'travel mug'],
-    outputs: ['月搜索量趋势与点击转化率', '广告建议出价区间', '相关高潜力长尾搜索词'],
-  },
-  {
-    key: 'preference',
-    icon: 'globe',
-    title: '看各国买家偏好',
-    sub: '对比美英德日买家审美与卖点',
-    fieldLabel: '产品词（英文）',
-    placeholder: '例如：umbrella',
-    samples: ['umbrella', 'water bottle', 'storage box'],
-    needsDef: true,
-    outputs: ['多站点头部卖点与价格带对比', '各国买家差评痛点与审美差异', '跨站点差异化切入证据包'],
-  },
-  {
-    key: 'compliance',
-    icon: 'cert',
-    title: '查专利与合规雷区',
-    sub: '按词初筛专利命中与受限类目',
-    fieldLabel: '想排查的产品词',
-    placeholder: '例如：magnetic phone mount',
-    samples: ['magnetic phone mount', 'led desk lamp', 'baby teether'],
-    outputs: ['关键词相关专利初筛清单', '常见高危类目与认证提醒', '提示：仅作初筛底稿，非法律意见'],
-  },
-  {
-    key: 'social',
-    icon: 'chat',
-    title: '看海外买家吐槽',
-    sub: '从 Reddit / Quora 挖真实痛点',
-    fieldLabel: '想听吐槽的产品词',
-    placeholder: '例如：laundry basket',
-    samples: ['laundry basket', 'coffee grinder', 'office chair'],
-    outputs: ['海外社区高频讨论与抱怨点', '现有产品的典型缺陷总结', '可做微创新的功能灵感线索'],
-  },
-  {
-    key: 'seller',
-    icon: 'shop',
-    title: '查竞品卖家店铺',
-    sub: '看对手店铺主营类目与表现',
-    fieldLabel: '卖家名称或店铺名',
-    placeholder: '例如：AnkerDirect',
-    samples: ['AnkerDirect', 'Simple Modern', 'Utopia Bedding'],
-    outputs: ['卖家主营品类与在售结构', '店铺动销与品牌分布特征', '对手强项与潜在薄弱环节'],
-  },
-];
-
-const SELECT_DEPTH = {
-  light: {label: '轻量 · 3 类目', markets: 3, max: 60},
-  std: {label: '标准 · 5 类目', markets: 5, max: 100},
-  deep: {label: '深度 · 10 类目', markets: 10, max: 200},
-};
-
 const BUDGET_TIERS = [
   {cny: 30000, mode: '铺货', title: '小资金试水', sub: '约 3 万 · 轻测试'},
   {cny: 100000, mode: '精铺', title: '稳健选品', sub: '约 10 万 · 推荐'},
   {cny: 300000, mode: '精品', title: '大预算深耕', sub: '约 30 万 · 品质'},
+];
+
+const AGENT_BRIDGE_ITEMS = [
+  ['category', '类目体检 Agent'],
+  ['keyword', '关键词掘词 Agent'],
+  ['patent', '专利排雷 Agent'],
+  ['insight', '买家洞察 Agent'],
 ];
 
 const wf = {
@@ -122,13 +52,7 @@ const wf = {
     directions: '',
     resumeRun: '',
   },
-  dive: {plat: 'amazon', site: 'US', id: '', kw: '', temuPrice: '', supply: true, patent: true, reviews: true},
-  mk: {view: 'category', sites: ['US', 'GB', 'DE'], site: 'US', term: '', def: ''},
-  expertOpen: false,
-  expertTab: 'select',
-  sel: {plat: 'amazon', preset: '', site: 'US', depth: 'std', term: ''},
-  st: {stage: '', plat: 'amazon', id: '', kw: ''},
-  ops: {plat: 'amazon'},
+  dive: {plat: 'amazon', site: 'US', id: '', temuPrice: '', supply: true, patent: true, reviews: true},
 };
 
 const roundedCap = (n) => Math.max(500, Math.ceil(Number(n) / 100) * 100);
@@ -182,167 +106,6 @@ async function refreshBlueoceanEstimate(canvas, esc) {
   updateCoupledBox(canvas, esc);
 }
 
-function renderExpertToolbox(host, catalog, esc, actions, redraw) {
-  if (!wf.expertOpen) return;
-  const et = wf.expertTab || 'select';
-  const plats = Object.keys(catalog.presetsByPlatform || {});
-  if (!plats.includes(wf.sel.plat) && plats[0]) wf.sel.plat = plats[0];
-  const presetList = catalog.presetsByPlatform?.[wf.sel.plat] || [];
-  if (!presetList.some((x) => x.key === wf.sel.preset) && presetList[0]) wf.sel.preset = presetList[0].key;
-  const stages = catalog.stages || [];
-  if (!wf.st.stage && stages[0]) wf.st.stage = stages[0].key;
-
-  let bodyHtml;
-  if (et === 'select') {
-    const depth = SELECT_DEPTH[wf.sel.depth] || SELECT_DEPTH.std;
-    bodyHtml = `
-      <div class="node-chain-2">
-        <div class="flow-node">
-          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">1</span>平台与范围</span></div>
-          <div class="seg-control">${plats.map((p) => `<button type="button" class="seg-pill ${wf.sel.plat === p ? 'active' : ''}" data-sel-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-          <input class="input" id="sel-term" value="${esc(wf.sel.term)}" placeholder="品类词（可选）" />
-          <div class="seg-control">${Object.entries(SELECT_DEPTH)
-            .map(
-              ([k, v]) =>
-                `<button type="button" class="seg-pill ${wf.sel.depth === k ? 'active' : ''}" data-sel-d="${k}">${v.label}</button>`,
-            )
-            .join('')}</div>
-        </div>
-        ${connector()}
-        <div class="flow-node">
-          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">2</span>选一种找品思路</span><span class="flow-hint-dot">${presetList.length} 套</span></div>
-          <div class="preset-grid">
-            ${presetList.map((p) => `<button type="button" class="preset-tile ${wf.sel.preset === p.key ? 'active' : ''}" data-sel-k="${esc(p.key)}"><span style="font-size:12.5px;font-weight:500">${esc(p.name)}</span></button>`).join('')}
-          </div>
-        </div>
-      </div>
-      <div class="launch-dock">
-        <div class="launch-pills"><span class="v-chip v-chip-pass">${esc(wf.sel.plat)}</span><span class="v-chip">${esc(depth.label)}</span></div>
-        <button class="btn-aurora" type="button" id="btn-sel-launch"><span>预览并启动</span><span class="cta-chev">›</span></button>
-      </div>`;
-  } else if (et === 'stage') {
-    bodyHtml = `
-      <div class="stage-matrix">
-        ${stages.map((s) => `<button type="button" class="stage-tile ${wf.st.stage === s.key ? 'active' : ''}" data-st-k="${esc(s.key)}"><span class="stage-num">${String(s.num).padStart(2, '0')}</span><span class="stage-name">${esc(s.name)}</span></button>`).join('')}
-      </div>
-      <div class="launch-dock" style="margin-top:12px">
-        <div class="launch-pills" style="flex:1">
-          <input class="input" style="max-width:200px" id="st-id" value="${esc(wf.st.id)}" placeholder="商品 ASIN / ID" />
-          <input class="input" style="max-width:220px" id="st-kw" value="${esc(wf.st.kw)}" placeholder="关键词（可选）" />
-        </div>
-        <button class="btn-aurora" type="button" id="btn-st-launch"><span>预览并启动</span><span class="cta-chev">›</span></button>
-      </div>`;
-  } else {
-    const allPlats = ['amazon', 'walmart', 'tiktok', 'temu', 'shopee'];
-    bodyHtml = `
-      <div class="node-chain-2" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
-        <div class="flow-node">
-          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">♥</span>每日系统体检</span><span class="v-chip v-chip-pass">0 积分</span></div>
-          <div style="font-size:12.5px;color:var(--text-muted)">检查本地知识库、快照新鲜度与数据备份，不消耗任何积分。</div>
-          <div class="ask-row">
-            <button class="btn btn-primary btn-sm" id="btn-hb-run" type="button">立即体检</button>
-            <button class="btn btn-ghost btn-sm" id="btn-hb-dry" type="button">先演练一遍</button>
-            <button class="btn btn-danger btn-sm" id="btn-hb-collect" type="button">含采集快照</button>
-          </div>
-        </div>
-        <div class="flow-node">
-          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">⚡</span>日常自动初筛</span></div>
-          <div class="seg-control">${allPlats.map((p) => `<button type="button" class="seg-pill ${wf.ops.plat === p ? 'active' : ''}" data-op-p="${p}">${p}</button>`).join('')}</div>
-          <div class="ask-row">
-            <button class="btn btn-ghost btn-sm" id="btn-daily-dry" type="button">0 积分预估</button>
-            <button class="btn btn-primary btn-sm" id="btn-daily-run" type="button">开始一轮</button>
-          </div>
-        </div>
-      </div>`;
-  }
-
-  host.innerHTML = `
-    <div class="expert-body">
-      <div class="seg-control" style="max-width:420px;margin-bottom:14px">
-        <button type="button" class="seg-pill ${et === 'select' ? 'active' : ''}" data-ex-t="select">跨平台选品 (38套)</button>
-        <button type="button" class="seg-pill ${et === 'stage' ? 'active' : ''}" data-ex-t="stage">运营诊断 (14关)</button>
-        <button type="button" class="seg-pill ${et === 'ops' ? 'active' : ''}" data-ex-t="ops">每日体检 (0积分)</button>
-      </div>
-      ${bodyHtml}
-    </div>
-  `;
-
-  host.querySelectorAll('[data-ex-t]').forEach((b) =>
-    b.addEventListener('click', () => {
-      wf.expertTab = b.dataset.exT;
-      actions.tick();
-      redraw();
-    }),
-  );
-  host.querySelectorAll('[data-sel-p]').forEach((b) =>
-    b.addEventListener('click', () => {
-      wf.sel.plat = b.dataset.selP;
-      redraw();
-    }),
-  );
-  host.querySelectorAll('[data-sel-d]').forEach((b) =>
-    b.addEventListener('click', () => {
-      wf.sel.depth = b.dataset.selD;
-      redraw();
-    }),
-  );
-  host.querySelectorAll('[data-sel-k]').forEach((b) =>
-    b.addEventListener('click', () => {
-      wf.sel.preset = b.dataset.selK;
-      redraw();
-    }),
-  );
-  const selLaunch = host.querySelector('#btn-sel-launch');
-  if (selLaunch) {
-    selLaunch.onclick = () => {
-      wf.sel.term = host.querySelector('#sel-term').value.trim();
-      const d = SELECT_DEPTH[wf.sel.depth] || SELECT_DEPTH.std;
-      const flags = {
-        platform: wf.sel.plat,
-        preset: wf.sel.preset,
-        site: wf.sel.site,
-        markets: String(d.markets),
-        max: String(d.max),
-      };
-      if (wf.sel.term) flags.term = wf.sel.term;
-      actions.requestLaunch({command: 'select', flags});
-    };
-  }
-  host.querySelectorAll('[data-st-k]').forEach((b) =>
-    b.addEventListener('click', () => {
-      wf.st.stage = b.dataset.stK;
-      redraw();
-    }),
-  );
-  const stLaunch = host.querySelector('#btn-st-launch');
-  if (stLaunch) {
-    stLaunch.onclick = () => {
-      wf.st.id = host.querySelector('#st-id').value.trim();
-      wf.st.kw = host.querySelector('#st-kw').value.trim();
-      const flags = {stage: wf.st.stage, platform: wf.st.plat};
-      if (wf.st.id) flags.id = wf.st.id;
-      if (wf.st.kw) flags.keyword = wf.st.kw;
-      actions.requestLaunch({command: 'stage', flags});
-    };
-  }
-  host.querySelectorAll('[data-op-p]').forEach((b) =>
-    b.addEventListener('click', () => {
-      wf.ops.plat = b.dataset.opP;
-      redraw();
-    }),
-  );
-  const hbDry = host.querySelector('#btn-hb-dry');
-  if (hbDry) hbDry.onclick = () => actions.startDirect({command: 'heartbeat', flags: {dry: true}});
-  const hbRun = host.querySelector('#btn-hb-run');
-  if (hbRun) hbRun.onclick = () => actions.startDirect({command: 'heartbeat', flags: {}});
-  const hbCol = host.querySelector('#btn-hb-collect');
-  if (hbCol) hbCol.onclick = () => actions.requestLaunch({command: 'heartbeat', flags: {collect: true}});
-  const dDry = host.querySelector('#btn-daily-dry');
-  if (dDry) dDry.onclick = () => actions.startDirect({command: 'daily', flags: {platform: wf.ops.plat, dry: true}});
-  const dRun = host.querySelector('#btn-daily-run');
-  if (dRun) dRun.onclick = () => actions.requestLaunch({command: 'daily', flags: {platform: wf.ops.plat}});
-}
-
 export function renderLauncherView(root, state, actions) {
   const esc = actions.esc;
   if (state.pendingResume) {
@@ -355,43 +118,41 @@ export function renderLauncherView(root, state, actions) {
     wf.dive.site = state.pendingDive.site || 'US';
     state.pendingDive = null;
   }
-  if (['select', 'stage', 'ops'].includes(state.launcherTab)) {
-    wf.expertOpen = true;
-    wf.expertTab = state.launcherTab;
+  if (state.launcherTab === 'market') {
+    state.launcherTab = 'blueocean';
+    actions.askAgent?.('', 'category');
+    return;
+  }
+  if (state.launcherTab === 'select' || state.launcherTab === 'stage' || state.launcherTab === 'ops') {
     state.launcherTab = 'blueocean';
   }
-  const active = ['blueocean', 'dive', 'market'].includes(state.launcherTab) ? state.launcherTab : 'blueocean';
-  const catalog = state.catalog || {stages: [], presetsByPlatform: {}, marketViews: []};
+  const active = state.launcherTab === 'dive' ? 'dive' : 'blueocean';
   const resumable = (state.reports || []).filter((r) => r.resumable);
   const redraw = () => renderLauncherView(root, state, actions);
 
   root.innerHTML = `
     <div class="studio-shell studio-full">
-      <div class="wf-dock wf-dock-simple" role="tablist" aria-label="选择你想做的事">
+      <div class="wf-dock wf-dock-3" role="tablist" aria-label="选择全自动化流水线">
         <button type="button" role="tab" aria-selected="${active === 'blueocean'}" class="wf-tab-card ${active === 'blueocean' ? 'active' : ''}" data-ltab="blueocean">
           <span class="wf-tab-icon">${svgIcon('blueocean')}</span>
-          <span class="wf-tab-meta"><div class="wf-tab-name">帮我选蓝海品</div><div class="wf-tab-tag">美 / 英 / 德自动挑品</div></span>
+          <span class="wf-tab-meta"><div class="wf-tab-name">全自动蓝海流水线</div><div class="wf-tab-tag">6 关自动筛品 · 核价 · 排雷</div></span>
         </button>
         <button type="button" role="tab" aria-selected="${active === 'dive'}" class="wf-tab-card ${active === 'dive' ? 'active' : ''}" data-ltab="dive">
           <span class="wf-tab-icon">${svgIcon('dive')}</span>
-          <span class="wf-tab-meta"><div class="wf-tab-name">测一款品能不能做</div><div class="wf-tab-tag">查利润 · 1688 · 专利</div></span>
-        </button>
-        <button type="button" role="tab" aria-selected="${active === 'market'}" class="wf-tab-card ${active === 'market' ? 'active' : ''}" data-ltab="market">
-          <span class="wf-tab-icon">${svgIcon('market')}</span>
-          <span class="wf-tab-meta"><div class="wf-tab-name">看行业趋势与口碑</div><div class="wf-tab-tag">类目 · 搜索词 · 痛点</div></span>
+          <span class="wf-tab-meta"><div class="wf-tab-name">全自动单品深挖流水线</div><div class="wf-tab-tag">1688 · FBA 精算 · 专利 · 差评</div></span>
         </button>
         <button type="button" class="wf-tab-card wf-tab-ai" id="btn-wf-ask-ai">
           <span class="wf-tab-icon">${svgIcon('ai')}</span>
-          <span class="wf-tab-meta"><div class="wf-tab-name">不懂？直接问 AI</div><div class="wf-tab-tag">一句话帮你配好流程</div></span>
+          <span class="wf-tab-meta"><div class="wf-tab-name">✦ 召唤专属 AI Agent</div><div class="wf-tab-tag">多智能体协同 · 对话即执行</div></span>
         </button>
       </div>
       <div class="node-canvas" id="node-canvas"></div>
-      <div class="expert-drawer">
-        <button type="button" class="expert-toggle" id="btn-expert-toggle" aria-expanded="${wf.expertOpen}">
-          <span>${wf.expertOpen ? '▾' : '▸'} 专家工具箱（跨平台 38 套策略 · 14 运营环节 · 每日体检）</span>
-          <span class="v-chip">${wf.expertOpen ? '点击收起' : '按需展开'}</span>
-        </button>
-        <div id="expert-host"></div>
+      <div class="agent-bridge-bar">
+        <div class="ab-left">
+          <span class="ab-label">专项洞察已升级为专属 AI Agent：</span>
+          ${AGENT_BRIDGE_ITEMS.map(([id, label]) => `<button type="button" class="hero-chip" data-ab-agent="${id}">${label}</button>`).join('')}
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-ab-heartbeat">0 积分系统体检</button>
       </div>
     </div>
   `;
@@ -403,13 +164,13 @@ export function renderLauncherView(root, state, actions) {
       redraw();
     }),
   );
-  root.querySelector('#btn-wf-ask-ai').addEventListener('click', () => actions.askAgent?.(''));
-  root.querySelector('#btn-expert-toggle').addEventListener('click', () => {
-    wf.expertOpen = !wf.expertOpen;
-    actions.tick();
-    redraw();
-  });
-  renderExpertToolbox(root.querySelector('#expert-host'), catalog, esc, actions, redraw);
+  root.querySelector('#btn-wf-ask-ai').addEventListener('click', () => actions.askAgent?.('', 'orchestrator'));
+  root
+    .querySelectorAll('[data-ab-agent]')
+    .forEach((b) => b.addEventListener('click', () => actions.askAgent?.('', b.dataset.abAgent)));
+  root
+    .querySelector('#btn-ab-heartbeat')
+    .addEventListener('click', () => actions.startDirect({command: 'heartbeat', flags: {}}));
 
   const canvas = root.querySelector('#node-canvas');
 
@@ -469,10 +230,10 @@ export function renderLauncherView(root, state, actions) {
               .join('')}
           </div>
           <div class="outcome-preview">
-            <div class="op-title">跑完你会直接拿到</div>
-            <div class="op-item">✓ 带 Amazon 原图与 1688 同款的商品画廊</div>
+            <div class="op-title">专业版做不到的自动化交付</div>
+            <div class="op-item">✓ 隐赚榜反推类目 + 1688 自动核价</div>
             <div class="op-item">✓ 扣完运费广告后的参考毛利测算</div>
-            <div class="op-item">✓ 专利雷区初筛标记（非法律意见）</div>
+            <div class="op-item">✓ 专利雷区初筛 + 实图商品画廊</div>
           </div>
         </div>
       </div>
@@ -505,7 +266,7 @@ export function renderLauncherView(root, state, actions) {
           <span class="v-chip">目标 ${wf.bo.want} 个</span>
           <span class="v-chip v-chip-warn" id="bo-cap-pill">留 500 保底</span>
         </div>
-        <button class="btn-aurora" type="button" id="btn-bo-launch"><span>预览积分并开始选品</span><span class="cta-chev">›</span></button>
+        <button class="btn-aurora" type="button" id="btn-bo-launch"><span>预览积分并启动流水线</span><span class="cta-chev">›</span></button>
       </div>
     `;
 
@@ -578,7 +339,7 @@ export function renderLauncherView(root, state, actions) {
       if (resume) flags['resume-run'] = resume;
       actions.requestLaunch({command: 'blueocean', flags});
     });
-  } else if (active === 'dive') {
+  } else {
     const plats = [
       ['amazon', 'Amazon'],
       ['tiktok', 'TikTok'],
@@ -590,7 +351,7 @@ export function renderLauncherView(root, state, actions) {
     canvas.innerHTML = `
       <div class="node-chain-2 node-chain-even">
         <div class="flow-node">
-          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">1</span>贴上你要测的商品</span></div>
+          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">1</span>贴上你要深挖的商品</span></div>
           <div class="seg-control">${plats.map(([k, l]) => `<button type="button" class="seg-pill ${wf.dive.plat === k ? 'active' : ''}" data-dv-p="${k}">${l}</button>`).join('')}</div>
           <label class="simple-label">商品编号（ASIN 或 ID）<input class="input" id="dv-id" value="${esc(wf.dive.id)}" placeholder="例如：B0GCDJQZPV" /></label>
           ${
@@ -603,15 +364,15 @@ export function renderLauncherView(root, state, actions) {
         </div>
         ${connector()}
         <div class="flow-node">
-          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">2</span>勾选要查的项目</span></div>
+          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">2</span>勾选要串起的自动步骤</span></div>
           <div class="check-card-list">
-            <button type="button" class="check-card ${wf.dive.supply ? 'active' : ''}" data-dv-sw="supply"><span class="cc-icon">${svgIcon('supply')}</span><span class="cc-meta"><strong>找 1688 同款算利润</strong><span>对比采购价、头程与平台费</span></span><span class="cc-dot">${wf.dive.supply ? '✓' : ''}</span></button>
-            <button type="button" class="check-card ${wf.dive.patent ? 'active' : ''}" data-dv-sw="patent"><span class="cc-icon">${svgIcon('cert')}</span><span class="cc-meta"><strong>查外观与发明专利</strong><span>风险初筛，不构成法律意见</span></span><span class="cc-dot">${wf.dive.patent ? '✓' : ''}</span></button>
-            <button type="button" class="check-card ${wf.dive.reviews ? 'active' : ''}" data-dv-sw="reviews"><span class="cc-icon">${svgIcon('content')}</span><span class="cc-meta"><strong>读买家差评挖痛点</strong><span>总结差评原因和改进点</span></span><span class="cc-dot">${wf.dive.reviews ? '✓' : ''}</span></button>
+            <button type="button" class="check-card ${wf.dive.supply ? 'active' : ''}" data-dv-sw="supply"><span class="cc-icon">${svgIcon('supply')}</span><span class="cc-meta"><strong>找 1688 同款算净利</strong><span>自动合算采购、头程、关税与平台费</span></span><span class="cc-dot">${wf.dive.supply ? '✓' : ''}</span></button>
+            <button type="button" class="check-card ${wf.dive.patent ? 'active' : ''}" data-dv-sw="patent"><span class="cc-icon">${svgIcon('cert')}</span><span class="cc-meta"><strong>查外观与发明专利</strong><span>风险初筛底稿，不构成法律意见</span></span><span class="cc-dot">${wf.dive.patent ? '✓' : ''}</span></button>
+            <button type="button" class="check-card ${wf.dive.reviews ? 'active' : ''}" data-dv-sw="reviews"><span class="cc-icon">${svgIcon('content')}</span><span class="cc-meta"><strong>读买家差评挖痛点</strong><span>总结差评原因和差异化改进点</span></span><span class="cc-dot">${wf.dive.reviews ? '✓' : ''}</span></button>
           </div>
           <div class="outcome-preview">
-            <div class="op-title">单品体检小贴士</div>
-            <div class="op-item">不确定的话，先只开「找 1688 同款」最省积分；要下单打样前再把专利也勾上。</div>
+            <div class="op-title">单品流水线省积分贴士</div>
+            <div class="op-item">初筛先只开「找 1688 同款算净利」；决定下单打样前，再勾上专利初筛一起跑。</div>
           </div>
         </div>
       </div>
@@ -624,7 +385,7 @@ export function renderLauncherView(root, state, actions) {
       ])}
       <div class="launch-dock">
         <div class="launch-pills"><span class="v-chip v-chip-pass">${esc(wf.dive.plat)} · ${esc(wf.dive.site)}</span><span class="v-chip">${wf.dive.id ? esc(wf.dive.id) : '待填商品编号'}</span></div>
-        <button class="btn-aurora" type="button" id="btn-dv-launch"><span>预览并开始体检</span><span class="cta-chev">›</span></button>
+        <button class="btn-aurora" type="button" id="btn-dv-launch"><span>预览并启动深挖流水线</span><span class="cta-chev">›</span></button>
       </div>
     `;
     canvas.querySelectorAll('[data-dv-p]').forEach((b) =>
@@ -663,118 +424,6 @@ export function renderLauncherView(root, state, actions) {
         if (tp) flags['temu-supply-price'] = tp;
       }
       actions.requestLaunch({command: 'dive', flags});
-    });
-  } else {
-    const scenario = MARKET_SCENARIOS.find((x) => x.key === wf.mk.view) || MARKET_SCENARIOS[0];
-    const allSites = [
-      ['US', '美国'],
-      ['GB', '英国'],
-      ['DE', '德国'],
-      ['JP', '日本'],
-      ['SG', '新加坡'],
-    ];
-    canvas.innerHTML = `
-      <div class="node-chain-2 node-chain-even">
-        <div class="flow-node">
-          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">1</span>你想看哪方面？</span><span class="flow-hint-dot">点一张就行</span></div>
-          <div class="scenario-grid">
-            ${MARKET_SCENARIOS.map(
-              (s) => `
-              <button type="button" class="scenario-card ${wf.mk.view === s.key ? 'active' : ''}" data-mk-v="${s.key}">
-                <span class="sc-icon">${svgIcon(s.icon)}</span>
-                <span class="sc-title">${esc(s.title)}</span>
-                <span class="sc-sub">${esc(s.sub)}</span>
-              </button>`,
-            ).join('')}
-          </div>
-        </div>
-        ${connector()}
-        <div class="flow-node">
-          <div class="flow-node-head"><span class="flow-step-pill"><span class="flow-step-num">2</span>填个词就能查</span></div>
-          <label class="simple-label">${esc(scenario.fieldLabel)}
-            <input class="input" id="mk-term" value="${esc(wf.mk.term)}" placeholder="${esc(scenario.placeholder)}" />
-          </label>
-          <div class="sample-chips">
-            <span style="font-size:11.5px;color:var(--text-dim);align-self:center">试试点：</span>
-            ${scenario.samples.map((w) => `<button type="button" class="hero-chip" data-mk-sample="${esc(w)}">${esc(w)}</button>`).join('')}
-          </div>
-          ${
-            scenario.needsDef
-              ? `<label class="simple-label">想重点对比哪些方面？<input class="input" id="mk-def" value="${esc(wf.mk.def)}" placeholder="例如：核心卖点、材质、尺寸与颜色" /></label>`
-              : ''
-          }
-          <div class="simple-label">${scenario.needsDef ? '对比哪些国家（可多选）' : '查哪个国家'}
-            <div class="subtabs">
-              ${allSites
-                .map(([code, name]) => {
-                  const on = scenario.needsDef ? wf.mk.sites.includes(code) : wf.mk.site === code;
-                  return `<button type="button" class="chip ${on ? 'active' : ''}" data-mk-s="${code}">${name}</button>`;
-                })
-                .join('')}
-            </div>
-          </div>
-          <div class="outcome-preview">
-            <div class="op-title">完成后你会拿到什么</div>
-            ${scenario.outputs.map((o) => `<div class="op-item">✓ ${esc(o)}</div>`).join('')}
-          </div>
-        </div>
-      </div>
-      <div class="launch-dock">
-        <div class="launch-pills">
-          <span class="v-chip v-chip-pass">${esc(scenario.title)}</span>
-          <span class="v-chip">${scenario.needsDef ? wf.mk.sites.map((c) => allSites.find((x) => x[0] === c)?.[1] || c).join(' / ') : allSites.find((x) => x[0] === wf.mk.site)?.[1] || wf.mk.site}</span>
-        </div>
-        <button class="btn-aurora" type="button" id="btn-mk-launch"><span>预览并开始分析</span><span class="cta-chev">›</span></button>
-      </div>
-    `;
-    canvas.querySelectorAll('[data-mk-v]').forEach((b) =>
-      b.addEventListener('click', () => {
-        wf.mk.view = b.dataset.mkV;
-        actions.tick();
-        redraw();
-      }),
-    );
-    canvas.querySelectorAll('[data-mk-sample]').forEach((b) =>
-      b.addEventListener('click', () => {
-        wf.mk.term = b.dataset.mkSample;
-        canvas.querySelector('#mk-term').value = wf.mk.term;
-        actions.tick();
-      }),
-    );
-    canvas.querySelectorAll('[data-mk-s]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const s = b.dataset.mkS;
-        if (scenario.needsDef) {
-          wf.mk.sites = wf.mk.sites.includes(s) ? wf.mk.sites.filter((x) => x !== s) : [...wf.mk.sites, s];
-          if (!wf.mk.sites.length) wf.mk.sites = ['US'];
-        } else {
-          wf.mk.site = s;
-        }
-        actions.tick();
-        redraw();
-      }),
-    );
-    canvas.querySelector('#btn-mk-launch').addEventListener('click', () => {
-      wf.mk.term = canvas.querySelector('#mk-term').value.trim();
-      if (!wf.mk.term) return canvas.querySelector('#mk-term').focus();
-      /** @type {Record<string, string>} */
-      const flags = {};
-      if (scenario.key === 'keyword') {
-        flags.keyword = wf.mk.term;
-        flags.site = wf.mk.site;
-      } else if (scenario.key === 'seller') {
-        flags.seller = wf.mk.term;
-        flags.site = wf.mk.site;
-      } else if (scenario.needsDef) {
-        wf.mk.def = (canvas.querySelector('#mk-def')?.value || '').trim() || '核心卖点、材质、尺寸与颜色偏好';
-        flags.term = wf.mk.term;
-        flags.definition = wf.mk.def;
-        flags.sites = wf.mk.sites.join(',');
-      } else {
-        flags.term = wf.mk.term;
-        flags.site = wf.mk.site;
-      }
-      actions.requestLaunch({command: 'market', view: scenario.key, flags});
     });
   }
 }

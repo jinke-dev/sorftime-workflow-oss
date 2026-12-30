@@ -322,6 +322,31 @@ test('AI Agent chat: 静态资源、CSRF 防护、本地查库、蓝海/深挖�
       assert.equal(balRes.cards.balance.ok, true);
       assert.equal(balRes.cards.balance.creditLeft, 54321);
 
+      // Specialized multi-agent routing (category / keyword / patent / insight)
+      const catRes = await (await postChat({agentId: 'category', message: 'cat litter mat'})).json();
+      assert.equal(catRes.agentId, 'category');
+      assert.equal(catRes.cards.launch.spec.command, 'market');
+      assert.equal(catRes.cards.launch.spec.view, 'category');
+      assert.equal(catRes.cards.launch.spec.flags.term, 'cat litter mat');
+
+      const kwRes = await (await postChat({agentId: 'keyword', message: 'yoga mat'})).json();
+      assert.equal(kwRes.agentId, 'keyword');
+      assert.equal(kwRes.cards.launch.spec.view, 'keyword');
+      assert.equal(kwRes.cards.launch.spec.flags.keyword, 'yoga mat');
+
+      const patRes = await (await postChat({agentId: 'patent', message: 'magnetic phone mount'})).json();
+      assert.equal(patRes.agentId, 'patent');
+      assert.equal(patRes.cards.launch.spec.view, 'compliance');
+      assert.equal(patRes.cards.launch.spec.flags.term, 'magnetic phone mount');
+
+      const insRes = await (await postChat({agentId: 'insight', message: 'laundry basket'})).json();
+      assert.equal(insRes.agentId, 'insight');
+      assert.equal(insRes.cards.launch.spec.view, 'social');
+      assert.equal(insRes.cards.launch.spec.flags.term, 'laundry basket');
+
+      const jobsAfterAgents = await (await fetch(`${base}/api/jobs`)).json();
+      assert.equal(jobsAfterAgents.jobs.length, 0);
+
       // SSE streaming response
       const sseRes = await postChat({message: '看看库里毛利最高的品', stream: true});
       assert.equal(sseRes.status, 200);

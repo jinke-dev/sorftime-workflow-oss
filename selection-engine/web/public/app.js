@@ -438,11 +438,12 @@ const actions = {
   switchTab(tab) {
     switchTab(tab);
   },
-  askAgent(text = '') {
+  askAgent(text = '', agentId = null) {
     tick();
     stopDemoStream();
+    if (agentId) agent.selectAgent(agentId);
     switchTab('agent');
-    if (text && String(text).trim()) agent.send(text);
+    if (text && String(text).trim()) agent.send(text, agentId || null);
     else agent.focusInput();
   },
   setBalance(creditLeft) {
