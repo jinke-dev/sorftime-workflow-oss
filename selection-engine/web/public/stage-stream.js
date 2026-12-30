@@ -94,9 +94,9 @@ export function renderPipelineHtml({activeIndex = 3, completedMax = 2, nodeState
       <svg class="pipeline-rail" viewBox="0 0 1000 176" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="rail-glow-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="rgba(44, 229, 181, 0.18)" />
-            <stop offset="${Math.max(12, Math.round(fillRatio * 100))}%" stop-color="rgba(125, 249, 217, 0.92)" />
-            <stop offset="100%" stop-color="rgba(44, 229, 181, 0.16)" />
+            <stop offset="0%" stop-color="rgba(83, 187, 219, 0.2)" />
+            <stop offset="${Math.max(12, Math.round(fillRatio * 100))}%" stop-color="rgba(160, 220, 234, 0.94)" />
+            <stop offset="100%" stop-color="rgba(83, 187, 219, 0.18)" />
           </linearGradient>
         </defs>
         <path class="rail-base" d="${fullPath}" />
@@ -338,8 +338,8 @@ export function renderSparkSvg(values, gradId = 'spark-grad') {
     <svg class="spark-svg" viewBox="0 0 120 44" aria-hidden="true">
       <defs>
         <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="rgba(44, 229, 181, 0.72)" />
-          <stop offset="100%" stop-color="rgba(44, 229, 181, 0)" />
+          <stop offset="0%" stop-color="rgba(83, 187, 219, 0.72)" />
+          <stop offset="100%" stop-color="rgba(83, 187, 219, 0)" />
         </linearGradient>
       </defs>
       <path class="spark-area" d="${area}" style="fill:url(#${gradId})" />
@@ -447,8 +447,9 @@ export function buildOverviewHtml({
             <svg class="ring-mini" viewBox="0 0 58 58" aria-label="${escHtml(ringLabel)} ${escHtml(ringValue)}">
               <defs>
                 <linearGradient id="ring-mint-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#2ce5b5" />
-                  <stop offset="100%" stop-color="#a7f3d0" />
+                  <stop offset="0%" stop-color="#1183bc" />
+                  <stop offset="55%" stop-color="#53bbdb" />
+                  <stop offset="100%" stop-color="#8ebb69" />
                 </linearGradient>
               </defs>
               <circle class="ring-track" cx="29" cy="29" r="23"></circle>

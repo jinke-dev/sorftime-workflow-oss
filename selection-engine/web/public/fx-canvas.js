@@ -1,8 +1,8 @@
 // fx-canvas.js — 60fps 黑曜石极光丝绸画布 + 全球点阵站点地图 + 数字滚动 + 可选柔和音效
 
 const PULSE_RGB = {
-  mint: [44, 229, 181],
-  pass: [44, 229, 181],
+  mint: [83, 187, 219],
+  pass: [142, 187, 105],
   warn: [245, 183, 73],
   alert: [244, 93, 115],
 };
@@ -258,7 +258,7 @@ function drawSilkRibbon(ctx, w, h, t, light, opts) {
     }
     const grad = ctx.createLinearGradient(0, h * 0.15, w, h * 0.85);
     const core = `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`;
-    const soft = light ? '6, 148, 120' : '125, 249, 217';
+    const soft = light ? '10, 75, 122' : '160, 220, 234';
     grad.addColorStop(0, `rgba(${core}, 0)`);
     grad.addColorStop(0.24, `rgba(${core}, ${strandAlpha * 0.65})`);
     grad.addColorStop(Math.max(0.28, Math.min(0.78, fxState.focusX)), `rgba(${soft}, ${strandAlpha * 1.45})`);
@@ -315,7 +315,7 @@ export function initAuroraFx() {
       else ripple = fxState.pulseStrength * Math.sin((elapsed / 920) * Math.PI);
     }
 
-    const baseMint = light ? [10, 155, 126] : [44, 229, 181];
+    const baseMint = light ? [17, 131, 188] : [83, 187, 219];
     const mixRGB = (base, pulse, k) => [
       Math.round(base[0] + (pulse[0] - base[0]) * k),
       Math.round(base[1] + (pulse[1] - base[1]) * k),
@@ -337,7 +337,7 @@ export function initAuroraFx() {
 
     // 右上斜升柔和极光柱
     const plume = ctx.createRadialGradient(width * 0.68, height * 0.14, 20, width * 0.66, height * 0.28, width * 0.44);
-    plume.addColorStop(0, `rgba(${light ? '16, 185, 129' : '164, 210, 205'}, ${light ? 0.08 : 0.09})`);
+    plume.addColorStop(0, `rgba(${light ? '83, 187, 219' : '160, 220, 234'}, ${light ? 0.11 : 0.09})`);
     plume.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = plume;
     ctx.fillRect(0, 0, width, height);
@@ -366,7 +366,7 @@ export function initAuroraFx() {
       speed: -0.58 * speedScale,
       alphaBase: (light ? 0.06 : 0.056) * runningBoost + ripple * 0.035,
       phaseOffset: 2.1,
-      rgb: light ? [6, 148, 120] : [180, 240, 232],
+      rgb: light ? [83, 187, 219] : [17, 131, 188],
     });
     drawSilkRibbon(ctx, width, height, phase, light, {
       yBase: 0.62,
@@ -487,7 +487,7 @@ export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'],
   ctx.clearRect(0, 0, w, h);
 
   const light = isLight();
-  const dotColor = light ? 'rgba(15, 23, 42, 0.22)' : 'rgba(148, 179, 176, 0.34)';
+  const dotColor = light ? 'rgba(10, 75, 122, 0.22)' : 'rgba(160, 220, 234, 0.32)';
   ctx.fillStyle = dotColor;
   for (const [lon, lat] of WORLD_DOTS) {
     const p = projectLonLat(lon, lat, w, h);
@@ -497,7 +497,7 @@ export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'],
   }
 
   const byCode = new Map(SITE_BEACONS.map((b) => [b.code, {...b, ...projectLonLat(b.lon, b.lat, w, h)}]));
-  ctx.strokeStyle = light ? 'rgba(10, 155, 126, 0.24)' : 'rgba(44, 229, 181, 0.24)';
+  ctx.strokeStyle = light ? 'rgba(17, 131, 188, 0.28)' : 'rgba(83, 187, 219, 0.28)';
   ctx.lineWidth = 0.85;
   for (const [aCode, bCode] of SITE_LINKS) {
     const a = byCode.get(aCode);
@@ -517,11 +517,11 @@ export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'],
     const rOuter = hot ? 9.5 : b.hub ? 7 : 5;
     const g = ctx.createRadialGradient(b.x, b.y, 0.5, b.x, b.y, rOuter);
     if (light) {
-      g.addColorStop(0, active || hot ? 'rgba(10, 155, 126, 0.52)' : 'rgba(20, 184, 166, 0.34)');
-      g.addColorStop(1, 'rgba(10, 155, 126, 0)');
+      g.addColorStop(0, active || hot ? 'rgba(17, 131, 188, 0.52)' : 'rgba(83, 187, 219, 0.36)');
+      g.addColorStop(1, 'rgba(17, 131, 188, 0)');
     } else {
-      g.addColorStop(0, active ? 'rgba(125, 249, 217, 0.92)' : 'rgba(44, 229, 181, 0.65)');
-      g.addColorStop(1, 'rgba(44, 229, 181, 0)');
+      g.addColorStop(0, active ? 'rgba(160, 220, 234, 0.92)' : 'rgba(83, 187, 219, 0.65)');
+      g.addColorStop(1, 'rgba(83, 187, 219, 0)');
     }
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -529,15 +529,15 @@ export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'],
     ctx.fill();
     ctx.fillStyle = light
       ? hot
-        ? '#064e3b'
+        ? '#0a4b7a'
         : active
-          ? '#0a9b7e'
-          : '#14b8a6'
+          ? '#1183bc'
+          : '#53bbdb'
       : hot
         ? '#ffffff'
         : active
-          ? '#7df9d9'
-          : '#2ce5b5';
+          ? '#a0dcea'
+          : '#53bbdb';
     ctx.beginPath();
     ctx.arc(b.x, b.y, hot ? 2.8 : b.hub ? 2.1 : 1.6, 0, Math.PI * 2);
     ctx.fill();

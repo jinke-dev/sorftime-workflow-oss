@@ -57,6 +57,7 @@ const STATIC_FILES = new Set([
   '/views-products.js',
   '/views-data.js',
   '/views-agent.js',
+  '/sorftime-logo.png',
 ]);
 
 function sendJson(res, status, payload) {

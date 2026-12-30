@@ -128,6 +128,14 @@ test('cockpit server: 强制 127.0.0.1 + CSRF/Origin 校验 + /api/ask + /api/sc
       assert.ok(html.includes(sessionToken));
       assert.equal(html.includes('__SORFTIME_TOKEN__'), false);
       assert.equal(/<(?:script|link)\b[^>]+(?:src|href)=["']https?:\/\//i.test(html), false);
+      assert.ok(html.includes('class="brand-logo"'));
+      assert.ok(html.includes('src="/sorftime-logo.png"'));
+      assert.match(html, /<title>Sorftime\b/);
+      assert.equal(html.includes('>SORFTIME<'), false);
+
+      const logoRes = await fetch(`${base}/sorftime-logo.png`);
+      assert.equal(logoRes.status, 200);
+      assert.match(String(logoRes.headers.get('content-type') || ''), /image\/png/i);
 
       const streamMod = await fetch(`${base}/stage-stream.js`);
       assert.equal(streamMod.status, 200);

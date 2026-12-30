@@ -46,14 +46,14 @@
 
 .wf-tab-card.active {
   color: var(--text);
-  background: linear-gradient(135deg, rgba(44, 229, 181, 0.16), rgba(8, 22, 22, 0.72));
-  border-color: rgba(44, 229, 181, 0.56);
-  box-shadow: 0 0 24px rgba(44, 229, 181, 0.14);
+  background: linear-gradient(135deg, rgba(83, 187, 219, 0.16), rgba(10, 34, 52, 0.72));
+  border-color: rgba(83, 187, 219, 0.56);
+  box-shadow: 0 0 24px rgba(83, 187, 219, 0.14);
 }
 
 [data-theme='light'] .wf-tab-card.active {
-  background: linear-gradient(135deg, rgba(10, 155, 126, 0.14), rgba(255, 255, 255, 0.92));
-  color: #064e3b;
+  background: linear-gradient(135deg, rgba(17, 131, 188, 0.14), rgba(255, 255, 255, 0.92));
+  color: #0a4b7a;
 }
 
 .wf-tab-icon {
@@ -69,8 +69,8 @@
 }
 
 .wf-tab-card.active .wf-tab-icon {
-  background: rgba(44, 229, 181, 0.18);
-  border-color: rgba(44, 229, 181, 0.45);
+  background: rgba(83, 187, 219, 0.18);
+  border-color: rgba(83, 187, 219, 0.45);
 }
 
 .wf-tab-icon svg {
@@ -101,9 +101,9 @@
   position: relative;
   border-radius: var(--radius-lg);
   background:
-    radial-gradient(circle at 20% 20%, rgba(44, 229, 181, 0.07), transparent 45%),
-    radial-gradient(circle at 82% 76%, rgba(44, 229, 181, 0.05), transparent 46%),
-    radial-gradient(rgba(185, 224, 218, 0.09) 1px, transparent 1px), rgba(6, 13, 15, 0.62);
+    radial-gradient(circle at 20% 20%, rgba(83, 187, 219, 0.07), transparent 45%),
+    radial-gradient(circle at 82% 76%, rgba(83, 187, 219, 0.05), transparent 46%),
+    radial-gradient(rgba(160, 220, 234, 0.09) 1px, transparent 1px), rgba(7, 23, 36, 0.62);
   background-size:
     auto,
     auto,
@@ -123,8 +123,8 @@
 
 [data-theme='light'] .node-canvas {
   background:
-    radial-gradient(circle at 20% 20%, rgba(10, 155, 126, 0.08), transparent 45%),
-    radial-gradient(rgba(15, 34, 31, 0.07) 1px, transparent 1px), rgba(255, 255, 255, 0.84);
+    radial-gradient(circle at 20% 20%, rgba(17, 131, 188, 0.08), transparent 45%),
+    radial-gradient(rgba(10, 75, 122, 0.07) 1px, transparent 1px), rgba(255, 255, 255, 0.84);
   background-size:
     auto,
     24px 24px,
@@ -165,7 +165,7 @@
 }
 
 .flow-connector line {
-  stroke: rgba(44, 229, 181, 0.42);
+  stroke: rgba(83, 187, 219, 0.42);
   stroke-width: 2;
   stroke-dasharray: 5 5;
   animation: dashFlow 1.8s linear infinite;
@@ -187,7 +187,7 @@
   gap: 16px;
   padding: 20px;
   border-radius: var(--radius-md);
-  background: rgba(10, 20, 22, 0.68);
+  background: rgba(11, 34, 52, 0.68);
   border: 1px solid var(--border);
   box-shadow: var(--rim);
   min-width: 0;
@@ -199,7 +199,7 @@
 }
 
 .flow-node:hover {
-  border-color: rgba(44, 229, 181, 0.34);
+  border-color: rgba(83, 187, 219, 0.34);
 }
 
 .flow-node-head {
@@ -226,8 +226,12 @@
   place-items: center;
   font-size: 11px;
   font-weight: 600;
-  color: #031512;
+  color: #05131e;
   background: var(--accent);
+}
+
+[data-theme='light'] .flow-step-num {
+  color: #ffffff;
 }
 
 .flow-hint-dot {
@@ -286,18 +290,18 @@
 .stage-tile.active {
   color: var(--text);
   border-color: var(--accent);
-  background: rgba(44, 229, 181, 0.14);
+  background: rgba(83, 187, 219, 0.14);
   box-shadow:
-    0 0 18px rgba(44, 229, 181, 0.18),
-    inset 0 1px 0 rgba(125, 249, 217, 0.2);
+    0 0 18px rgba(83, 187, 219, 0.18),
+    inset 0 1px 0 rgba(160, 220, 234, 0.2);
 }
 
 [data-theme='light'] .site-tile.active,
 [data-theme='light'] .cap-tile.active,
 [data-theme='light'] .preset-tile.active,
 [data-theme='light'] .stage-tile.active {
-  color: #064e3b;
-  background: rgba(10, 155, 126, 0.14);
+  color: #0a4b7a;
+  background: rgba(17, 131, 188, 0.14);
 }
 
 .site-code {
@@ -342,7 +346,7 @@
 }
 
 [data-theme='light'] .seg-control {
-  background: rgba(15, 34, 31, 0.06);
+  background: rgba(10, 75, 122, 0.06);
 }
 
 .seg-pill {
@@ -363,11 +367,15 @@
 
 .seg-pill.active {
   background: var(--accent);
-  color: #031512;
+  color: #05131e;
   font-weight: 600;
 }
 
-/* ---- 发光薄荷 Range Slider ---- */
+[data-theme='light'] .seg-pill.active {
+  color: #ffffff;
+}
+
+/* ---- Sorftime 品牌蓝 Range Slider ---- */
 .dial-group {
   display: flex;
   flex-direction: column;
@@ -395,12 +403,12 @@
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: rgba(185, 224, 218, 0.14);
+  background: rgba(160, 220, 234, 0.14);
   outline: none;
 }
 
 [data-theme='light'] .aurora-slider {
-  background: rgba(15, 34, 31, 0.14);
+  background: rgba(10, 75, 122, 0.14);
 }
 
 .aurora-slider::-webkit-slider-thumb {
@@ -410,14 +418,14 @@
   border-radius: 50%;
   background: var(--accent-hi);
   border: 2px solid #04201b;
-  box-shadow: 0 0 14px rgba(44, 229, 181, 0.65);
+  box-shadow: 0 0 14px rgba(83, 187, 219, 0.65);
   cursor: pointer;
 }
 
 [data-theme='light'] .aurora-slider::-webkit-slider-thumb {
-  background: #0a9b7e;
+  background: #1183bc;
   border-color: #ffffff;
-  box-shadow: 0 2px 8px rgba(10, 155, 126, 0.45);
+  box-shadow: 0 2px 8px rgba(17, 131, 188, 0.45);
 }
 
 .aurora-slider::-moz-range-thumb {
@@ -426,14 +434,14 @@
   border-radius: 50%;
   background: var(--accent-hi);
   border: 2px solid #04201b;
-  box-shadow: 0 0 14px rgba(44, 229, 181, 0.65);
+  box-shadow: 0 0 14px rgba(83, 187, 219, 0.65);
   cursor: pointer;
 }
 
 [data-theme='light'] .aurora-slider::-moz-range-thumb {
-  background: #0a9b7e;
+  background: #1183bc;
   border-color: #ffffff;
-  box-shadow: 0 2px 8px rgba(10, 155, 126, 0.45);
+  box-shadow: 0 2px 8px rgba(17, 131, 188, 0.45);
 }
 
 .coupled-box {
@@ -442,13 +450,13 @@
   gap: 8px;
   padding: 11px 13px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(44, 229, 181, 0.25);
-  background: rgba(44, 229, 181, 0.06);
+  border: 1px solid rgba(83, 187, 219, 0.25);
+  background: rgba(83, 187, 219, 0.06);
 }
 
 [data-theme='light'] .coupled-box {
-  background: rgba(10, 155, 126, 0.08);
-  border-color: rgba(10, 155, 126, 0.28);
+  background: rgba(17, 131, 188, 0.08);
+  border-color: rgba(17, 131, 188, 0.28);
 }
 
 .coupled-main {
@@ -484,8 +492,8 @@
   gap: 8px;
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(44, 229, 181, 0.34);
-  background: rgba(44, 229, 181, 0.08);
+  border: 1px solid rgba(83, 187, 219, 0.34);
+  background: rgba(83, 187, 219, 0.08);
   color: var(--text);
   font-size: 12.5px;
   font-weight: 500;
@@ -494,8 +502,8 @@
 }
 
 [data-theme='light'] .bp-node {
-  color: #064e3b;
-  background: rgba(10, 155, 126, 0.1);
+  color: #0a4b7a;
+  background: rgba(17, 131, 188, 0.1);
 }
 
 .bp-node .bp-dot {
@@ -533,7 +541,7 @@
   flex: 1;
   min-width: 18px;
   height: 2px;
-  background: repeating-linear-gradient(90deg, rgba(44, 229, 181, 0.45) 0 6px, transparent 6px 12px);
+  background: repeating-linear-gradient(90deg, rgba(83, 187, 219, 0.45) 0 6px, transparent 6px 12px);
 }
 
 /* ---- 底部发车栏 ---- */
@@ -547,11 +555,11 @@
   padding: 14px 18px;
   border-radius: var(--radius-md);
   background: rgba(8, 22, 21, 0.56);
-  border: 1px solid rgba(44, 229, 181, 0.24);
+  border: 1px solid rgba(83, 187, 219, 0.24);
 }
 
 [data-theme='light'] .launch-dock {
-  background: rgba(10, 155, 126, 0.08);
+  background: rgba(17, 131, 188, 0.08);
 }
 
 .launch-pills {
@@ -592,14 +600,14 @@
 
 .orb-switch.on {
   color: var(--text);
-  border-color: rgba(44, 229, 181, 0.48);
-  background: rgba(44, 229, 181, 0.1);
+  border-color: rgba(83, 187, 219, 0.48);
+  background: rgba(83, 187, 219, 0.1);
 }
 
 .orb-switch.on .orb-circle {
   border-color: var(--accent-hi);
   color: var(--accent-hi);
-  box-shadow: 0 0 18px rgba(44, 229, 181, 0.36);
+  box-shadow: 0 0 18px rgba(83, 187, 219, 0.36);
 }
 
 .preset-grid {
@@ -656,7 +664,7 @@
   overflow: auto;
   padding: 16px;
   border-radius: var(--radius-md);
-  background: rgba(2, 7, 8, 0.45);
+  background: rgba(5, 19, 30, 0.45);
   border: 1px solid var(--border);
 }
 
@@ -756,8 +764,8 @@
 }
 
 .topo-node.ok {
-  border-color: rgba(44, 229, 181, 0.5);
-  background: rgba(44, 229, 181, 0.12);
+  border-color: rgba(83, 187, 219, 0.5);
+  background: rgba(83, 187, 219, 0.12);
   color: var(--text);
 }
 
@@ -769,13 +777,13 @@
 .topo-core {
   font-weight: 600;
   color: var(--accent-hi);
-  border-color: rgba(44, 229, 181, 0.55);
-  box-shadow: 0 0 24px rgba(44, 229, 181, 0.18);
+  border-color: rgba(83, 187, 219, 0.55);
+  box-shadow: 0 0 24px rgba(83, 187, 219, 0.18);
 }
 
 [data-theme='light'] .topo-core {
-  color: #064e3b;
-  background: rgba(10, 155, 126, 0.12);
+  color: #0a4b7a;
+  background: rgba(17, 131, 188, 0.12);
 }
 
 .switch-row {
@@ -801,7 +809,7 @@
 }
 
 [data-theme='light'] .apple-switch {
-  background: rgba(15, 34, 31, 0.18);
+  background: rgba(10, 75, 122, 0.18);
 }
 
 .apple-switch::after {
@@ -867,16 +875,16 @@
 
 .wf-tab-ai {
   border-color: var(--border-accent);
-  background: linear-gradient(135deg, rgba(44, 229, 181, 0.14), var(--glass));
+  background: linear-gradient(135deg, rgba(83, 187, 219, 0.14), var(--glass));
 }
 
 .wf-tab-ai .wf-tab-icon {
   color: var(--accent-hi);
-  background: rgba(44, 229, 181, 0.16);
+  background: rgba(83, 187, 219, 0.16);
 }
 
 [data-theme='light'] .wf-tab-ai {
-  background: linear-gradient(135deg, rgba(10, 155, 126, 0.12), rgba(255, 255, 255, 0.92));
+  background: linear-gradient(135deg, rgba(17, 131, 188, 0.12), rgba(255, 255, 255, 0.92));
 }
 
 .node-chain-even {
@@ -928,7 +936,7 @@
 }
 
 [data-theme='light'] .tier-card.active {
-  color: #064e3b;
+  color: #0a4b7a;
 }
 
 .want-grid {
@@ -971,7 +979,7 @@
 }
 
 [data-theme='light'] .want-tile.active {
-  color: #064e3b;
+  color: #0a4b7a;
 }
 
 .sample-chips {
@@ -1007,7 +1015,7 @@
 }
 
 [data-theme='light'] .op-title {
-  color: #064e3b;
+  color: #0a4b7a;
 }
 
 .op-item {
@@ -1047,7 +1055,7 @@
 .scenario-card.active {
   border-color: var(--accent);
   background: var(--accent-soft);
-  box-shadow: 0 0 18px rgba(44, 229, 181, 0.14);
+  box-shadow: 0 0 18px rgba(83, 187, 219, 0.14);
 }
 
 .sc-icon {
@@ -1148,13 +1156,17 @@
   place-items: center;
   font-size: 12px;
   font-weight: 700;
-  color: #03201a;
+  color: #05131e;
   flex: none;
 }
 
 .check-card.active .cc-dot {
   background: var(--accent);
   border-color: transparent;
+}
+
+[data-theme='light'] .check-card.active .cc-dot {
+  color: #ffffff;
 }
 
 .adv-grid {
