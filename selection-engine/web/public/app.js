@@ -22,6 +22,7 @@ import {
 import {renderLauncherView} from './views-launcher.js';
 import {renderConfigView, renderOutcomeDrawerForm} from './views-data.js';
 import {renderProductDossierModal, renderProductHubView} from './views-products.js';
+import {renderProfileModal} from './views-profile-modal.js';
 import {createInlineAgent} from './views-agent.js';
 
 const TOKEN = document.querySelector('meta[name="sorftime-token"]')?.content || '';
@@ -42,11 +43,17 @@ const state = {
   catalog: null,
   reports: [],
   products: [],
+  artifacts: [],
+  artifactKind: 'all',
+  profileInfo: null,
   hubMode: 'gallery',
   productFilter: 'all',
+  productPlatform: 'all',
+  hideLegacyD: true,
   productQuery: '',
   pendingDive: null,
   pendingResume: null,
+  lastDoneJob: null,
   scoreboard: null,
   balance: null,
   askUtterance: '预算10万元帮我选亚马逊美国站蓝海品',
@@ -93,6 +100,19 @@ function updateTelemetry() {
   if (!beacon || !text) return;
   beacon.dataset.state = st.mcp?.configured ? 'ok' : 'warn';
   text.textContent = st.mcp?.configured ? '系统在线' : '待配密钥';
+}
+
+function updateProfileBadge() {
+  const el = document.getElementById('tele-profile');
+  if (!el) return;
+  const info = state.profileInfo;
+  if (!info?.profile) {
+    el.textContent = '默认';
+    return;
+  }
+  const usd = Number(info.profile.capitalCapUsd) || 500;
+  const cap = usd >= 1000 ? `$${(usd / 1000).toFixed(usd % 1000 ? 1 : 0)}k` : `$${usd}`;
+  el.textContent = `${info.tier?.label || '新手'} · ${cap}`;
 }
 
 function readinessInfo() {
@@ -371,8 +391,9 @@ function attachConsole(job) {
     triggerFxPulse(ok ? 'pass' : 'alert');
     playPhaseChime(state.audio, ok ? 'pass' : 'alert');
     setFxState({mode: 'idle', ...getNodeFocusRatio(state.activeNode)});
-    state.streamOutputReady = Boolean(done.output?.htmlPath || done.output?.mdPath || ok);
-    toast(ok ? `${done.command} 执行完成` : `${done.command} 已结束`);
+    state.streamOutputReady = Boolean(done.output?.htmlPath || done.output?.mdPath || done.output?.jsonPath || ok);
+    state.lastDoneJob = done;
+    toast(ok ? `${done.command} 执行完成，正在汇总结果` : `${done.command} 已结束`);
     await Promise.all([actions.reloadReports(), actions.reloadScoreboard()]);
     if (done.output?.htmlPath) {
       outBtn.hidden = false;
@@ -380,18 +401,23 @@ function attachConsole(job) {
     }
     syncPipelineDom();
     syncStatusBarDom();
+    if (state.tab === 'launcher') renderCurrent();
     agent.syncJobEvent({
       command: done.command,
       status: ok ? 'completed' : 'failed',
       activeNode: ok ? 5 : state.activeNode,
       title: state.streamTitle,
     });
+    if (ok && agent.hasLiveTarget?.()) {
+      agent.triggerReadback({job: done});
+    }
   });
 }
 
 const confirmModal = document.getElementById('confirm-modal');
 const outcomeDrawer = document.getElementById('outcome-drawer');
 const productModal = document.getElementById('product-modal');
+const profileModal = document.getElementById('profile-modal');
 
 const actions = {
   esc,
@@ -416,17 +442,73 @@ const actions = {
     if (state.tab === 'config' || state.tab === 'overview') renderCurrent();
   },
   async reloadReports() {
-    const [repRes, prodRes] = await Promise.all([api('/api/reports'), api('/api/products')]);
+    const [repRes, prodRes, artRes] = await Promise.all([
+      api('/api/reports'),
+      api('/api/products'),
+      api('/api/artifacts'),
+    ]);
     state.reports = repRes.reports || [];
     state.products = prodRes.products || [];
+    state.artifacts = artRes.artifacts || [];
     if (state.tab === 'reports' || state.tab === 'overview') renderCurrent();
+  },
+  setProfileInfo(info) {
+    state.profileInfo = info;
+    updateProfileBadge();
+    agent.refreshMeta?.();
+  },
+  openProfileModal() {
+    tick();
+    renderProfileModal(profileModal, state.profileInfo, esc, {
+      onSave: async (payload) => {
+        try {
+          const res = await api('/api/profile', {method: 'POST', body: JSON.stringify(payload)});
+          actions.setProfileInfo(res);
+          toast(`已保存卖家画像：${res.tier?.label || ''}`);
+          if (state.tab === 'launcher' || state.tab === 'agent') renderCurrent();
+        } catch (err) {
+          toast(`保存失败：${err.message}`);
+        }
+      },
+      onReset: async () => {
+        try {
+          const res = await api('/api/profile', {method: 'DELETE'});
+          actions.setProfileInfo(res);
+          toast('已恢复默认卖家画像');
+          if (state.tab === 'launcher' || state.tab === 'agent') renderCurrent();
+        } catch (err) {
+          toast(`重置失败：${err.message}`);
+        }
+      },
+    });
+  },
+  async parseLink(input) {
+    try {
+      const res = await api('/api/link-parse', {method: 'POST', body: JSON.stringify({input})});
+      return res.parsed;
+    } catch {
+      return null;
+    }
+  },
+  readbackArtifact(art) {
+    tick();
+    switchTab('agent');
+    agent.triggerReadback({
+      artifactRel: art.jsonRel || art.mdRel || art.id,
+      agentId: art.kind === 'dive' ? 'sourcing' : art.kind === 'stage' ? 'insight' : 'orchestrator',
+    });
+  },
+  readbackLastJob() {
+    tick();
+    switchTab('agent');
+    if (state.lastDoneJob) agent.triggerReadback({job: state.lastDoneJob});
   },
   openProductModal(item) {
     tick();
     renderProductDossierModal(productModal, item, esc, actions);
   },
-  jumpToDive(asin, site = 'US') {
-    state.pendingDive = {asin, site};
+  jumpToDive(asin, site = 'US', platform = 'amazon') {
+    state.pendingDive = {asin, site, platform};
     state.launcherTab = 'dive';
     switchTab('launcher');
   },
@@ -566,6 +648,9 @@ function switchTab(tab) {
   if (tab === 'scoreboard') {
     state.hubMode = 'live';
     state.tab = 'reports';
+  } else if (tab === 'artifacts') {
+    state.hubMode = 'artifacts';
+    state.tab = 'reports';
   } else {
     state.tab = tab;
   }
@@ -577,6 +662,7 @@ function switchTab(tab) {
 document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.goto)));
 document.getElementById('btn-refresh-balance').addEventListener('click', () => actions.refreshBalance());
+document.getElementById('btn-seller-profile').addEventListener('click', () => actions.openProfileModal());
 document.getElementById('btn-theme').addEventListener('click', () => {
   tick();
   document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -618,6 +704,7 @@ document.getElementById('confirm-go').addEventListener('click', async () => {
 });
 document.getElementById('outcome-close').addEventListener('click', () => outcomeDrawer.close());
 document.getElementById('product-modal-close').addEventListener('click', () => productModal.close());
+document.getElementById('profile-modal-close').addEventListener('click', () => profileModal.close());
 const agent = createInlineAgent({state, actions, token: TOKEN});
 window.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -640,21 +727,26 @@ async function boot() {
   initAuroraFx();
   setFxState({mode: 'idle', ...getNodeFocusRatio(state.activeNode)});
   try {
-    const [status, catalog, reportsRes, productsRes, scoreboard] = await Promise.all([
+    const [status, catalog, reportsRes, productsRes, artifactsRes, scoreboard, profileInfo] = await Promise.all([
       api('/api/status'),
       api('/api/catalog'),
       api('/api/reports'),
       api('/api/products'),
+      api('/api/artifacts'),
       api('/api/scoreboard'),
+      api('/api/profile'),
     ]);
     Object.assign(state, {
       status,
       catalog,
       reports: reportsRes.reports || [],
       products: productsRes.products || [],
+      artifacts: artifactsRes.artifacts || [],
       scoreboard,
+      profileInfo,
     });
     updateTelemetry();
+    updateProfileBadge();
     renderCurrent();
   } catch (err) {
     document.getElementById('view-root').innerHTML =

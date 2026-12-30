@@ -10,8 +10,70 @@ const SITE_LABELS = Object.freeze({
   GB: '英国站',
   DE: '德国站',
   JP: '日本站',
-  SG: '新加坡站',
+  CA: '加拿大站',
+  FR: '法国站',
+  IT: '意大利站',
+  ES: '西班牙站',
   MX: '墨西哥站',
+  AU: '澳洲站',
+  IN: '印度站',
+  BR: '巴西站',
+  AE: '阿联酋站',
+  SA: '沙特站',
+  SG: '新加坡站',
+  MY: '马来站',
+  TH: '泰国站',
+  VN: '越南站',
+  PH: '菲律宾站',
+  ID: '印尼站',
+  TW: '台湾站',
+  EU: '欧洲站',
+});
+
+export const CURRENCY_SYMBOLS = Object.freeze({
+  USD: '$',
+  GBP: '£',
+  EUR: '€',
+  JPY: '¥',
+  CAD: 'C$',
+  SGD: 'S$',
+  MXN: 'MX$',
+  AUD: 'A$',
+  BRL: 'R$',
+  MYR: 'RM',
+  THB: '฿',
+  VND: '₫',
+  PHP: '₱',
+  IDR: 'Rp',
+  TWD: 'NT$',
+  INR: '₹',
+  AED: 'AED ',
+  SAR: 'SAR ',
+});
+
+const SITE_TO_CURRENCY = Object.freeze({
+  US: 'USD',
+  GB: 'GBP',
+  DE: 'EUR',
+  FR: 'EUR',
+  IT: 'EUR',
+  ES: 'EUR',
+  EU: 'EUR',
+  JP: 'JPY',
+  CA: 'CAD',
+  SG: 'SGD',
+  MX: 'MXN',
+  AU: 'AUD',
+  BR: 'BRL',
+  MY: 'MYR',
+  TH: 'THB',
+  VN: 'VND',
+  PH: 'PHP',
+  ID: 'IDR',
+  TW: 'TWD',
+  IN: 'INR',
+  AE: 'AED',
+  SA: 'SAR',
 });
 
 const PLAT_LABELS = Object.freeze({
@@ -252,8 +314,27 @@ function readBlueoceanRunDirs(outRoot) {
   return items;
 }
 
-/** 扫描 out/blueocean/ 下已筛选出的合格商品（含真实 Amazon Listing 原图与 1688 同款图，0 积分） */
-export function scanProducts({outRoot, limit = 120} = {}) {
+function readSelectRunFiles(outRoot) {
+  const bd = join(outRoot, 'boards');
+  if (!existsSync(bd)) return [];
+  const items = [];
+  for (const dayEnt of safeReaddir(bd)) {
+    if (!dayEnt.isDirectory()) continue;
+    const dayDir = join(bd, dayEnt.name);
+    for (const child of safeReaddir(dayDir)) {
+      if (!child.isDirectory() || !child.name.startsWith('select-')) continue;
+      const fullDir = join(dayDir, child.name);
+      const jsonPath = join(fullDir, 'select.json');
+      if (!existsSync(jsonPath)) continue;
+      items.push({day: dayEnt.name, name: child.name, fullDir, jsonPath, mtime: mtimeOf(jsonPath)});
+    }
+  }
+  items.sort((a, b) => b.mtime - a.mtime || b.name.localeCompare(a.name));
+  return items;
+}
+
+/** 扫描 out/blueocean/ 与 out/boards/ 下全部 5 平台候选商品（含原图与币种，0 积分） */
+export function scanProducts({outRoot, limit = 160} = {}) {
   if (!outRoot || !existsSync(outRoot)) return [];
   const seen = new Set();
   const products = [];
@@ -263,6 +344,7 @@ export function scanProducts({outRoot, limit = 120} = {}) {
     const site = String(
       j.profile?.site ?? j.inputs?.site ?? run.name.match(/-(US|GB|DE)-/i)?.[1] ?? 'US',
     ).toUpperCase();
+    const currency = SITE_TO_CURRENCY[site] ?? 'USD';
     const day =
       typeof j.generatedAt === 'string' && j.generatedAt.length >= 10
         ? j.generatedAt.slice(0, 10)
@@ -271,14 +353,19 @@ export function scanProducts({outRoot, limit = 120} = {}) {
     const htmlRel = existsSync(htmlPath) ? toSlash(relative(outRoot, htmlPath)) : null;
     for (const p of j.picks) {
       const asin = String(p?.asin ?? '').trim();
-      if (!asin || seen.has(asin)) continue;
-      seen.add(asin);
+      const dedupKey = `amazon:${site}:${asin}`;
+      if (!asin || seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
       const price = finiteOrNull(p.price);
       const sales = finiteOrNull(p.sales);
       const q = p.account?.quote ?? {};
       products.push({
         asin,
+        platform: 'amazon',
+        sourceKind: 'blueocean',
         site,
+        currency,
+        currencySymbol: CURRENCY_SYMBOLS[currency] ?? '$',
         day,
         runDir: run.name,
         htmlRel,
@@ -299,6 +386,55 @@ export function scanProducts({outRoot, limit = 120} = {}) {
         moq: finiteOrNull(q.moq),
         quoteGrade: q.grade ? String(q.grade) : null,
         patentStatus: p.patentStatus ? String(p.patentStatus) : null,
+        ageMonths: finiteOrNull(p.ageMonths),
+      });
+      if (products.length >= limit) return products;
+    }
+  }
+  for (const run of readSelectRunFiles(outRoot)) {
+    const j = safeReadJson(run.jsonPath);
+    if (!j || !Array.isArray(j.picklist)) continue;
+    const platform = String(j.meta?.platform ?? 'amazon').toLowerCase();
+    const site = String(j.meta?.site ?? (platform === 'shopee' ? 'SG' : 'US')).toUpperCase();
+    const currency = String(j.meta?.currency ?? SITE_TO_CURRENCY[site] ?? 'USD').toUpperCase();
+    const htmlPath = join(run.fullDir, 'report.html');
+    const htmlRel = existsSync(htmlPath) ? toSlash(relative(outRoot, htmlPath)) : null;
+    for (const p of j.picklist) {
+      const asin = String(p?.id ?? p?.asin ?? '').trim();
+      const dedupKey = `${platform}:${site}:${asin}`;
+      if (!asin || seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+      const price = finiteOrNull(p.price);
+      const sales = finiteOrNull(p.salesMonthly ?? p.sales);
+      const rev = finiteOrNull(p.revenueMonthly) ?? (price && sales ? Math.round(price * sales) : null);
+      products.push({
+        asin,
+        platform,
+        sourceKind: 'select',
+        site,
+        currency,
+        currencySymbol: CURRENCY_SYMBOLS[currency] ?? '$',
+        day: /^\d{4}-\d{2}-\d{2}$/.test(run.day) ? run.day : '',
+        runDir: `${run.day}/${run.name}`,
+        htmlRel,
+        title: String(p.title ?? asin),
+        market: p.market ? String(p.market) : null,
+        image: safeHttpUrl(p.image ?? p.photo ?? p.mainImage),
+        supplierPhoto: null,
+        supplierUrl: null,
+        price,
+        sales,
+        revenue: rev,
+        star: finiteOrNull(p.star),
+        reviews: finiteOrNull(p.reviewCount ?? p.reviews),
+        grade: null,
+        verdict: p.verdict ? String(p.verdict) : null,
+        grossMarginPct: null,
+        netAfterAd: null,
+        quoteCny: null,
+        moq: null,
+        quoteGrade: null,
+        patentStatus: null,
         ageMonths: finiteOrNull(p.ageMonths),
       });
       if (products.length >= limit) return products;

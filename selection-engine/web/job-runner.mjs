@@ -2,6 +2,7 @@
 // web/job-runner.mjs — 白名单子进程执行器（无 shell 拼接、单一付费任务锁、SSE 实时日志与脱敏）
 import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
+import {existsSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {repoRoot} from '../platforms/core/mcp.mjs';
 import {SENSITIVE_VAL_RE} from '../runtime/trace.mjs';
@@ -95,8 +96,14 @@ function extractPaths(line) {
   const out = {};
   const htmlMatch = line.match(/([A-Za-z]:[\\/][^\r\n"']+?report\.html)/i);
   if (htmlMatch) out.htmlPath = htmlMatch[1];
-  const mdMatch = line.match(/(?:产物|档案|写入)：?\s*([A-Za-z]:[\\/][^\r\n"']+?\.md)/i);
-  if (mdMatch) out.mdPath = mdMatch[1];
+  const jsonMatch = line.match(/([A-Za-z]:[\\/][^\r\n"']+?\.json)/i);
+  if (jsonMatch) out.jsonPath = jsonMatch[1];
+  const mdMatch = line.match(/(?:产物|档案|写入|汇总在)[：:\s]*([A-Za-z0-9_./\\:-]+?\.md)/i);
+  if (mdMatch) {
+    out.mdPath = mdMatch[1];
+    const sib = mdMatch[1].replace(/\.md$/i, '.json');
+    if (!out.jsonPath && existsSync(sib)) out.jsonPath = sib;
+  }
   return out;
 }
 

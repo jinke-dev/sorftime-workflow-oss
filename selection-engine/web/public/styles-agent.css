@@ -845,3 +845,137 @@
     padding: 10px 12px 12px;
   }
 }
+
+/* ---- 共享画像黑板迷你卡 & 回流分析档案卡 ---- */
+.ag-blackboard-mini {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px dashed var(--border-accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease;
+}
+
+.ag-blackboard-mini:hover {
+  border-color: var(--accent);
+}
+
+.abm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.abm-edit {
+  color: var(--accent-hi);
+  font-weight: 600;
+}
+
+[data-theme='light'] .abm-edit {
+  color: #0a4b7a;
+}
+
+.abm-val {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.abm-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ag-artifact-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border-accent);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+}
+
+.hub-seg {
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.hub-seg .seg-pill {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+}
+
+.ag-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ag-artifact-card .ag-card-actions {
+  margin-top: auto;
+}
+
+.ag-kpi-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--glass-subtle);
+  border: 1px solid var(--border);
+}
+
+.ag-kpi-cell span {
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.ag-kpi-cell strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ag-kpi-cell strong.is-ok {
+  color: var(--ok-text);
+}
+
+.ag-kpi-cell strong.is-warn {
+  color: var(--warn);
+}
+
+.ag-kpi-cell strong.is-bad {
+  color: #f87171;
+}
+
+.ag-art-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.ag-art-warn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--warn);
+}

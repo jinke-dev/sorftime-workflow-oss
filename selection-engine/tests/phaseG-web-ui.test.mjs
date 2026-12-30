@@ -322,15 +322,15 @@ test('AI Agent chat: 静态资源、CSRF 防护、本地查库、蓝海/深挖�
       assert.equal(balRes.cards.balance.ok, true);
       assert.equal(balRes.cards.balance.creditLeft, 54321);
 
-      // Specialized multi-agent routing (category / keyword / patent / insight)
+      // Specialized 5-agent + alias compatibility routing
       const catRes = await (await postChat({agentId: 'category', message: 'cat litter mat'})).json();
-      assert.equal(catRes.agentId, 'category');
+      assert.equal(catRes.agentId, 'orchestrator');
       assert.equal(catRes.cards.launch.spec.command, 'market');
       assert.equal(catRes.cards.launch.spec.view, 'category');
       assert.equal(catRes.cards.launch.spec.flags.term, 'cat litter mat');
 
       const kwRes = await (await postChat({agentId: 'keyword', message: 'yoga mat'})).json();
-      assert.equal(kwRes.agentId, 'keyword');
+      assert.equal(kwRes.agentId, 'orchestrator');
       assert.equal(kwRes.cards.launch.spec.view, 'keyword');
       assert.equal(kwRes.cards.launch.spec.flags.keyword, 'yoga mat');
 
@@ -344,16 +344,17 @@ test('AI Agent chat: 静态资源、CSRF 防护、本地查库、蓝海/深挖�
       assert.equal(insRes.cards.launch.spec.view, 'social');
       assert.equal(insRes.cards.launch.spec.flags.term, 'laundry basket');
 
-      // Cross-platform agent & all-sites routing (no false-positive IN from lowercase "in")
+      // Cross-platform agent alias & all-sites routing (no false-positive IN from lowercase "in")
       const cpTikTok = await (await postChat({agentId: 'crossplatform', message: 'TikTok 美国站蓝海达人选品'})).json();
-      assert.equal(cpTikTok.agentId, 'crossplatform');
+      assert.equal(cpTikTok.agentId, 'selection');
       assert.equal(cpTikTok.cards.launch.spec.command, 'select');
       assert.equal(cpTikTok.cards.launch.spec.flags.platform, 'tiktok');
       assert.equal(cpTikTok.cards.launch.spec.flags.site, 'US');
       assert.equal(cpTikTok.cards.launch.spec.flags.preset, 'tiktok-blue-ocean-creator');
       assert.equal(cpTikTok.cards.launch.launcherTab, 'crossplatform');
 
-      const cpShopee = await (await postChat({agentId: 'crossplatform', message: 'Shopee 蓝海选品'})).json();
+      const cpShopee = await (await postChat({agentId: 'selection', message: 'Shopee 蓝海选品'})).json();
+      assert.equal(cpShopee.agentId, 'selection');
       assert.equal(cpShopee.cards.launch.spec.flags.platform, 'shopee');
       assert.equal(cpShopee.cards.launch.spec.flags.site, 'SG');
       assert.equal(cpShopee.cards.launch.spec.flags.preset, 'shopee-blue-ocean');
@@ -363,12 +364,12 @@ test('AI Agent chat: 静态资源、CSRF 防护、本地查库、蓝海/深挖�
       assert.equal(cpAmzJp.cards.launch.spec.flags.site, 'JP');
       assert.equal(cpAmzJp.cards.launch.spec.flags.preset, 'selection-blue-ocean');
 
-      const cpTemuEu = await (await postChat({agentId: 'crossplatform', message: 'Temu 欧洲站低价带'})).json();
+      const cpTemuEu = await (await postChat({agentId: 'selection', message: 'Temu 欧洲站低价带'})).json();
       assert.equal(cpTemuEu.cards.launch.spec.flags.platform, 'temu');
       assert.equal(cpTemuEu.cards.launch.spec.flags.site, 'EU');
       assert.equal(cpTemuEu.cards.launch.spec.flags.preset, 'temu-low-price-check');
 
-      const cpWalmart = await (await postChat({agentId: 'crossplatform', message: 'Walmart 热词榜选品'})).json();
+      const cpWalmart = await (await postChat({agentId: 'selection', message: 'Walmart 热词榜选品'})).json();
       assert.equal(cpWalmart.cards.launch.spec.flags.platform, 'walmart');
       assert.equal(cpWalmart.cards.launch.spec.flags.site, 'US');
       assert.equal(cpWalmart.cards.launch.spec.flags.preset, 'walmart-hot-keyword-scan');
@@ -383,6 +384,28 @@ test('AI Agent chat: 静态资源、CSRF 防护、本地查库、蓝海/深挖�
       assert.equal(orchJp.cards.launch.spec.flags.platform, 'amazon');
       assert.equal(orchJp.cards.launch.spec.flags.site, 'JP');
 
+      // Link parsing + CLI extras
+      const linkChat = await (
+        await postChat({agentId: 'sourcing', message: '帮我看看 https://www.amazon.com/dp/B0LINKTEST 并开启以图找同款'})
+      ).json();
+      assert.equal(linkChat.agentId, 'sourcing');
+      assert.equal(linkChat.cards.launch.spec.command, 'dive');
+      assert.equal(linkChat.cards.launch.spec.flags.id, 'B0LINKTEST');
+      assert.equal(linkChat.cards.launch.spec.flags['image-similar'], true);
+
+      // Persistent threads + clear
+      const threadsJson = await (await fetch(`${base}/api/agent/threads`)).json();
+      assert.equal(threadsJson.ok, true);
+      assert.ok(threadsJson.threads.selection?.length >= 2);
+      assert.equal(threadsJson.blackboard.activeAsin, 'B0LINKTEST');
+      await fetch(`${base}/api/agent/threads/clear`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-Sorftime-Token': sessionToken},
+        body: JSON.stringify({agentId: 'selection'}),
+      });
+      const clearedJson = await (await fetch(`${base}/api/agent/threads`)).json();
+      assert.equal(clearedJson.threads.selection, undefined);
+
       const jobsAfterAgents = await (await fetch(`${base}/api/jobs`)).json();
       assert.equal(jobsAfterAgents.jobs.length, 0);
 
@@ -395,6 +418,174 @@ test('AI Agent chat: 静态资源、CSRF 防护、本地查库、蓝海/深挖�
       assert.match(sseText, /event: cards/);
       assert.match(sseText, /event: delta/);
       assert.match(sseText, /event: done/);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test('P0+P1 闭环：统一 5 平台选品库、结构化分析档案、卖家画像读写、链接解析、真 Tool-Calling ReAct 循环与结果回流', async () => {
+  const {runAgentChat, runAgentReadback} = await import('../web/agent-chat.mjs');
+  const {createJobRunner} = await import('../web/job-runner.mjs');
+  await withTmp(async (dir) => {
+    const outRoot = join(dir, 'out');
+    mkdirSync(join(outRoot, 'boards', '2026-12-30', 'select-tiktok-blue-ocean-creator'), {recursive: true});
+    writeFileSync(
+      join(outRoot, 'boards', '2026-12-30', 'select-tiktok-blue-ocean-creator', 'select.json'),
+      JSON.stringify({
+        meta: {platform: 'tiktok', site: 'GB', currency: 'GBP', preset: 'tiktok-blue-ocean-creator', callsUsed: 12},
+        picklist: [
+          {
+            id: '1731798750895051454',
+            title: 'UK TikTok Hair Clip',
+            image: 'https://example.com/tk.jpg',
+            price: 12.5,
+            salesMonthly: 800,
+            revenueMonthly: 10000,
+            reviewCount: 40,
+            star: 4.7,
+            verdict: '可做',
+          },
+        ],
+      }),
+    );
+    mkdirSync(join(outRoot, 'dive', '2026-12-30'), {recursive: true});
+    writeFileSync(
+      join(outRoot, 'dive', '2026-12-30', 'amazon-US-B0DIVE0001.json'),
+      JSON.stringify({
+        generatedAt: '2026-12-30T00:00:00Z',
+        product: {
+          platform: 'amazon',
+          id: 'B0DIVE0001',
+          title: 'Silicone Mat',
+          price: 29.99,
+          currency: 'USD',
+          salesMonthly: 300,
+          reviewCount: 55,
+        },
+        dossier: {gate: 'pass', totals: {grossMarginPct: 38.5, netAfterAd: 6.2}, warnings: ['尺寸待复核']},
+      }),
+    );
+
+    const unified = scanProducts({outRoot});
+    assert.equal(unified.length, 1);
+    assert.equal(unified[0].platform, 'tiktok');
+    assert.equal(unified[0].site, 'GB');
+    assert.equal(unified[0].currencySymbol, '£');
+    assert.equal(unified[0].sales, 800);
+
+    // Real bounded OpenAI Tool-Calling ReAct loop test (2 rounds: tool_calls -> final content)
+    const runner = createJobRunner({root: dir, outRoot});
+    const seenRoles = [];
+    let calls = 0;
+    const toolRes = await runAgentChat({
+      message: '查一下我的卖家画像并推荐深挖 B0DIVE0001',
+      agentId: 'orchestrator',
+      root: dir,
+      outRoot,
+      env: {USERPROFILE: dir, HOME: dir, SORFTIME_OFFLINE: '1'},
+      runner,
+      balanceCheck: async () => ({ok: true, creditLeft: 9999}),
+      llmToolImpl: async ({messages, tools}) => {
+        calls += 1;
+        seenRoles.push(messages.map((m) => m.role));
+        assert.ok(tools.some((t) => t.function.name === 'get_seller_profile'));
+        if (calls === 1) {
+          return {
+            choices: [
+              {
+                message: {
+                  role: 'assistant',
+                  content: '',
+                  tool_calls: [
+                    {id: 'tc1', type: 'function', function: {name: 'get_seller_profile', arguments: '{}'}},
+                    {
+                      id: 'tc2',
+                      type: 'function',
+                      function: {
+                        name: 'propose_product_dive',
+                        arguments: JSON.stringify({id: 'B0DIVE0001', salesHistory: true}),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          };
+        }
+        return {
+          choices: [
+            {message: {role: 'assistant', content: '已读取你的默认画像并备好深挖确认卡，点按钮确认后才扣积分。'}},
+          ],
+        };
+      },
+    });
+    assert.equal(toolRes.toolLoop, true);
+    assert.ok(seenRoles[1].includes('tool'));
+    assert.equal(toolRes.cards.profile.profile.capitalCapUsd, 500);
+    assert.equal(toolRes.cards.launch.spec.flags['sales-history'], true);
+    assert.equal(runner.listJobs().length, 0);
+
+    // Readback test
+    const rb = await runAgentReadback({
+      agentId: 'sourcing',
+      artifactRel: 'dive/2026-12-30/amazon-US-B0DIVE0001.json',
+      root: dir,
+      outRoot,
+      env: {USERPROFILE: dir, HOME: dir, SORFTIME_OFFLINE: '1'},
+    });
+    assert.equal(rb.ok, true);
+    assert.equal(rb.cards.artifact.kind, 'dive');
+    assert.equal(rb.cards.artifact.metrics[1].value, '38.5%');
+
+    // HTTP endpoints: /api/profile, /api/link-parse, /api/artifacts
+    const {server, sessionToken} = createCockpitServer({
+      root: dir,
+      outRoot,
+      env: {USERPROFILE: dir, HOME: dir, SORFTIME_OFFLINE: '1'},
+      home: dir,
+      localProbe: async () => ({available: false, modelInstalled: false, reason: 'offline'}),
+      balanceCheck: async () => ({ok: true, creditLeft: 8888}),
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+      const pSave = await (
+        await fetch(`${base}/api/profile`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-Sorftime-Token': sessionToken},
+          body: JSON.stringify({capitalCapUsd: 4000, factory: true, mode: '精品', site: 'DE'}),
+        })
+      ).json();
+      assert.equal(pSave.ok, true);
+      assert.equal(pSave.saved, true);
+      assert.equal(pSave.tier.id, 'medium');
+
+      const pGet = await (await fetch(`${base}/api/profile`)).json();
+      assert.equal(pGet.profile.capitalCapUsd, 4000);
+      assert.equal(pGet.profile.factory, true);
+
+      const pDel = await (
+        await fetch(`${base}/api/profile`, {method: 'DELETE', headers: {'X-Sorftime-Token': sessionToken}})
+      ).json();
+      assert.equal(pDel.saved, false);
+      assert.equal(pDel.profile.capitalCapUsd, 500);
+
+      const lp = await (
+        await fetch(`${base}/api/link-parse`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-Sorftime-Token': sessionToken},
+          body: JSON.stringify({input: 'https://shopee.sg/Magic-Clip-i.12345.987654321'}),
+        })
+      ).json();
+      assert.equal(lp.parsed.ok, true);
+      assert.equal(lp.parsed.platform, 'shopee');
+      assert.equal(lp.parsed.site, 'SG');
+      assert.equal(lp.parsed.id, '987654321');
+
+      const arts = await (await fetch(`${base}/api/artifacts`)).json();
+      assert.equal(arts.ok, true);
+      assert.ok(arts.artifacts.some((a) => a.kind === 'dive'));
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }

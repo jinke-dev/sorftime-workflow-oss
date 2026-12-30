@@ -34,6 +34,11 @@
             <span id="tele-system">检测中</span>
           </button>
 
+          <button class="top-chip" id="btn-seller-profile" type="button" title="配置全局共享卖家能力画像（一次配置，5 位 Agent 与流水线共用）">
+            <span class="top-chip-label">画像</span>
+            <strong id="tele-profile">默认</strong>
+          </button>
+
           <button class="top-chip" id="btn-refresh-balance" type="button" title="0 积分刷新 Sorftime 账户余额">
             <span class="top-chip-label">余额</span>
             <strong id="tele-balance" class="mono">—</strong>
@@ -174,6 +179,16 @@
         </button>
       </div>
       <div class="modal-body" id="product-modal-body"></div>
+    </dialog>
+
+    <dialog class="modal-glass" id="profile-modal" aria-labelledby="profile-modal-title">
+      <div class="modal-head">
+        <h2 id="profile-modal-title">我的卖家画像（全端共享记忆）</h2>
+        <button class="icon-btn" id="profile-modal-close" type="button" aria-label="关闭画像窗口">
+          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="profile-modal-body"></div>
     </dialog>
 
     <div class="toast-stack" id="toast-stack" aria-live="polite"></div>

@@ -25,7 +25,19 @@ import {readJson, readJsonl, watchItemsOf} from '../audit/pick-scoreboard.mjs';
 import {readRedactedConfigStatus, saveCliKey, saveCloudAi, saveMcpKey, testMcpBalance} from './config-store.mjs';
 import {buildAsinImageMap, resolveSafeOutFile, scanProducts, scanReports} from './reports-index.mjs';
 import {createJobRunner} from './job-runner.mjs';
-import {runAgentChat} from './agent-chat.mjs';
+import {runAgentChat, runAgentReadback} from './agent-chat.mjs';
+import {clearAgentThread, loadAgentMemory} from './agent-memory.mjs';
+import {scanArtifactDossiers} from './artifact-summary.mjs';
+import {parseLink, extractGoods} from '../programs/link-parse.mjs';
+import {
+  clearProfileFile,
+  DEFAULT_PROFILE,
+  inspectProfileFile,
+  recommendPlaybook,
+  resolveProfile,
+  saveProfileFile,
+  selectionPolicyOf,
+} from '../programs/seller-profile.mjs';
 
 const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
 const MAX_BODY_BYTES = 1_048_576;
@@ -53,9 +65,12 @@ const STATIC_FILES = new Set([
   '/fx-canvas.js',
   '/stage-stream.js',
   '/app.js',
+  '/launcher-meta.js',
   '/views-launcher.js',
   '/views-products.js',
   '/views-data.js',
+  '/views-profile-modal.js',
+  '/agent-cards.js',
   '/views-agent.js',
   '/sorftime-logo.png',
 ]);
@@ -294,6 +309,136 @@ export function createCockpitServer({
         return;
       }
 
+      if (method === 'GET' && pathname === '/api/profile') {
+        const inspected = inspectProfileFile(root);
+        const resolved = resolveProfile(inspected.expired ? {} : (inspected.profile ?? {}));
+        const policy = selectionPolicyOf(resolved.profile);
+        const playbook = recommendPlaybook(resolved.profile);
+        return sendJson(res, 200, {
+          ok: true,
+          saved: Boolean(inspected.exists && !inspected.expired && !inspected.corrupted),
+          meta: inspected.meta,
+          profile: resolved.profile,
+          level: resolved.level,
+          tier: policy.tier,
+          categoryMode: policy.categoryMode,
+          reasons: policy.reasons,
+          recommendedMode: playbook.primary.id,
+        });
+      }
+      if (method === 'POST' && pathname === '/api/profile') {
+        const body = await readJsonBody(req);
+        const clean = {};
+        for (const k of Object.keys(DEFAULT_PROFILE)) {
+          if (body?.[k] !== undefined && body[k] !== null && body[k] !== '') clean[k] = body[k];
+        }
+        if (clean.capitalCapUsd !== undefined)
+          clean.capitalCapUsd = Math.max(100, Math.min(5_000_000, Number(clean.capitalCapUsd) || 500));
+        for (const b of ['factory', 'ownBrand', 'brandAuthorized'])
+          if (clean[b] !== undefined) clean[b] = Boolean(clean[b]);
+        saveProfileFile(clean, root, {source: 'cockpit'});
+        const resolved = resolveProfile(clean);
+        const policy = selectionPolicyOf(resolved.profile);
+        const playbook = recommendPlaybook(resolved.profile);
+        return sendJson(res, 200, {
+          ok: true,
+          saved: true,
+          profile: resolved.profile,
+          level: resolved.level,
+          tier: policy.tier,
+          categoryMode: policy.categoryMode,
+          reasons: policy.reasons,
+          recommendedMode: playbook.primary.id,
+        });
+      }
+      if (method === 'DELETE' && pathname === '/api/profile') {
+        clearProfileFile(root);
+        const resolved = resolveProfile({});
+        const policy = selectionPolicyOf(resolved.profile);
+        const playbook = recommendPlaybook(resolved.profile);
+        return sendJson(res, 200, {
+          ok: true,
+          saved: false,
+          profile: resolved.profile,
+          level: resolved.level,
+          tier: policy.tier,
+          categoryMode: policy.categoryMode,
+          reasons: policy.reasons,
+          recommendedMode: playbook.primary.id,
+        });
+      }
+      if (method === 'POST' && pathname === '/api/link-parse') {
+        const body = await readJsonBody(req);
+        const input = String(body?.input ?? '').trim();
+        if (!input) return sendJson(res, 400, {ok: false, error: '请输入商品链接'});
+        return sendJson(res, 200, {ok: true, parsed: parseLink(input), goods: extractGoods(input)});
+      }
+      if (method === 'GET' && pathname === '/api/agent/threads') {
+        return sendJson(res, 200, {ok: true, ...loadAgentMemory(outRoot)});
+      }
+      if (method === 'POST' && pathname === '/api/agent/threads/clear') {
+        const body = await readJsonBody(req);
+        const state = clearAgentThread(outRoot, body?.agentId || null);
+        return sendJson(res, 200, {ok: true, ...state});
+      }
+      if (method === 'POST' && pathname === '/api/agent/readback') {
+        const body = await readJsonBody(req);
+        const job = body?.jobId ? runner.getJob(String(body.jobId)) : null;
+        const wantsStream =
+          body?.stream === true ||
+          String(req.headers.accept ?? '')
+            .toLowerCase()
+            .includes('text/event-stream');
+        if (!wantsStream) {
+          const result = await runAgentReadback({
+            agentId: body?.agentId,
+            job: job ? runner.serialize(job) : body?.job || null,
+            artifactRel: body?.artifactRel || null,
+            root,
+            outRoot,
+            env,
+            home,
+            llmStreamImpl: agentLlm,
+          });
+          return sendJson(res, 200, result);
+        }
+        const ac = new AbortController();
+        res.on('close', () => {
+          if (!res.writableEnded) ac.abort();
+        });
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-store',
+          Connection: 'keep-alive',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        try {
+          await runAgentReadback({
+            agentId: body?.agentId,
+            job: job ? runner.serialize(job) : body?.job || null,
+            artifactRel: body?.artifactRel || null,
+            root,
+            outRoot,
+            env,
+            home,
+            llmStreamImpl: agentLlm,
+            signal: ac.signal,
+            onEvent(ev, data) {
+              if (!res.writableEnded) res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
+            },
+          });
+        } catch (err) {
+          if (!res.writableEnded) {
+            res.write(`event: error\ndata: ${JSON.stringify({error: String(err?.message ?? err).slice(0, 200)})}\n\n`);
+          }
+        } finally {
+          if (!res.writableEnded) res.end();
+        }
+        return;
+      }
+      if (method === 'GET' && pathname === '/api/artifacts') {
+        return sendJson(res, 200, {ok: true, artifacts: scanArtifactDossiers({outRoot})});
+      }
       if (method === 'GET' && pathname === '/api/reports') {
         return sendJson(res, 200, {ok: true, reports: scanReports({outRoot})});
       }
