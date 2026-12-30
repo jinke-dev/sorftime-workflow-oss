@@ -348,29 +348,16 @@ export function renderSparkSvg(values, gradId = 'spark-grad') {
   `;
 }
 
-export function buildHeroBalanceCardHtml({balance, reports, ready, total}) {
-  const reportsSeries = reportDailySeries(reports);
-  const balValue = balance == null ? `${ready}/${total}` : balance.toLocaleString('en-US');
-  const balLabel = balance == null ? '通道就绪态' : '可用积分';
-  const balHint = balance == null ? '点击查余额 · 0积分' : '0 积分实时';
-  return `
-    <button class="trend-float" type="button" id="card-balance-check" title="0 积分查询 Sorftime 余额与连通性">
-      <div class="trend-float-title">
-        <span>${escHtml(balLabel)}</span>
-        <span style="color:var(--accent-hi)">↗</span>
-      </div>
-      <div class="trend-float-body">
-        ${renderSparkSvg(reportsSeries, 'spark-hero')}
-        <div class="trend-metric">
-          <div class="trend-num mono" id="ov-balance">${escHtml(balValue)}</div>
-          <div class="trend-sub">${escHtml(balHint)}</div>
-        </div>
-      </div>
-    </button>
-  `;
-}
-
-export function buildTelemetryDockHtml({reports, productsCount = 0, jobRunning, ready, total, scoreboardSummary}) {
+export function buildOverviewHtml({
+  askUtterance,
+  balance,
+  reports,
+  productsCount = 0,
+  jobRunning,
+  ready,
+  total,
+  scoreboardSummary,
+}) {
   const reportsSeries = reportDailySeries(reports);
   const sb = scoreboardSummary || {};
   const ringPct =
@@ -384,55 +371,97 @@ export function buildTelemetryDockHtml({reports, productsCount = 0, jobRunning, 
   const thirdTarget = (sb.trackedCount ?? 0) > 0 ? 'scoreboard' : 'config';
   const circ = 2 * Math.PI * 23;
   const offset = circ - (circ * Math.max(0, Math.min(100, ringPct))) / 100;
+  const balValue = balance == null ? `${ready}/${total}` : balance.toLocaleString('en-US');
+  const balLabel = balance == null ? '通道就绪态' : '可用积分';
+  const balHint = balance == null ? '点击查余额 · 0积分' : '0 积分实时';
 
   return `
-    <section class="telemetry-dock" aria-label="系统实时遥测底座">
-      <button class="dock-card" type="button" id="dock-ops">
-        <div class="dock-label">运行任务</div>
-        <div class="dock-row">
-          <div>
-            <div class="dock-num">${jobRunning ? 1 : 0}</div>
-            <div class="dock-hint">${jobRunning ? '运行中' : '点我心跳 · 0积分'}</div>
+    <div class="aurora-stage">
+      <section class="hero-top">
+        <div>
+          <div class="hero-kicker">Autonomous Commerce Intelligence</div>
+          <h1 class="hero-display">洞察全球市场，<span>全景解码蓝海。</span></h1>
+          <p class="hero-desc">实时取数 · 算账排雷 · 一键直达</p>
+          <div class="hero-cta-row">
+            <button class="btn-aurora" type="button" data-goto="agent">
+              <span>✦ 开始 AI 对话</span>
+              <span class="cta-chev" aria-hidden="true">›</span>
+            </button>
+            <button class="btn btn-ghost" type="button" data-goto="launcher">快捷任务</button>
+            <button class="btn btn-ghost" type="button" id="btn-play-demo">0 积分演示</button>
           </div>
-          ${renderSparkSvg([1, 1.5, 1.1, 2.2, 1.9, 2.8, jobRunning ? 3.5 : 2.1], 'spark-ops')}
+          <form id="ask-form" class="ask-compact">
+            <input id="ask-input" value="${escHtml(askUtterance)}" aria-label="一句话选品指令" placeholder="预算10万，帮我选亚马逊美国站蓝海品" />
+            <button class="btn btn-primary btn-sm" type="submit">问 AI ›</button>
+          </form>
         </div>
-      </button>
 
-      <button class="dock-card" type="button" data-goto="reports">
-        <div class="dock-label">精选商品</div>
-        <div class="dock-row">
-          <div>
-            <div class="dock-num">${productsCount}</div>
-            <div class="dock-hint">实图选品库</div>
+        <button class="trend-float" type="button" id="card-balance-check" title="0 积分查询 Sorftime 余额与连通性">
+          <div class="trend-float-title">
+            <span>${escHtml(balLabel)}</span>
+            <span style="color:var(--accent-hi)">↗</span>
           </div>
-          ${renderSparkSvg(reportsSeries, 'spark-rep')}
-        </div>
-      </button>
-
-      <button class="dock-card" type="button" data-goto="${thirdTarget}">
-        <div class="dock-label">${escHtml(ringLabel)}</div>
-        <div class="dock-row">
-          <div>
-            <div class="dock-num">${escHtml(ringValue)}</div>
-            <div class="dock-hint">${escHtml(ringHint)}</div>
+          <div class="trend-float-body">
+            ${renderSparkSvg(reportsSeries, 'spark-hero')}
+            <div class="trend-metric">
+              <div class="trend-num mono" id="ov-balance">${escHtml(balValue)}</div>
+              <div class="trend-sub">${escHtml(balHint)}</div>
+            </div>
           </div>
-          <svg class="ring-mini" viewBox="0 0 58 58" aria-label="${escHtml(ringLabel)} ${escHtml(ringValue)}">
-            <defs>
-              <linearGradient id="ring-mint-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#2ce5b5" />
-                <stop offset="100%" stop-color="#a7f3d0" />
-              </linearGradient>
-            </defs>
-            <circle class="ring-track" cx="29" cy="29" r="23"></circle>
-            <circle class="ring-fill" cx="29" cy="29" r="23" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle>
-          </svg>
-        </div>
-      </button>
+        </button>
+      </section>
 
-      <div class="dock-map-card" title="Sorftime 核心站点与 1688 航线">
-        <canvas id="world-map-canvas" aria-label="全球跨境站点星点图"></canvas>
-        <div class="map-tooltip" id="map-tooltip" hidden></div>
-      </div>
-    </section>
+      <div id="pipeline-slot"></div>
+      <div id="stream-strip"></div>
+
+      <section class="telemetry-dock" aria-label="系统实时遥测底座">
+        <button class="dock-card" type="button" id="dock-ops">
+          <div class="dock-label">运行任务</div>
+          <div class="dock-row">
+            <div>
+              <div class="dock-num">${jobRunning ? 1 : 0}</div>
+              <div class="dock-hint">${jobRunning ? '运行中' : '点我心跳 · 0积分'}</div>
+            </div>
+            ${renderSparkSvg([1, 1.5, 1.1, 2.2, 1.9, 2.8, jobRunning ? 3.5 : 2.1], 'spark-ops')}
+          </div>
+        </button>
+
+        <button class="dock-card" type="button" data-goto="reports">
+          <div class="dock-label">精选商品</div>
+          <div class="dock-row">
+            <div>
+              <div class="dock-num">${productsCount}</div>
+              <div class="dock-hint">实图选品库</div>
+            </div>
+            ${renderSparkSvg(reportsSeries, 'spark-rep')}
+          </div>
+        </button>
+
+        <button class="dock-card" type="button" data-goto="${thirdTarget}">
+          <div class="dock-label">${escHtml(ringLabel)}</div>
+          <div class="dock-row">
+            <div>
+              <div class="dock-num">${escHtml(ringValue)}</div>
+              <div class="dock-hint">${escHtml(ringHint)}</div>
+            </div>
+            <svg class="ring-mini" viewBox="0 0 58 58" aria-label="${escHtml(ringLabel)} ${escHtml(ringValue)}">
+              <defs>
+                <linearGradient id="ring-mint-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#2ce5b5" />
+                  <stop offset="100%" stop-color="#a7f3d0" />
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="29" cy="29" r="23"></circle>
+              <circle class="ring-fill" cx="29" cy="29" r="23" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle>
+            </svg>
+          </div>
+        </button>
+
+        <div class="dock-map-card" title="Sorftime 核心站点与 1688 航线">
+          <canvas id="world-map-canvas" aria-label="全球跨境站点星点图"></canvas>
+          <div class="map-tooltip" id="map-tooltip" hidden></div>
+        </div>
+      </section>
+    </div>
   `;
 }

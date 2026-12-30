@@ -12,6 +12,7 @@ import {
 import {
   DEMO_STREAM_SCRIPT,
   PIPELINE_NODES,
+  buildOverviewHtml,
   classifyStreamLine,
   createTypewriterStream,
   getNodeFocusRatio,
@@ -254,24 +255,33 @@ function startDemoStream() {
 
 function renderOverview(root) {
   const {ready, total} = readinessInfo();
-  agent.mount(root, {
+  root.innerHTML = buildOverviewHtml({
+    askUtterance: state.askUtterance,
+    balance: state.balance,
+    reports: state.reports,
+    productsCount: state.products.length,
+    jobRunning: state.jobRunning,
     ready,
     total,
-    onWelcomeMounted() {
-      syncPipelineDom();
-      syncStatusBarDom();
-      const mapCanvas = root.querySelector('#world-map-canvas');
-      if (mapCanvas) {
-        drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'CN']});
-        bindWorldMapHover(mapCanvas, root.querySelector('#map-tooltip'), ['US', 'GB', 'DE', 'CN']);
-      }
-      root.querySelector('#btn-play-demo')?.addEventListener('click', startDemoStream);
-      root.querySelector('#card-balance-check')?.addEventListener('click', () => actions.refreshBalance());
-      root.querySelector('#dock-ops')?.addEventListener('click', () => {
-        if (state.jobRunning) document.getElementById('console-drawer').hidden = false;
-        else actions.startDirect({command: 'heartbeat', flags: {}});
-      });
-    },
+    scoreboardSummary: state.scoreboard?.summary,
+  });
+  syncPipelineDom();
+  syncStatusBarDom();
+
+  const mapCanvas = root.querySelector('#world-map-canvas');
+  drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'CN']});
+  bindWorldMapHover(mapCanvas, root.querySelector('#map-tooltip'), ['US', 'GB', 'DE', 'CN']);
+
+  root.querySelector('#btn-play-demo').addEventListener('click', startDemoStream);
+  root.querySelector('#card-balance-check').addEventListener('click', () => actions.refreshBalance());
+  root.querySelector('#dock-ops').addEventListener('click', () => {
+    if (state.jobRunning) document.getElementById('console-drawer').hidden = false;
+    else actions.startDirect({command: 'heartbeat', flags: {}});
+  });
+  root.querySelector('#ask-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.askUtterance = root.querySelector('#ask-input').value.trim();
+    actions.askAgent(state.askUtterance);
   });
 }
 
@@ -431,7 +441,7 @@ const actions = {
   askAgent(text = '') {
     tick();
     stopDemoStream();
-    switchTab('overview');
+    switchTab('agent');
     if (text && String(text).trim()) agent.send(text);
     else agent.focusInput();
   },
@@ -544,6 +554,7 @@ const actions = {
 function renderCurrent() {
   const root = document.getElementById('view-root');
   if (state.tab === 'overview') renderOverview(root);
+  else if (state.tab === 'agent') agent.mount(root);
   else if (state.tab === 'launcher') renderLauncherView(root, state, actions);
   else if (state.tab === 'reports') renderProductHubView(root, state, actions);
   else if (state.tab === 'config') renderConfigView(root, state, actions);
@@ -611,7 +622,7 @@ window.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     tick();
-    switchTab('overview');
+    switchTab('agent');
     agent.focusInput();
   }
 });

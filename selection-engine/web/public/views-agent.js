@@ -1,5 +1,4 @@
-// views-agent.js — 主界面原生内嵌 AI 选品对话舞台（零悬浮窗 + 安全 Markdown 净化 + 实图富卡片 + SSE 流式）
-import {buildHeroBalanceCardHtml, buildTelemetryDockHtml} from './stage-stream.js';
+// views-agent.js — 独立主界面 AI 选品对话页（零悬浮窗 + 安全 Markdown 净化 + 2 列实图富卡片 + SSE 流式）
 
 const escHtml = (s) =>
   String(s ?? '')
@@ -197,7 +196,6 @@ const STOP_ICON =
 
 export function createInlineAgent({state, actions, token}) {
   let rootEl = null;
-  let welcomeHooks = null;
   let engineLabel = '对话即操作 · 聊天 0 积分';
   let busy = false;
   let abortCtrl = null;
@@ -300,39 +298,21 @@ export function createInlineAgent({state, actions, token}) {
     );
   }
 
-  function renderWelcomeStage() {
+  function renderEmptyWelcome(body) {
     const sampleAsin = state.products?.[0]?.asin || 'B0GCDJQZPV';
     const starters = [
-      ['💎', '帮我选美国蓝海品', '预算 10 万 · 自动留保底', '预算10万帮我选美国站3个蓝海品'],
-      ['📦', '看库里高毛利真品', '直接出实图与 1688 同款', '看看我选品库里毛利率最高的 3 个商品'],
-      ['🔍', '体检一款商品', `核查 ${sampleAsin} 利润与专利`, `帮我深挖 ${sampleAsin}`],
-      ['⚡', '查余额与通道状态', '0 积分秒看余额与 AI 状态', '查一下当前余额和系统状态'],
+      ['💎', '帮我选美国蓝海品', '预算 10 万 · 自动留 500 积分保底', '预算10万帮我选美国站3个蓝海品'],
+      ['📦', '看库里高毛利真品', '直接拉出带实图与 1688 同款的好品', '看看我选品库里毛利率最高的 3 个商品'],
+      ['🔍', '体检一款商品', `核查 ${sampleAsin} 利润、1688 与专利`, `帮我深挖 ${sampleAsin}`],
+      ['⚡', '查余额与通道状态', '0 积分秒看剩余积分和 AI 状态', '查一下当前余额和系统状态'],
     ];
-    const ready = welcomeHooks?.ready ?? 0;
-    const total = welcomeHooks?.total ?? 5;
-    const aiReady = Boolean(
-      (state.status?.local?.available && state.status?.local?.modelInstalled) || state.status?.cloud?.configured,
-    );
-
-    rootEl.innerHTML = `
-      <div class="agent-home">
-        <section class="agent-hero-grid">
-          <div class="agent-hero-left">
-            <h1 class="agent-hero-title">直接说想找什么品，<span>AI 帮你办妥。</span></h1>
-            <div class="agent-hero-composer">
-              <textarea class="ag-input" id="ag-input" rows="1" placeholder="例如：预算10万帮我选美国站3个蓝海品，或贴一个 ASIN…"></textarea>
-              <button type="button" class="ag-send-btn" id="ag-send" aria-label="发送消息">${SEND_ICON}</button>
-            </div>
-            <div class="agent-hero-sub-row">
-              <span class="badge ${aiReady ? 'badge-ok' : 'badge-info'}">${aiReady ? 'AI 顾问在线 · 聊天 0 积分' : '规则顾问就绪 · 聊天 0 积分'}</span>
-              <button type="button" class="btn btn-sm btn-ghost" id="btn-play-demo">0 积分管线演示</button>
-              <button type="button" class="btn btn-sm btn-ghost" data-ag-goto="launcher">快捷任务</button>
-            </div>
-          </div>
-          ${buildHeroBalanceCardHtml({balance: state.balance, reports: state.reports, ready, total})}
-        </section>
-
-        <div class="ag-starters-4">
+    body.innerHTML = `
+      <div class="ag-empty-center">
+        <div class="ag-empty-head">
+          <h2>想找什么品，<span>直接说就行。</span></h2>
+          <p>不用记任何英文参数，我会直接拉出实图商品卡、算好积分并搭好确认流程</p>
+        </div>
+        <div class="ag-starters-2">
           ${starters
             .map(
               ([ic, title, sub, prompt]) => `
@@ -343,23 +323,9 @@ export function createInlineAgent({state, actions, token}) {
             )
             .join('')}
         </div>
-
-        <div id="pipeline-slot"></div>
-        <div id="stream-strip"></div>
-
-        ${buildTelemetryDockHtml({
-          reports: state.reports,
-          productsCount: state.products.length,
-          jobRunning: state.jobRunning,
-          ready,
-          total,
-          scoreboardSummary: state.scoreboard?.summary,
-        })}
       </div>
     `;
-    bindComposer(rootEl);
-    bindInteractions(rootEl);
-    welcomeHooks?.onWelcomeMounted?.();
+    bindInteractions(body);
   }
 
   function renderChatStage() {
@@ -371,11 +337,12 @@ export function createInlineAgent({state, actions, token}) {
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M12 2.5C13 8 16 11 21.5 12C16 13 13 16 12 21.5C11 16 8 13 2.5 12C8 11 11 8 12 2.5Z" fill="currentColor"/></svg>
             </div>
             <div style="min-width:0">
-              <div class="ag-title">AI 选品</div>
+              <div class="ag-title">AI 选品对话</div>
               <div class="ag-subtitle" id="ag-engine-label">${escHtml(engineLabel)}</div>
             </div>
           </div>
           <div class="ask-row" style="gap:8px">
+            <button type="button" class="btn btn-sm btn-ghost" data-ag-goto="overview">返回指挥台</button>
             <button type="button" class="btn btn-sm btn-ghost" data-ag-goto="launcher">快捷任务</button>
             <button type="button" class="btn btn-sm btn-ghost" id="ag-new-chat">新对话</button>
           </div>
@@ -386,7 +353,7 @@ export function createInlineAgent({state, actions, token}) {
         <div class="ag-composer-bar">
           <div class="ag-composer-inner">
             <div class="ag-composer">
-              <textarea class="ag-input" id="ag-input" rows="1" placeholder="继续追问，比如：换成德国站 5 个，或帮我深挖第一款…"></textarea>
+              <textarea class="ag-input" id="ag-input" rows="1" placeholder="直接说想找什么品，比如：预算10万选3个美国蓝海品，或换成德国站 5 个…"></textarea>
               <button type="button" class="ag-send-btn" id="ag-send" aria-label="发送消息">${SEND_ICON}</button>
             </div>
             <div class="ag-disclaimer">对话全程 0 积分 · 付费任务须你点击确认才会扣分 · 结果仅供参考，专利初筛非法律意见</div>
@@ -395,6 +362,9 @@ export function createInlineAgent({state, actions, token}) {
       </div>
     `;
     rootEl.querySelector('#ag-new-chat').addEventListener('click', reset);
+    rootEl
+      .querySelectorAll('[data-ag-goto]')
+      .forEach((b) => b.addEventListener('click', () => actions.switchTab(b.dataset.agGoto)));
     bindComposer(rootEl);
     renderMessagesList();
   }
@@ -403,6 +373,10 @@ export function createInlineAgent({state, actions, token}) {
     const body = rootEl?.querySelector('#ag-body');
     const scroller = rootEl?.querySelector('#ag-scroll');
     if (!body) return;
+    if (!messages.length) {
+      renderEmptyWelcome(body);
+      return;
+    }
     body.innerHTML = messages
       .map((m) => `<div class="ag-msg" id="ag-msg-${escHtml(m.id)}">${renderMessageInner(m)}</div>`)
       .join('');
@@ -414,7 +388,7 @@ export function createInlineAgent({state, actions, token}) {
   }
 
   function patchMessage(m) {
-    if (state.tab !== 'overview' || !rootEl) return;
+    if (state.tab !== 'agent' || !rootEl) return;
     const body = rootEl.querySelector('#ag-body');
     const scroller = rootEl.querySelector('#ag-scroll');
     const node = body?.querySelector(`#ag-msg-${m.id}`);
@@ -428,7 +402,7 @@ export function createInlineAgent({state, actions, token}) {
   }
 
   function patchTextOnly(m) {
-    if (state.tab !== 'overview' || !rootEl) return;
+    if (state.tab !== 'agent' || !rootEl) return;
     const node = rootEl.querySelector(`#ag-msg-${m.id}`);
     const scroller = rootEl.querySelector('#ag-scroll');
     const bubble = node?.querySelector('.ag-bubble-ai');
@@ -440,11 +414,9 @@ export function createInlineAgent({state, actions, token}) {
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }
 
-  function mount(root, hooks = {}) {
+  function mount(root) {
     rootEl = root;
-    welcomeHooks = hooks;
-    if (!messages.length) renderWelcomeStage();
-    else renderChatStage();
+    renderChatStage();
   }
 
   function focusInput() {
@@ -455,7 +427,7 @@ export function createInlineAgent({state, actions, token}) {
     if (busy) abortCtrl?.abort();
     messages = [];
     liveMsgId = null;
-    if (state.tab === 'overview' && rootEl) renderWelcomeStage();
+    if (state.tab === 'agent' && rootEl) renderMessagesList();
   }
 
   async function send(rawText) {
@@ -469,7 +441,6 @@ export function createInlineAgent({state, actions, token}) {
       .slice(-6)
       .map((m) => ({role: m.role, content: m.text}));
 
-    const wasEmpty = messages.length === 0;
     messages.push({id: `m${++seq}`, role: 'user', text});
     const aiMsg = {
       id: `m${++seq}`,
@@ -482,8 +453,8 @@ export function createInlineAgent({state, actions, token}) {
     };
     messages.push(aiMsg);
 
-    if (state.tab === 'overview' && rootEl) {
-      if (wasEmpty || !rootEl.querySelector('#ag-body')) renderChatStage();
+    if (state.tab === 'agent' && rootEl) {
+      if (!rootEl.querySelector('#ag-body')) renderChatStage();
       else renderMessagesList();
       const input = rootEl.querySelector('#ag-input');
       if (input) {
