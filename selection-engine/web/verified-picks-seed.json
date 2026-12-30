@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "generatedAt": "2026-12-30",
-  "note": "Sorftime 实测验证通过的 A/B/C 级蓝海选品与脱敏报告快照（不含 D 级 / 淘汰品 / 个人本地路径）",
+  "note": "Sorftime 实测验证通过的 A/B/C 级蓝海选品与脱敏报告快照（含脱敏 patentDossier 与 cashflowModel；不含 D 级 / 淘汰品 / 签名链接 / 个人本地路径）",
   "picks": [
     {
       "asin": "B0GL1VH8S3",
@@ -35,7 +35,16 @@
       "moq": 5,
       "quoteGrade": "B",
       "patentStatus": "cleared",
-      "ageMonths": 11
+      "ageMonths": 11,
+      "listingUrl": "https://www.amazon.com/dp/B0GL1VH8S3",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 5,
+      "designBlockingCount": 1,
+      "paybackMonthsStatic": 0.32,
+      "cashRequiredCny": 2783,
+      "firstOrderQty": 50,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B0GCDJQZPV",
@@ -69,7 +78,16 @@
       "moq": 1,
       "quoteGrade": "B",
       "patentStatus": "cleared",
-      "ageMonths": 9
+      "ageMonths": 9,
+      "listingUrl": "https://www.amazon.com/dp/B0GCDJQZPV",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 5,
+      "designBlockingCount": 3,
+      "paybackMonthsStatic": 2.48,
+      "cashRequiredCny": 20246,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B0H3V17BXF",
@@ -103,7 +121,16 @@
       "moq": 1,
       "quoteGrade": "B",
       "patentStatus": "cleared",
-      "ageMonths": 7
+      "ageMonths": 7,
+      "listingUrl": "https://www.amazon.com/dp/B0H3V17BXF",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 5,
+      "designBlockingCount": 5,
+      "paybackMonthsStatic": 2.31,
+      "cashRequiredCny": 4127,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B0GVZ1MGDB",
@@ -137,7 +164,16 @@
       "moq": 1,
       "quoteGrade": "B",
       "patentStatus": "graded",
-      "ageMonths": 7
+      "ageMonths": 7,
+      "listingUrl": "https://www.amazon.com/dp/B0GVZ1MGDB",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 6,
+      "designBlockingCount": 2,
+      "paybackMonthsStatic": null,
+      "cashRequiredCny": 5806,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": false
     },
     {
       "asin": "B0HKHLKV23",
@@ -171,7 +207,16 @@
       "moq": 2,
       "quoteGrade": "B",
       "patentStatus": "cleared",
-      "ageMonths": 2
+      "ageMonths": 2,
+      "listingUrl": "https://www.amazon.com/dp/B0HKHLKV23",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 5,
+      "designBlockingCount": 2,
+      "paybackMonthsStatic": 1.55,
+      "cashRequiredCny": 4772,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B0H9J8LH52",
@@ -205,7 +250,16 @@
       "moq": 1,
       "quoteGrade": "A",
       "patentStatus": "cleared",
-      "ageMonths": 3
+      "ageMonths": 3,
+      "listingUrl": "https://www.amazon.com/dp/B0H9J8LH52",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 5,
+      "designBlockingCount": 1,
+      "paybackMonthsStatic": 1.7,
+      "cashRequiredCny": 4571,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B0H3K74855",
@@ -239,7 +293,16 @@
       "moq": 1,
       "quoteGrade": "B",
       "patentStatus": "graded",
-      "ageMonths": 6
+      "ageMonths": 6,
+      "listingUrl": "https://www.amazon.com/dp/B0H3K74855",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 6,
+      "designBlockingCount": 5,
+      "paybackMonthsStatic": 0.4,
+      "cashRequiredCny": 5329,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B07TKCK8X8",
@@ -273,7 +336,16 @@
       "moq": 1,
       "quoteGrade": "B",
       "patentStatus": "graded",
-      "ageMonths": 89
+      "ageMonths": 89,
+      "listingUrl": "https://www.amazon.com/dp/B07TKCK8X8",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 6,
+      "designBlockingCount": 3,
+      "paybackMonthsStatic": 0.19,
+      "cashRequiredCny": 3584,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B0HCKKP9ZB",
@@ -307,7 +379,16 @@
       "moq": 1,
       "quoteGrade": "B",
       "patentStatus": "cleared",
-      "ageMonths": null
+      "ageMonths": null,
+      "listingUrl": "https://www.amazon.com/dp/B0HCKKP9ZB",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 5,
+      "designBlockingCount": 4,
+      "paybackMonthsStatic": 3.43,
+      "cashRequiredCny": 7561,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B0HDNFVHC2",
@@ -341,7 +422,16 @@
       "moq": 1,
       "quoteGrade": "A",
       "patentStatus": "cleared",
-      "ageMonths": null
+      "ageMonths": null,
+      "listingUrl": "https://www.amazon.com/dp/B0HDNFVHC2",
+      "ftoLevel": "YELLOW",
+      "ftoGapCount": 6,
+      "designBlockingCount": 4,
+      "paybackMonthsStatic": 0.48,
+      "cashRequiredCny": 6045,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": true
     },
     {
       "asin": "B0HP1MSMBH",
@@ -375,7 +465,16 @@
       "moq": 1,
       "quoteGrade": "A",
       "patentStatus": "cleared",
-      "ageMonths": null
+      "ageMonths": null,
+      "listingUrl": "https://www.amazon.com/dp/B0HP1MSMBH",
+      "ftoLevel": "RED",
+      "ftoGapCount": 8,
+      "designBlockingCount": 4,
+      "paybackMonthsStatic": null,
+      "cashRequiredCny": 9795,
+      "firstOrderQty": 100,
+      "settlementDays": 17,
+      "hasMeasuredNet": false
     }
   ],
   "reports": [
@@ -406,6 +505,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-29-US-1798577220771",
           "image": "https://images-na.ssl-images-amazon.com/images/I/61DoNFnmW0L._AC_UL300_SR300,200_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0GL1VH8S3",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01HAAEjm2CO70slyJGZ_!!2221241008463-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/999070360744.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KLJEEKWKEJ5GUEVCHLFMUIT2OIJKUYNKRLBATESZXI5CTGVCTJ5BFOR2ZLJKFCTKCLJEEKMSUKNMDGM2QKU6T2PJ5HVDQ1111",
           "price": 35.98,
@@ -649,6 +749,233 @@
             "keywordSummary": "检索命中 23 条；已核法律状态 2 件；专利检索命中 23 条，核了 2 件；AI 读标题复核 23 条：同品 0 / 相关 2 / 无关 21",
             "designSummary": "图搜命中 100 件，在权 1 件，已核状态 3 件；看图复核 C",
             "dutySummary": "关税 39.6% 分层相加（基础税率（HTS 8505.11.00，2026-12-29 联网核实） 2.1% + 301 关税（9903.91.06，2026-12-29 联网核实） 25% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "cleared",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 23 条：相关 2 / 无关 21；相关件状态：2 条已过期）；外观在权 1 件单遍视觉复核：C 1 / A 0 / B 0；未看全套附图；97 条命中的法律状态未核；缺口 5 项，按待核/待律师处理",
+            "conclusionLabel": "可推进（未发现阻断信号）",
+            "conclusionReason": "本次检索与深审范围内：关键词专利已核查，无在权未排除的发明阻断；外观图搜在权 1 件，经逐件看图复核全部确认为错配（C）。未发现阻断信号、不是法律保证/不侵权结论",
+            "flipAction": "可进入打样/核价与自有品牌商标、版权人工核查；上架前如仍不放心或收到投诉，交执业专利律师出正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://images-na.ssl-images-amazon.com/images/I/61DoNFnmW0L._AC_UL300_SR300,200_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01HAAEjm2CO70slyJGZ_!!2221241008463-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/999070360744.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KLJEEKWKEJ5GUEVCHLFMUIT2OIJKUYNKRLBATESZXI5CTGVCTJ5BFOR2ZLJKFCTKCLJEEKMSUKNMDGM2QKU6T2PJ5HVDQ1111",
+            "keyword": {
+              "term": "assorted printing rare earth magnet",
+              "checkedCount": 23,
+              "relevantCount": 2,
+              "blockingCount": 0,
+              "summary": "关键词共核查 23 条（相关 2 条），在权阻断 0 件",
+              "relatedRows": [
+                {
+                  "no": "US10052175B1",
+                  "title": "Magnetic orthodontic assembly",
+                  "verdict": "related",
+                  "status": "expired",
+                  "reason": "涉及磁性牙科正畸组件，同属磁性产品但用途不同",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US10052175B1/en"
+                },
+                {
+                  "no": "US9498302B1",
+                  "title": "Magnetic orthodontic assembly",
+                  "verdict": "related",
+                  "status": "expired",
+                  "reason": "涉及磁性牙科正畸组件，同属磁性产品但用途不同",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US9498302B1/en"
+                }
+              ]
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 3,
+              "blockingCount": 1,
+              "items": [
+                {
+                  "no": "USD802058S",
+                  "title": "Block toy for arts and crafts",
+                  "applicant": "ENVIRUP LIMITED",
+                  "date": "2017-11-07",
+                  "similarity": 36.59,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD802058S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "商品是圆形磁铁，专利图是异形机械零件，外观完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 4
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 3 条法律状态，97 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "US10052175B1、US9498302B1 的官方状态为已过期（Sorftime patent_request）；是否还有同族、继续申请/分案/复审仍在权？其权利要求是否覆盖本品（AplysiaTech Assorted 300 Pack 3D Printing N52 Rare Earth Magnets, 6 Sizes Mixed Round Refrigerator Neodymium Magnet for Crafts, Whiteboard, Kitchen,Cabinet,Fridge,Small Permanent Disc Magnets）？",
+              "外观在权 USD802058S：视觉初判 C 1 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？97 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 1 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-30",
+                "fact": "0 件（命中 23 条；AI 判相关 2 / 无关 21；相关命中已核状态：2 条已过期）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-30",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-30",
+                "fact": "1 件：USD802058S；视觉复核 1/1（C 1 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 1 / A 0 / B 0（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-30",
+                "fact": "命中 100 条，核了 3 条状态，97 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-30",
+                "fact": "列表品牌 AplysiaTech（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-30",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.6916,
+            "fxDate": "2026-12-29",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 35.98,
+            "unitGoodsUsd": 1.34,
+            "unitGoodsCny": 8.97,
+            "quoteCny": 0.03,
+            "isMultiPackHint": true,
+            "unitLandedCostUsd": 2.34,
+            "dutyUsd": 0.53,
+            "freightUsd": 0.47,
+            "referralUsd": 5.23,
+            "fulfillmentUsd": 3.66,
+            "returnsUsd": 1.24,
+            "adCostPerOrderUsd": 5.58,
+            "netProfitPerUnitUsd": 17.93,
+            "breakEvenAcosPct": 65.3,
+            "firstOrderQty": 50,
+            "firstOrderCny": 783,
+            "adTestBudgetUsd": 298.88,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 415.88,
+            "cashRequiredCny": 2783,
+            "listingMonthlySales": 133.3,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 71.4,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 0.32,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
           },
           "executiveSummary": "Rare Earth Magnets 月销额约 $3,166,787（同比 +9.5%），参考毛利率 65.3%，扣广单件预估净利 $17.93，首批测款预估需准备 ¥2,783。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
@@ -1269,6 +1596,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-29-US-1798570950058",
           "image": "https://images-na.ssl-images-amazon.com/images/I/516PAM2okYL._AC_UL600_SR600,400_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0GCDJQZPV",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01xm0l9UEKVdJ1chua_!!2217923535126-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/1074598355673.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMTKKKFDTIMSEJNHUUWKHJUZFIS2OKJMEOTSQK5BTIRCKJQ2FSVCPJ5FFSR2ZGJKFCTK2LFDVSMSEIFGUGN2QJY3FCPJ5HVDQ1111",
           "price": 29.99,
@@ -1470,6 +1798,247 @@
             "keywordSummary": "检索命中 2 条；已核法律状态 0 件；专利检索命中 2 条，核了 0 件；AI 读标题复核 2 条：同品 0 / 相关 0 / 无关 2；没有相关命中，状态核实一分没花",
             "designSummary": "图搜命中 100 件，在权 3 件，已核状态 3 件；看图复核 C",
             "dutySummary": "关税 15.8% 分层相加（基础税率（HTS 3924.90.10，2026-12-29 联网核实） 3.3% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "cleared",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 2 条：相关 0 / 无关 2；相关件状态：未标）；外观在权 3 件单遍视觉复核：C 3 / A 0 / B 0；未看全套附图；97 条命中的法律状态未核；缺口 5 项，按待核/待律师处理",
+            "conclusionLabel": "可推进（未发现阻断信号）",
+            "conclusionReason": "本次检索与深审范围内：关键词专利已核查，无在权未排除的发明阻断；外观图搜在权 3 件，经逐件看图复核全部确认为错配（C）。未发现阻断信号、不是法律保证/不侵权结论",
+            "flipAction": "可进入打样/核价与自有品牌商标、版权人工核查；上架前如仍不放心或收到投诉，交执业专利律师出正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://images-na.ssl-images-amazon.com/images/I/516PAM2okYL._AC_UL600_SR600,400_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01xm0l9UEKVdJ1chua_!!2217923535126-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/1074598355673.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMTKKKFDTIMSEJNHUUWKHJUZFIS2OKJMEOTSQK5BTIRCKJQ2FSVCPJ5FFSR2ZGJKFCTK2LFDVSMSEIFGUGN2QJY3FCPJ5HVDQ1111",
+            "keyword": {
+              "term": "cat litter mat xl box",
+              "checkedCount": 2,
+              "relevantCount": 0,
+              "blockingCount": 0,
+              "summary": "关键词共核查 2 条（相关 0 条），在权阻断 0 件",
+              "relatedRows": []
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 3,
+              "blockingCount": 3,
+              "items": [
+                {
+                  "no": "USD1044169S",
+                  "title": "Cat litter box",
+                  "applicant": "ZENG, ZEZHEN",
+                  "date": "2024-09-24",
+                  "similarity": 58.13,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1044169S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "商品为猫砂垫，专利为封闭猫砂盆，完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 8
+                },
+                {
+                  "no": "USD1052831S",
+                  "title": "Cat litter box",
+                  "applicant": "LU, YONGSHENG",
+                  "date": "2024-11-26",
+                  "similarity": 57.72,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1052831S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "商品为猫砂垫，专利为猫砂盆，完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 10
+                },
+                {
+                  "no": "USD1124533S",
+                  "title": "Automatic cat litter box",
+                  "applicant": "XIAO, QIFU|GUO, YUNTAO",
+                  "date": "2026-04-28",
+                  "similarity": 49.09,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1124533S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "商品为猫砂垫，专利图为猫砂盆，完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 9
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 3 条法律状态，97 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "外观在权 USD1044169S、USD1052831S、USD1124533S：视觉初判 C 3 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？97 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 3 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-30",
+                "fact": "0 件（命中 2 条；AI 判相关 0 / 无关 2；相关命中已核状态：见明细）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-30",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-30",
+                "fact": "3 件：USD1044169S、USD1052831S、USD1124533S；视觉复核 3/3（C 3 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 3 / A 0 / B 0（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-30",
+                "fact": "命中 100 条，核了 3 条状态，97 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-30",
+                "fact": "列表品牌 Kmiyivi（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-30",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.6916,
+            "fxDate": "2026-12-29",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 29.99,
+            "unitGoodsUsd": 3.29,
+            "unitGoodsCny": 22.02,
+            "quoteCny": 22,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 7.84,
+            "dutyUsd": 0.52,
+            "freightUsd": 4.03,
+            "referralUsd": 4.36,
+            "fulfillmentUsd": 8.19,
+            "returnsUsd": 1.07,
+            "adCostPerOrderUsd": 0,
+            "netProfitPerUnitUsd": 8.53,
+            "breakEvenAcosPct": 28.4,
+            "firstOrderQty": 100,
+            "firstOrderCny": 5246,
+            "adTestBudgetUsd": 2241.61,
+            "adTestBudgetCny": 15000,
+            "cashRequiredUsd": 3025.61,
+            "cashRequiredCny": 20246,
+            "listingMonthlySales": 316.7,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 2.48,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
           },
           "executiveSummary": "Cat Litter Mats 月销额约 $3,278,399（同比 +16.5%），参考毛利率 28.4%，扣广单件预估净利 $8.53，首批测款预估需准备 ¥20,246。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
@@ -1974,6 +2543,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-26-US-1798247831863-精铺",
           "image": "https://m.media-amazon.com/images/I/71avy9yZ40L._AC_SL1254_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0H3V17BXF",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01zcpVYN1N1AijXgPea_!!2843741509-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/927386792054.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KKNDTIWSUKFHFEWCIIVNEIQKOJJKUYNKRLBATESZXI5CTGVCTJ5BFIR2NGNCECTK2KJDUCM2EJFMDGM2QKU6T2PJ5HVDQ1111",
           "price": 26.96,
@@ -2245,6 +2815,279 @@
             "designSummary": "图搜命中 100 件，在权 5 件，已核状态 5 件；看图复核 C",
             "dutySummary": "关税 null% 分层相加（对华附加（2026-07-24 起） 12.5%）"
           },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "cleared",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 30 条：相关 0 / 无关 30；相关件状态：未标）；外观在权 5 件单遍视觉复核：C 5 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 5 项，按待核/待律师处理",
+            "conclusionLabel": "可推进（未发现阻断信号）",
+            "conclusionReason": "本次检索与深审范围内：关键词专利已核查，无在权未排除的发明阻断；外观图搜在权 5 件，经逐件看图复核全部确认为错配（C）。未发现阻断信号、不是法律保证/不侵权结论",
+            "flipAction": "可进入打样/核价与自有品牌商标、版权人工核查；上架前如仍不放心或收到投诉，交执业专利律师出正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://m.media-amazon.com/images/I/71avy9yZ40L._AC_SL1254_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01zcpVYN1N1AijXgPea_!!2843741509-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/927386792054.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KKNDTIWSUKFHFEWCIIVNEIQKOJJKUYNKRLBATESZXI5CTGVCTJ5BFIR2NGNCECTK2KJDUCM2EJFMDGM2QKU6T2PJ5HVDQ1111",
+            "keyword": {
+              "term": "bar mat folding cocktail drying",
+              "checkedCount": 30,
+              "relevantCount": 0,
+              "blockingCount": 0,
+              "summary": "关键词共核查 30 条（相关 0 条），在权阻断 0 件",
+              "relatedRows": []
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 5,
+              "blockingCount": 5,
+              "items": [
+                {
+                  "no": "USD842054S",
+                  "title": "Cocktail strainer",
+                  "applicant": "COCKTAIL KINGDOM LLC",
+                  "date": "2019-03-05",
+                  "similarity": 52.17,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD842054S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "两者整体形态、结构和功能区域完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 14
+                },
+                {
+                  "no": "USD803014S",
+                  "title": "Cocktail strainer",
+                  "applicant": "COCKTAIL KINGDOM LLC",
+                  "date": "2017-11-21",
+                  "similarity": 51.42,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD803014S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "两者形状、结构和功能区域完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 7
+                },
+                {
+                  "no": "USD910387S",
+                  "title": "Cutting board",
+                  "applicant": "SIMPLIPHY LLC",
+                  "date": "2021-02-16",
+                  "similarity": 50.77,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD910387S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "功能相邻但结构完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 22
+                },
+                {
+                  "no": "USD841411S",
+                  "title": "Cocktail strainer",
+                  "applicant": "COCKTAIL KINGDOM LLC",
+                  "date": "2019-02-26",
+                  "similarity": 48.54,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD841411S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "整体轮廓、功能分区及折叠方式完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 7
+                },
+                {
+                  "no": "USD732905S",
+                  "title": "Cocktail strainer",
+                  "applicant": "COCKTAIL KINGDOM LLC",
+                  "date": "2015-06-30",
+                  "similarity": 47.88,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD732905S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "一个是吧台垫，一个是开瓶器，完全不同",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 8
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 5 条法律状态，95 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "外观在权 USD842054S、USD803014S、USD910387S、USD841411S、USD732905S：视觉初判 C 5 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？95 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 5 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-26",
+                "fact": "0 件（命中 30 条；AI 判相关 0 / 无关 30；相关命中已核状态：见明细）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-26",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-26",
+                "fact": "5 件：USD842054S、USD803014S、USD910387S、USD841411S、USD732905S；视觉复核 5/5（C 5 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 5 / A 0 / B 0（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-26",
+                "fact": "命中 100 条，核了 5 条状态，95 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-26",
+                "fact": "列表品牌 Ljrswda（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-26",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.6886,
+            "fxDate": "2026-12-26",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 26.96,
+            "unitGoodsUsd": 1.26,
+            "unitGoodsCny": 8.43,
+            "quoteCny": 8.4,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 3.18,
+            "dutyUsd": 0.16,
+            "freightUsd": 1.76,
+            "referralUsd": 3.83,
+            "fulfillmentUsd": 6.37,
+            "returnsUsd": 1.62,
+            "adCostPerOrderUsd": 10.09,
+            "netProfitPerUnitUsd": 1.87,
+            "breakEvenAcosPct": 44.4,
+            "firstOrderQty": 100,
+            "firstOrderCny": 2127,
+            "adTestBudgetUsd": 299.02,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 617.02,
+            "cashRequiredCny": 4127,
+            "listingMonthlySales": 301,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 2.31,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
+          },
           "executiveSummary": "Dish Drying Mats 月销额约 $4,000,390（同比 +9.7%），参考毛利率 44.4%，扣广单件预估净利 $1.87，首批测款预估需准备 ¥4,127。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
@@ -2291,6 +3134,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-26-US-1798247831863-精铺",
           "image": "https://m.media-amazon.com/images/I/71g1e29ln5L._AC_SL1500_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0GVZ1MGDB",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01Ywx7681YAkoB1TA7o_!!2217626803019-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/970773380566.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KLBDUCM2UJ5GVUVCIIFMUIS2OKJLUYNKRLBATESZXI5CTGVCTJ5BFIR2NGNCFGT2CKVDUSMSUKNMDGM2QKU6T2PJ5HVDQ1111",
           "price": 24.69,
@@ -2556,6 +3400,232 @@
             "keywordSummary": "检索命中 30 条；已核法律状态 0 件；专利检索命中 30 条，核了 0 件；AI 读标题复核 30 条：同品 0 / 相关 0 / 无关 30；没有相关命中，状态核实一分没花",
             "designSummary": "图搜命中 100 件，在权 2 件，已核状态 2 件；看图复核 C",
             "dutySummary": "关税 null% 分层相加（对华附加（2026-07-24 起） 12.5%）"
+          },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "graded",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 30 条：相关 0 / 无关 30；相关件状态：未标）；外观在权 2 件单遍视觉复核：C 2 / A 0 / B 0；未看全套附图；98 条命中的法律状态未核；缺口 6 项，按待核/待律师处理",
+            "conclusionLabel": "可推进（未发现阻断信号）",
+            "conclusionReason": "本次检索与深审范围内：关键词专利已核查，无在权未排除的发明阻断；外观图搜在权 2 件，经逐件看图复核全部确认为错配（C）。未发现阻断信号、不是法律保证/不侵权结论",
+            "flipAction": "可进入打样/核价与自有品牌商标、版权人工核查；上架前如仍不放心或收到投诉，交执业专利律师出正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://m.media-amazon.com/images/I/71g1e29ln5L._AC_SL1500_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01Ywx7681YAkoB1TA7o_!!2217626803019-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/970773380566.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KLBDUCM2UJ5GVUVCIIFMUIS2OKJLUYNKRLBATESZXI5CTGVCTJ5BFIR2NGNCFGT2CKVDUSMSUKNMDGM2QKU6T2PJ5HVDQ1111",
+            "keyword": {
+              "term": "dachshund wind",
+              "checkedCount": 30,
+              "relevantCount": 0,
+              "blockingCount": 0,
+              "summary": "关键词共核查 30 条（相关 0 条），在权阻断 0 件",
+              "relatedRows": []
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 2,
+              "blockingCount": 2,
+              "items": [
+                {
+                  "no": "USD1076170S",
+                  "title": "Wind chime lamp",
+                  "applicant": "LIAO, XUEMEI",
+                  "date": "2025-05-20",
+                  "similarity": 49.29,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1076170S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "主体造型完全不同，一个是狗，一个是海星",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 10
+                },
+                {
+                  "no": "USD988570S",
+                  "title": "Wind chime lamp",
+                  "applicant": "WANG, XIAOHONG",
+                  "date": "2023-06-06",
+                  "similarity": 49.1,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD988570S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "顶部造型不同，一个是狗一个是星星",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 10
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 2 条法律状态，98 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "外观法律状态核验失败 1 次",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "外观在权 USD1076170S、USD988570S：视觉初判 C 2 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？98 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 2 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-26",
+                "fact": "0 件（命中 30 条；AI 判相关 0 / 无关 30；相关命中已核状态：见明细）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-26",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-26",
+                "fact": "2 件：USD1076170S、USD988570S；视觉复核 2/2（C 2 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 2 / A 0 / B 0（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-26",
+                "fact": "命中 100 条，核了 2 条状态，98 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-26",
+                "fact": "列表品牌 Doesen（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-26",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.6886,
+            "fxDate": "2026-12-26",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 24.69,
+            "unitGoodsUsd": 4.34,
+            "unitGoodsCny": 29.03,
+            "quoteCny": 29,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 5.69,
+            "dutyUsd": 0.54,
+            "freightUsd": 0.81,
+            "referralUsd": 3.62,
+            "fulfillmentUsd": 5.06,
+            "returnsUsd": 0.63,
+            "adCostPerOrderUsd": null,
+            "netProfitPerUnitUsd": null,
+            "breakEvenAcosPct": 39.2,
+            "firstOrderQty": 100,
+            "firstOrderCny": 3806,
+            "adTestBudgetUsd": 299.02,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 868.04,
+            "cashRequiredCny": 5806,
+            "listingMonthlySales": 218,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": false,
+            "paybackMonthsStatic": null,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
           },
           "executiveSummary": "Wind Chimes 月销额约 $5,755,257（同比 -5.5%），参考毛利率 39.2%，扣广单件预估净利 待核，首批测款预估需准备 ¥5,806。部分专利证据待进一步核实；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
@@ -3231,6 +4301,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-24-US-1798130091775",
           "image": "https://m.media-amazon.com/images/I/71JkiktDFtL._AC_SL1500_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0HKHLKV23",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01GZ8Xsb1EK6b770MCq_!!3455210332-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/1047095611516.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMTKKKFDVCM2UIFHUUVSHLFMVIQ2OJJJEOWSQK5BTIRCKJQ2FSVCPJ5FFSR2JLFKE6TSSKJDUKWKEJFHDEN2QJY3FCPJ5HVDQ1111",
           "price": 26.99,
@@ -3501,6 +4572,231 @@
             "keywordSummary": "检索命中 14 条；已核法律状态 0 件；专利检索命中 14 条，核了 0 件；AI 读标题复核 14 条：同品 0 / 相关 0 / 无关 14；没有相关命中，状态核实一分没花",
             "designSummary": "图搜命中 100 件，在权 2 件，已核状态 5 件；看图复核 C",
             "dutySummary": "关税 25.3% 分层相加（基础税率（HTS 3926.90.99，2026-12-24 联网核实） 5.3% + 301 关税（9903.88.15，2026-12-24 联网核实） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "cleared",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 14 条：相关 0 / 无关 14；相关件状态：未标）；外观在权 2 件单遍视觉复核：C 2 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 5 项，按待核/待律师处理",
+            "conclusionLabel": "可推进（未发现阻断信号）",
+            "conclusionReason": "本次检索与深审范围内：关键词专利已核查，无在权未排除的发明阻断；外观图搜在权 2 件，经逐件看图复核全部确认为错配（C）。未发现阻断信号、不是法律保证/不侵权结论",
+            "flipAction": "可进入打样/核价与自有品牌商标、版权人工核查；上架前如仍不放心或收到投诉，交执业专利律师出正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://m.media-amazon.com/images/I/71JkiktDFtL._AC_SL1500_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01GZ8Xsb1EK6b770MCq_!!3455210332-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/1047095611516.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMTKKKFDVCM2UIFHUUVSHLFMVIQ2OJJJEOWSQK5BTIRCKJQ2FSVCPJ5FFSR2JLFKE6TSSKJDUKWKEJFHDEN2QJY3FCPJ5HVDQ1111",
+            "keyword": {
+              "term": "bead organizer box board jewelry",
+              "checkedCount": 14,
+              "relevantCount": 0,
+              "blockingCount": 0,
+              "summary": "关键词共核查 14 条（相关 0 条），在权阻断 0 件",
+              "relatedRows": []
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 5,
+              "blockingCount": 2,
+              "items": [
+                {
+                  "no": "USD729636S",
+                  "title": "Box",
+                  "applicant": "BIO.LOGIS GENETIC INFORMATION MANAGEMENT GMBH",
+                  "date": "2015-05-19",
+                  "similarity": 64.64,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD729636S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "内部格局完全不同，专利图为普通分格盒",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 5
+                },
+                {
+                  "no": "USD875396S",
+                  "title": "Memory box",
+                  "applicant": "MADIGAN, LORNA",
+                  "date": "2020-02-18",
+                  "similarity": 62.55,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD875396S/en",
+                  "visionVerdict": "C",
+                  "visionReason": "内部布局完全不同，非同一产品",
+                  "figuresReviewed": 1,
+                  "figuresTotal": 7
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 5 条法律状态，95 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "外观在权 USD729636S、USD875396S：视觉初判 C 2 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？95 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 2 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-25",
+                "fact": "0 件（命中 14 条；AI 判相关 0 / 无关 14；相关命中已核状态：见明细）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-25",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-25",
+                "fact": "2 件：USD729636S、USD875396S；视觉复核 2/2（C 2 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 2 / A 0 / B 0（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-25",
+                "fact": "命中 100 条，核了 5 条状态，95 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-25",
+                "fact": "列表品牌 Petoysoso（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-25",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.7124,
+            "fxDate": "2026-12-23",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）（旧缓存）",
+            "priceUsd": 26.99,
+            "unitGoodsUsd": 1.24,
+            "unitGoodsCny": 8.32,
+            "quoteCny": 8.3,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 4.13,
+            "dutyUsd": 0.31,
+            "freightUsd": 2.58,
+            "referralUsd": 3.85,
+            "fulfillmentUsd": 6.89,
+            "returnsUsd": 1.49,
+            "adCostPerOrderUsd": 7.43,
+            "netProfitPerUnitUsd": 3.2,
+            "breakEvenAcosPct": 39.4,
+            "firstOrderQty": 100,
+            "firstOrderCny": 2772,
+            "adTestBudgetUsd": 297.96,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 710.96,
+            "cashRequiredCny": 4772,
+            "listingMonthlySales": 455,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 1.55,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
           },
           "executiveSummary": "Craft & Sewing Supplies Storage 月销额约 $8,338,893（同比 +72.3%），参考毛利率 39.4%，扣广单件预估净利 $3.20，首批测款预估需准备 ¥4,772。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
@@ -4035,6 +5331,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-24-US-1798121602872",
           "image": "https://m.media-amazon.com/images/I/71RwkYIfWCL._AC_SL1500_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0H9J8LH52",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01FemfnW1WCvAYEvRvn_!!2213216212753-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/695283951776.html",
           "price": 26.99,
@@ -4292,6 +5589,233 @@
             "designSummary": "图搜命中 100 件，在权 1 件，已核状态 5 件；看图复核 C",
             "dutySummary": "关税 23.2% 分层相加（基础税率（HTS 4419.20.90.00，2026-12-23 联网核实） 3.2% + 301 关税（9903.88.15，2026-12-23 联网核实） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
           },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "cleared",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 30 条：相关 2 / 无关 28；相关件状态：2 条已过期）；外观在权 1 件单遍视觉复核：C 1 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 5 项，按待核/待律师处理",
+            "conclusionLabel": "初筛存在待核缺口（请复核附图与实物结构）",
+            "conclusionReason": "未发现相关在权实用专利（关键词判了 30 条：相关 2 / 无关 28；相关件状态：2 条已过期）；外观在权 1 件单遍视觉复核：C 1 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 5 项，按待核/待律师处理",
+            "flipAction": "打样确认实物结构与自有品牌商标后再下单；高货值款建议补做正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://m.media-amazon.com/images/I/71RwkYIfWCL._AC_SL1500_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01FemfnW1WCvAYEvRvn_!!2213216212753-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/695283951776.html",
+            "keyword": {
+              "term": "round wood tray acacia decorative",
+              "checkedCount": 30,
+              "relevantCount": 2,
+              "blockingCount": 0,
+              "summary": "关键词共核查 30 条（相关 2 条），在权阻断 0 件",
+              "relatedRows": [
+                {
+                  "no": "US9024766B2",
+                  "title": "Beverage containers with detection capability",
+                  "verdict": "related",
+                  "status": "expired",
+                  "reason": "属于饮料相关容器",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US9024766B2/en"
+                },
+                {
+                  "no": "US20110050431A1",
+                  "title": "Beverage containers with detection capability",
+                  "verdict": "related",
+                  "status": "expired",
+                  "reason": "属于饮料相关容器",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US20110050431A1/en"
+                }
+              ]
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 5,
+              "blockingCount": 1,
+              "items": [
+                {
+                  "no": "USD1020531S",
+                  "title": "Table ornament",
+                  "applicant": "CAI, ZEJIAN",
+                  "date": "2024-04-02",
+                  "similarity": 40,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1020531S/en",
+                  "visionVerdict": "C",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 5 条法律状态，95 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "US9024766B2、US20110050431A1 的官方状态为已过期（Sorftime patent_request）；是否还有同族、继续申请/分案/复审仍在权？其权利要求是否覆盖本品（Round Wood Tray, 13.8 Inch Acacia Wooden Decorative Serving Tray for Coffee Table and Home Decor, Natural Wood Grain Ottoman Tray for Drinks, Snacks, Vanity, Entryway & Home Decor）？",
+              "外观在权 USD1020531S：视觉初判 C 1 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？95 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 1 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-24",
+                "fact": "0 件（命中 30 条；AI 判相关 2 / 无关 28；相关命中已核状态：2 条已过期）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-24",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-24",
+                "fact": "1 件：USD1020531S；视觉复核 1/1（C 1 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 1 / A 0 / B 0（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-24",
+                "fact": "命中 100 条，核了 5 条状态，95 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-24",
+                "fact": "列表品牌 Seyorakus（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-24",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.7124,
+            "fxDate": "2026-12-23",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 26.99,
+            "unitGoodsUsd": 1.58,
+            "unitGoodsCny": 10.61,
+            "quoteCny": 10.6,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 3.83,
+            "dutyUsd": 0.37,
+            "freightUsd": 1.88,
+            "referralUsd": 3.7,
+            "fulfillmentUsd": 7.33,
+            "returnsUsd": 2.66,
+            "adCostPerOrderUsd": 6.67,
+            "netProfitPerUnitUsd": 2.8,
+            "breakEvenAcosPct": 35.1,
+            "firstOrderQty": 100,
+            "firstOrderCny": 2571,
+            "adTestBudgetUsd": 297.96,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 680.96,
+            "cashRequiredCny": 4571,
+            "listingMonthlySales": 477,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 1.7,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
+          },
           "executiveSummary": "Serving Trays 月销额约 $4,223,599（同比 +7.0%），参考毛利率 35.1%，扣广单件预估净利 $2.80，首批测款预估需准备 ¥4,571。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
@@ -4338,6 +5862,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-24-US-1798121602872",
           "image": "https://m.media-amazon.com/images/I/71WJgmeTXzL._AC_SL1500_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0H3K74855",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01lokOYI1Px02utqv8d_!!2219631241906-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/992942068179.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KLJDUSNCUJFGVEUKHLE2EIQ2OLJNEYNKRLBATESZXI5CTGVCTJ5BFER2RLJCE6TKKKJDVCMSEIVMDGM2QKU6T2PJ5HVDQ1111",
           "price": 29.99,
@@ -4535,6 +6060,280 @@
             "keywordSummary": "检索命中 30 条；已核法律状态 0 件；专利检索命中 30 条，核了 0 件；AI 读标题复核 30 条：同品 0 / 相关 0 / 无关 30；没有相关命中，状态核实一分没花",
             "designSummary": "图搜命中 100 件，在权 5 件，已核状态 5 件；命中 5 件有效/审中的专利（USD713285S、USD978982S、USD719059S）；本次共命中 100 条（外观设计 100 件）。上架即暴露在投诉/TRO 风险下，除非拿到授权或改设计，否则不要上",
             "dutySummary": "关税 23.2% 分层相加（基础税率（HTS 4419.90.91.00，2026-12-23 联网核实） 3.2% + 301 关税（9903.88.15，2026-12-23 联网核实） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "graded",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 30 条：相关 0 / 无关 30；相关件状态：未标）；外观在权 5 件单遍视觉复核：C 0 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 6 项，按待核/待律师处理",
+            "conclusionLabel": "初筛存在待核缺口（请复核附图与实物结构）",
+            "conclusionReason": "未发现相关在权实用专利（关键词判了 30 条：相关 0 / 无关 30；相关件状态：未标）；外观在权 5 件单遍视觉复核：C 0 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 6 项，按待核/待律师处理",
+            "flipAction": "打样确认实物结构与自有品牌商标后再下单；高货值款建议补做正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://m.media-amazon.com/images/I/71WJgmeTXzL._AC_SL1500_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01lokOYI1Px02utqv8d_!!2219631241906-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/992942068179.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KLJDUSNCUJFGVEUKHLE2EIQ2OLJNEYNKRLBATESZXI5CTGVCTJ5BFER2RLJCE6TKKKJDVCMSEIVMDGM2QKU6T2PJ5HVDQ1111",
+            "keyword": {
+              "term": "sunflower trivet",
+              "checkedCount": 30,
+              "relevantCount": 0,
+              "blockingCount": 0,
+              "summary": "关键词共核查 30 条（相关 0 条），在权阻断 0 件",
+              "relatedRows": []
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 5,
+              "blockingCount": 5,
+              "items": [
+                {
+                  "no": "USD713285S",
+                  "title": "Planter",
+                  "applicant": "INTRIGUING IDEAS, LLC",
+                  "date": "2014-09-16",
+                  "similarity": 48.41,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD713285S/en",
+                  "visionVerdict": null,
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD978982S",
+                  "title": "Toy flower pot assembly",
+                  "applicant": "BARZILAY, IDAN",
+                  "date": "2023-02-21",
+                  "similarity": 45.66,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD978982S/en",
+                  "visionVerdict": null,
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD719059S",
+                  "title": "Decorative and connectable display product",
+                  "applicant": "FOURSTAR GROUP INC.",
+                  "date": "2014-12-09",
+                  "similarity": 45.39,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD719059S/en",
+                  "visionVerdict": null,
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD719058S",
+                  "title": "Decorative and connectable display product",
+                  "applicant": "FOURSTAR GROUP INC.",
+                  "date": "2014-12-09",
+                  "similarity": 45.27,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD719058S/en",
+                  "visionVerdict": null,
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD1045661S",
+                  "title": "Sunflower ornament",
+                  "applicant": "HUANG, YONGKANG",
+                  "date": "2024-10-08",
+                  "similarity": 41.17,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1045661S/en",
+                  "visionVerdict": null,
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 5 条法律状态，95 条未核",
+              "外观在权命中 5 件，已看图复核 0 件",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "外观在权 USD713285S、USD978982S、USD719059S、USD719058S、USD1045661S：视觉初判 C 0 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？95 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 5 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-24",
+                "fact": "0 件（命中 30 条；AI 判相关 0 / 无关 30；相关命中已核状态：见明细）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-24",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-24",
+                "fact": "5 件：USD713285S、USD978982S、USD719059S、USD719058S、USD1045661S；视觉复核 0/5（C 0 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 未分级（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-24",
+                "fact": "命中 100 条，核了 5 条状态，95 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-24",
+                "fact": "列表品牌 Siutco（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-24",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.7124,
+            "fxDate": "2026-12-23",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 29.99,
+            "unitGoodsUsd": 2.96,
+            "unitGoodsCny": 19.87,
+            "quoteCny": 19.9,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 4.96,
+            "dutyUsd": 0.69,
+            "freightUsd": 1.31,
+            "referralUsd": 4.4,
+            "fulfillmentUsd": 5.93,
+            "returnsUsd": 0.74,
+            "adCostPerOrderUsd": 0,
+            "netProfitPerUnitUsd": 13.96,
+            "breakEvenAcosPct": 46.5,
+            "firstOrderQty": 100,
+            "firstOrderCny": 3329,
+            "adTestBudgetUsd": 297.96,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 793.96,
+            "cashRequiredCny": 5329,
+            "listingMonthlySales": 511,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 0.4,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
           },
           "executiveSummary": "Trivets 月销额约 $2,928,814（同比 -6.3%），参考毛利率 46.5%，扣广单件预估净利 $13.96，首批测款预估需准备 ¥5,329。部分专利证据待进一步核实；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
@@ -5117,6 +6916,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-23-US-1798000748152",
           "image": "https://images-na.ssl-images-amazon.com/images/I/51sxqaNc3vL._AC_UL600_SR600,400_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B07TKCK8X8",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01OA9jpJ1uLDOdkmtF4_!!2220363866020-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/962209125416.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KK5DUSWSEIFHUUUSHJEZFISKNJJLUYNKRLBATESZXI5CTGVCTJ5BFCSCBGNKE2TSSLFDU2M2EIFMDGM2QKU6T2PJ5HVDQ1111",
           "price": 35.95,
@@ -5345,6 +7145,248 @@
             "keywordSummary": "检索命中 9 条；已核法律状态 0 件；专利检索命中 9 条，核了 0 件；AI 读标题复核 9 条：同品 0 / 相关 0 / 无关 9；没有相关命中，状态核实一分没花",
             "designSummary": "图搜命中 100 件，在权 3 件，已核状态 5 件；命中 3 件有效/审中的专利（USD1027597S、USD1046586S、USD1091900S）；本次共命中 100 条（外观设计 100 件）。上架即暴露在投诉/TRO 风险下，除非拿到授权或改设计，否则不要上",
             "dutySummary": "关税 41.2% 分层相加（基础税率（HTS 8205.59.80.00，2026-12-23 联网核实） 3.7% + 301 关税（9903.88.03，2026-12-23 联网核实） 25% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "graded",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 9 条：相关 0 / 无关 9；相关件状态：未标）；外观在权 3 件单遍视觉复核：C 0 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 6 项，按待核/待律师处理",
+            "conclusionLabel": "初筛存在待核缺口（请复核附图与实物结构）",
+            "conclusionReason": "未发现相关在权实用专利（关键词判了 9 条：相关 0 / 无关 9；相关件状态：未标）；外观在权 3 件单遍视觉复核：C 0 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 6 项，按待核/待律师处理",
+            "flipAction": "打样确认实物结构与自有品牌商标后再下单；高货值款建议补做正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://images-na.ssl-images-amazon.com/images/I/51sxqaNc3vL._AC_UL600_SR600,400_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01OA9jpJ1uLDOdkmtF4_!!2220363866020-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/962209125416.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMT2KK5DUSWSEIFHUUUSHJEZFISKNJJLUYNKRLBATESZXI5CTGVCTJ5BFCSCBGNKE2TSSLFDU2M2EIFMDGM2QKU6T2PJ5HVDQ1111",
+            "keyword": {
+              "term": "teflon bone folder scoring tool",
+              "checkedCount": 9,
+              "relevantCount": 0,
+              "blockingCount": 0,
+              "summary": "关键词共核查 9 条（相关 0 条），在权阻断 0 件",
+              "relatedRows": []
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 5,
+              "blockingCount": 3,
+              "items": [
+                {
+                  "no": "USD1027597S",
+                  "title": "Extracting pry tool",
+                  "applicant": "CHEN, JUN-FAN",
+                  "date": "2024-05-21",
+                  "similarity": 57.76,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1027597S/en",
+                  "visionVerdict": "UNKNOWN",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD1046586S",
+                  "title": "Sanding tool",
+                  "applicant": "LUMBERTON INDUSTRIES, INC.",
+                  "date": "2024-10-15",
+                  "similarity": 54.86,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1046586S/en",
+                  "visionVerdict": "UNKNOWN",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD1091900S",
+                  "title": "Set of headlights for vehicles",
+                  "applicant": "ZHEJIANG GEELY HOLDING GROUP CO., LTD.|ZHEJIANG GEELY FARIZON NEW ENERGY COMMERCIAL VEHICLE GROUP CO., LTD.|ZHEJIANG FARIZON COMMERCIAL VEHICLES RESEARCH AND DEVELOPMENT CO. LTD.",
+                  "date": "2025-09-02",
+                  "similarity": 54.7,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1091900S/en",
+                  "visionVerdict": "UNKNOWN",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 5 条法律状态，95 条未核",
+              "外观在权命中 3 件，已看图复核 0 件",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "外观在权 USD1027597S、USD1046586S、USD1091900S：视觉初判 C 0 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？95 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 3 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-23",
+                "fact": "0 件（命中 9 条；AI 判相关 0 / 无关 9；相关命中已核状态：见明细）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-23",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-23",
+                "fact": "3 件：USD1027597S、USD1046586S、USD1091900S；视觉复核 0/3（C 0 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 未分级（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-23",
+                "fact": "命中 100 条，核了 5 条状态，95 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-23",
+                "fact": "列表品牌 CrafTreat（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-23",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.7124,
+            "fxDate": "2026-12-23",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 35.95,
+            "unitGoodsUsd": 1.34,
+            "unitGoodsCny": 8.99,
+            "quoteCny": 9,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 2.36,
+            "dutyUsd": 0.55,
+            "freightUsd": 0.47,
+            "referralUsd": 5.24,
+            "fulfillmentUsd": 4.36,
+            "returnsUsd": 1.13,
+            "adCostPerOrderUsd": 3.65,
+            "netProfitPerUnitUsd": 19.21,
+            "breakEvenAcosPct": 63.6,
+            "firstOrderQty": 100,
+            "firstOrderCny": 1584,
+            "adTestBudgetUsd": 297.96,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 533.96,
+            "cashRequiredCny": 3584,
+            "listingMonthlySales": 106,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 0.19,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
           },
           "executiveSummary": "Paper Craft Tools 月销额约 $1,390,791（同比 +69.7%），参考毛利率 63.6%，扣广单件预估净利 $19.21，首批测款预估需准备 ¥3,584。部分专利证据待进一步核实；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
@@ -5816,6 +7858,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-21-US-1797851660428",
           "image": "https://m.media-amazon.com/images/I/61nIQ6jLJfL._AC_SL1500_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0HCKKP9ZB",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01O0V61vulaLC1chua_!!2217640932010-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/1078448563690.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMTKKKFDTINCEJFHEEWKHKUZUIR2OKJNEOQSQK5BTIRCKJQ2FSVCPJ5FFQSCFLJCFCTS2LJEECNCEIFHUWN2QJY3FCPJ5HVDQ1111",
           "price": 34.99,
@@ -6077,6 +8120,263 @@
             "designSummary": "图搜命中 100 件，在权 4 件，已核状态 5 件；看图复核 C",
             "dutySummary": "关税 27% 分层相加（基础税率（HTS 6307.90.98，2026-12-21 联网核实） 7% + 301 关税（List 4A） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
           },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "cleared",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 29 条：相关 0 / 无关 29；相关件状态：未标）；外观在权 4 件单遍视觉复核：C 4 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 5 项，按待核/待律师处理",
+            "conclusionLabel": "初筛存在待核缺口（请复核附图与实物结构）",
+            "conclusionReason": "未发现相关在权实用专利（关键词判了 29 条：相关 0 / 无关 29；相关件状态：未标）；外观在权 4 件单遍视觉复核：C 4 / A 0 / B 0；未看全套附图；95 条命中的法律状态未核；缺口 5 项，按待核/待律师处理",
+            "flipAction": "打样确认实物结构与自有品牌商标后再下单；高货值款建议补做正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://m.media-amazon.com/images/I/61nIQ6jLJfL._AC_SL1500_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01O0V61vulaLC1chua_!!2217640932010-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/1078448563690.html?spm=kj.xyt.api.imageQuery&fromkv=refer:HVMTEVCHJZJFQSCBGRLDMTKKKFDTINCEJFHEEWKHKUZUIR2OKJNEOQSQK5BTIRCKJQ2FSVCPJ5FFQSCFLJCFCTS2LJEECNCEIFHUWN2QJY3FCPJ5HVDQ1111",
+            "keyword": {
+              "term": "car seat back organizer tactical",
+              "checkedCount": 29,
+              "relevantCount": 0,
+              "blockingCount": 0,
+              "summary": "关键词共核查 29 条（相关 0 条），在权阻断 0 件",
+              "relatedRows": []
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 5,
+              "blockingCount": 4,
+              "items": [
+                {
+                  "no": "USD1006498S",
+                  "title": "Car seat cover",
+                  "applicant": "SHANGHAI LUYIJIESHENG INTERNATIONAL TRADE CO., LTD.",
+                  "date": "2023-12-05",
+                  "similarity": 70.6,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1006498S/en",
+                  "visionVerdict": "C",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD1141529S",
+                  "title": "Car seat",
+                  "applicant": "WU, JIANPENG",
+                  "date": "2026-08-18",
+                  "similarity": 68.62,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1141529S/en",
+                  "visionVerdict": "C",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD846902S",
+                  "title": "Car seat",
+                  "applicant": "NIO (ANHUI) HOLDING CO., LTD.",
+                  "date": "2019-04-30",
+                  "similarity": 68.6,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD846902S/en",
+                  "visionVerdict": "C",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD1057484S",
+                  "title": "Car seat cover",
+                  "applicant": "SMART INTERNATIONAL TRADE CO.,LTD",
+                  "date": "2025-01-14",
+                  "similarity": 68.03,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1057484S/en",
+                  "visionVerdict": "C",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 5 条法律状态，95 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "外观在权 USD1006498S、USD1141529S、USD846902S、USD1057484S：视觉初判 C 4 / A 0 / B 0（单遍，缺第二遍独立确认）、未看全套附图；是否需普通观察者/整体外观分析？95 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 4 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-21",
+                "fact": "0 件（命中 30 条；AI 判相关 0 / 无关 29；相关命中已核状态：见明细）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-21",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-21",
+                "fact": "4 件：USD1006498S、USD1141529S、USD846902S、USD1057484S；视觉复核 4/4（C 4 / A 0 / B 0）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 4 / A 0 / B 0（单遍）、未看全套附图；初判错配不等于无专利风险、不能排除 TRO 风险"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-21",
+                "fact": "命中 100 条，核了 5 条状态，95 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-21",
+                "fact": "列表品牌 Deireol（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-21",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.7084,
+            "fxDate": "2026-12-21",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 34.99,
+            "unitGoodsUsd": 5.22,
+            "unitGoodsCny": 35.02,
+            "quoteCny": 35,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 8.29,
+            "dutyUsd": 1.41,
+            "freightUsd": 1.66,
+            "referralUsd": 4.64,
+            "fulfillmentUsd": 6.37,
+            "returnsUsd": 2.4,
+            "adCostPerOrderUsd": 8.99,
+            "netProfitPerUnitUsd": 2.3,
+            "breakEvenAcosPct": 34.2,
+            "firstOrderQty": 100,
+            "firstOrderCny": 5561,
+            "adTestBudgetUsd": 298.13,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 1127.13,
+            "cashRequiredCny": 7561,
+            "listingMonthlySales": 225,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 3.43,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
+          },
           "executiveSummary": "Automotive Seat Back Organizers 月销额约 $3,376,538（同比 +28.8%），参考毛利率 34.2%，扣广单件预估净利 $2.30，首批测款预估需准备 ¥7,561。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
@@ -6123,6 +8423,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-21-US-1797851660428",
           "image": "https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61BlR9T0d2L._AC_SL1254_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0HDNFVHC2",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01bJF3qC1fV5V3wDxWX_!!2213140424011-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/724557326592.html",
           "price": 39.99,
@@ -6383,6 +8684,264 @@
             "designSummary": "图搜命中 100 件，在权 4 件，已核状态 5 件；看图复核 B",
             "dutySummary": "关税 27% 分层相加（基础税率（HTS 6307.90.98，2026-12-21 联网核实） 7% + 301 关税（List 4A） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
           },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "cleared",
+            "ftoLevel": "YELLOW",
+            "ftoReason": "未发现相关在权实用专利（关键词判了 30 条：相关 0 / 无关 30；相关件状态：未标）；外观在权 4 件单遍视觉复核：C 0 / A 0 / B 4；未看全套附图；95 条命中的法律状态未核；缺口 6 项，按待核/待律师处理",
+            "conclusionLabel": "初筛存在待核缺口（请复核附图与实物结构）",
+            "conclusionReason": "未发现相关在权实用专利（关键词判了 30 条：相关 0 / 无关 30；相关件状态：未标）；外观在权 4 件单遍视觉复核：C 0 / A 0 / B 4；未看全套附图；95 条命中的法律状态未核；缺口 6 项，按待核/待律师处理",
+            "flipAction": "打样确认实物结构与自有品牌商标后再下单；高货值款建议补做正式 FTO。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61BlR9T0d2L._AC_SL1254_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01bJF3qC1fV5V3wDxWX_!!2213140424011-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/724557326592.html",
+            "keyword": {
+              "term": "clothe storage bin frame clear",
+              "checkedCount": 30,
+              "relevantCount": 0,
+              "blockingCount": 0,
+              "summary": "关键词共核查 30 条（相关 0 条），在权阻断 0 件",
+              "relatedRows": []
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 5,
+              "blockingCount": 4,
+              "items": [
+                {
+                  "no": "USD1113155S",
+                  "title": "Folding storage box",
+                  "applicant": "DONGGUAN ANQI HOUSEHOLD ARTICLES CO., LIMITED",
+                  "date": "2026-02-17",
+                  "similarity": 51.37,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1113155S/en",
+                  "visionVerdict": "B",
+                  "visionReason": "同属矩形收纳箱，但比例底座及窗口结构不同",
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD766020S",
+                  "title": "Storage chest",
+                  "applicant": "THATCHER, CRAIG PRESTON",
+                  "date": "2016-09-13",
+                  "similarity": 51.09,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD766020S/en",
+                  "visionVerdict": "B",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD1081141S",
+                  "title": "Storage box",
+                  "applicant": "21KEG CO., LTD",
+                  "date": "2025-07-01",
+                  "similarity": 50.42,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1081141S/en",
+                  "visionVerdict": "B",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD1081137S",
+                  "title": "Storage box",
+                  "applicant": "GAATU INC",
+                  "date": "2025-07-01",
+                  "similarity": 50.37,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1081137S/en",
+                  "visionVerdict": "B",
+                  "visionReason": null,
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                }
+              ]
+            },
+            "gaps": [
+              "外观图搜命中 100 条，只核了 5 条法律状态，95 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "外观在权命中视觉判 B（需律师）：USD766020S、USD1081141S、USD1081137S、USD1113155S",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "外观在权 USD1113155S、USD766020S、USD1081141S、USD1081137S：视觉初判 C 0 / A 0 / B 4（单遍，缺第二遍独立确认）、未看全套附图；B 级需律师判断；是否需普通观察者/整体外观分析？95 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 4 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-21",
+                "fact": "0 件（命中 30 条；AI 判相关 0 / 无关 30；相关命中已核状态：见明细）",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "没有相关在权实用专利进入 claim chart；过期状态仍以官方记录/律师核对为准"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-21",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-21",
+                "fact": "4 件：USD1113155S、USD766020S、USD1081141S、USD1081137S；视觉复核 4/4（C 0 / A 0 / B 4）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 0 / A 0 / B 4（单遍）、未看全套附图；有 A/B 命中需律师/改款"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-21",
+                "fact": "命中 100 条，核了 5 条状态，95 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-21",
+                "fact": "列表品牌 WELBRIT（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-21",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.7084,
+            "fxDate": "2026-12-21",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 39.99,
+            "unitGoodsUsd": 4.07,
+            "unitGoodsCny": 27.3,
+            "quoteCny": 9.11,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 6.03,
+            "dutyUsd": 1.1,
+            "freightUsd": 0.86,
+            "referralUsd": 6,
+            "fulfillmentUsd": 5.06,
+            "returnsUsd": null,
+            "adCostPerOrderUsd": 9.65,
+            "netProfitPerUnitUsd": 13.25,
+            "breakEvenAcosPct": 57.3,
+            "firstOrderQty": 100,
+            "firstOrderCny": 4045,
+            "adTestBudgetUsd": 298.13,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 901.13,
+            "cashRequiredCny": 6045,
+            "listingMonthlySales": 56,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": true,
+            "paybackMonthsStatic": 0.48,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
+          },
           "executiveSummary": "Storage Boxes 月销额约 $9,304,538（同比 +21.9%），参考毛利率 57.3%，扣广单件预估净利 $13.25，首批测款预估需准备 ¥6,045。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
@@ -6429,6 +8988,7 @@
           "jsonRel": null,
           "seedReportId": "seed-2026-12-21-US-1797851660428",
           "image": "https://m.media-amazon.com/images/I/611IsemZIrL._AC_SL1500_.jpg",
+          "listingUrl": "https://www.amazon.com/dp/B0HP1MSMBH",
           "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01pyNqj71HE65cOw3qn_!!2216610780725-0-cib.jpg",
           "supplierUrl": "https://detail.1688.com/offer/778357245791.html",
           "price": 39.8,
@@ -6677,6 +9237,316 @@
             "keywordSummary": "检索命中 30 条；已核法律状态 6 件；专利检索命中 30 条，核了 6 件；其中在权 1 件；强相关在权 1 件（US20250108966A1）；AI 读标题复核 30 条：同品 2 / 相关 4 / 无关 24；权利要求自动第二遍 US20250108966A1：no_corresponding_features（置信度 1），商品为卡扣式储物箱，不具备螺纹环及对齐标记特征。",
             "designSummary": "图搜命中 100 件，在权 4 件，已核状态 5 件；看图复核 B",
             "dutySummary": "关税 40.5% 分层相加（基础税率（HTS 3923.10.90.00，2026-12-21 联网核实） 3% + 301 关税（9903.88.03，2026-12-21 联网核实） 25% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "patentDossier": {
+            "usPatentAvailable": true,
+            "status": "cleared",
+            "ftoLevel": "RED",
+            "ftoReason": "关键词有 1 条相关在权命中；自动第二遍暂判 US20250108966A1（置信度 1） 无对应技术特征，待律师核（不是法律意见）",
+            "conclusionLabel": "高风险红牌预警（存在相关在权命中或高相似风险）",
+            "conclusionReason": "关键词有 1 条相关在权命中；自动第二遍暂判 US20250108966A1（置信度 1） 无对应技术特征，待律师核（不是法律意见）",
+            "flipAction": "建议先由执业专利律师评估权利要求与规避设计，未排除前不要下单备货。",
+            "notLegalOpinion": true,
+            "disclaimer": "以上检索与视觉复核仅为采购前初筛底稿，不保证没有漏检，不构成正式法律意见；采购/开模前请按需委托律所做正式 FTO。",
+            "productImage": "https://m.media-amazon.com/images/I/611IsemZIrL._AC_SL1500_.jpg",
+            "supplierPhoto": "https://cbu01.alicdn.com/img/ibank/O1CN01pyNqj71HE65cOw3qn_!!2216610780725-0-cib.jpg",
+            "supplierUrl": "https://detail.1688.com/offer/778357245791.html",
+            "keyword": {
+              "term": "gallon storage bin lid",
+              "checkedCount": 30,
+              "relevantCount": 4,
+              "blockingCount": 1,
+              "summary": "关键词共核查 30 条（相关 4 条），在权阻断 1 件",
+              "relatedRows": [
+                {
+                  "no": "US20180141738A1",
+                  "title": "Containment system",
+                  "verdict": "related",
+                  "status": "expired",
+                  "reason": "包含式容器系统，范围相关。",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US20180141738A1/en"
+                },
+                {
+                  "no": "US7192037B1",
+                  "title": "Lid assembly and method of use",
+                  "verdict": "related",
+                  "status": "expired",
+                  "reason": "涉及盖子组件，与产品功能相关。",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US7192037B1/en"
+                },
+                {
+                  "no": "US4029082A",
+                  "title": "Heat and cold storage apparatus",
+                  "verdict": "related",
+                  "status": "expired",
+                  "reason": "冷热存储装置，属于同类大范畴。",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US4029082A/en"
+                },
+                {
+                  "no": "US20250108966A1",
+                  "title": "Container assembly",
+                  "verdict": "same",
+                  "status": "blocking",
+                  "reason": "容器组件，与储物箱高度一致。",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US20250108966A1/en"
+                },
+                {
+                  "no": "US4158358A",
+                  "title": "Heat and cold storage apparatus",
+                  "verdict": "related",
+                  "status": "expired",
+                  "reason": "冷热存储装置，属于同类大范畴。",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US4158358A/en"
+                },
+                {
+                  "no": "US20040089657A1",
+                  "title": "Stackable modular container having hinged bottom doors for collecting and storing materials",
+                  "verdict": "same",
+                  "status": "expired",
+                  "reason": "可堆叠模块化容器，与产品一致。",
+                  "googlePatentsUrl": "https://patents.google.com/patent/US20040089657A1/en"
+                }
+              ]
+            },
+            "design": {
+              "totalHits": 100,
+              "verifiedCount": 5,
+              "blockingCount": 4,
+              "items": [
+                {
+                  "no": "USD826557S",
+                  "title": "Storage tote with latching handles",
+                  "applicant": "BARENTHAL NORTH AMERICA, INC.",
+                  "date": "2018-08-28",
+                  "similarity": 76.51,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD826557S/en",
+                  "visionVerdict": "B",
+                  "visionReason": "同为带扣盖收纳箱，但比例、扣位与侧壁差异大",
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD1038623S",
+                  "title": "Storage box",
+                  "applicant": "CITYLONG TECHNOLOGY DEVELOPMENT CO., LTD.",
+                  "date": "2024-08-13",
+                  "similarity": 75.55,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD1038623S/en",
+                  "visionVerdict": "B",
+                  "visionReason": "梯形带盖轮廓相近，侧壁筋条与盖锁差异大",
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD788465S",
+                  "title": "Storage box",
+                  "applicant": "ABM ITALIA S.P.A.",
+                  "date": "2017-06-06",
+                  "similarity": 74.47,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD788465S/en",
+                  "visionVerdict": "B",
+                  "visionReason": "同为带盖储物箱，轮廓相近但盖面锁扣有差异",
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                },
+                {
+                  "no": "USD996817S",
+                  "title": "Storage box",
+                  "applicant": "ZHEJIANG YIMEI TECHNOLOGY CO., LTD",
+                  "date": "2023-08-29",
+                  "similarity": 73.68,
+                  "status": "blocking",
+                  "photoUrl": null,
+                  "photoSource": "none",
+                  "photoExpiresAt": null,
+                  "googlePatentsUrl": "https://patents.google.com/patent/USD996817S/en",
+                  "visionVerdict": "B",
+                  "visionReason": "同为圆角带盖储物箱，但锁扣把手与盖沿差异明显",
+                  "figuresReviewed": null,
+                  "figuresTotal": null
+                }
+              ]
+            },
+            "gaps": [
+              "关键词有 1 条相关且在权命中：US20250108966A1",
+              "自动第二遍暂判 1 件在权发明权利要求无对应技术特征（US20250108966A1，置信度 1：商品为卡扣式储物箱，不具备螺纹环及对齐标记特征。）；不是法律意见，待律师核",
+              "外观图搜命中 100 条，只核了 5 条法律状态，95 条未核",
+              "外观视觉比对未标记已看全套附图（缺全套附图逐张核对记录）",
+              "外观在权命中视觉复核只有单遍，缺第二遍独立确认",
+              "外观在权命中视觉判 B（需律师）：USD826557S、USD1038623S、USD788465S、USD996817S",
+              "未拆实物：商品真实结构/材料未确认（主图与标题只能作弱证据）",
+              "未提供拟用自有品牌（--seller-brand），自有品牌商标排查未做"
+            ],
+            "openQuestions": [
+              "US20180141738A1、US7192037B1、US4029082A、US4158358A、US20040089657A1 的官方状态为已过期（Sorftime patent_request）；是否还有同族、继续申请/分案/复审仍在权？其权利要求是否覆盖本品（20 Gallon Large Storage Bins with Lids (2 Pack)）？",
+              "外观在权 USD826557S、USD1038623S、USD788465S、USD996817S：视觉初判 C 0 / A 0 / B 4（单遍，缺第二遍独立确认）、未看全套附图；B 级需律师判断；是否需普通观察者/整体外观分析？95 条未核外观命中是否需扩查？",
+              "若后续发现相关在权实用/发明专利：逐特征 claim chart 的字面比对、等同原则、审查历史禁反言、无效分析由律师判断。",
+              "对方权利人的执法/诉讼/TRO 历史、专利转让与维持费状态、是否存在可获得的许可：需律师或商业数据库核查。",
+              "拟用自有品牌尚未提供：提供后先做公开库 knockout，再评估近似/混淆与类别（图形、普通法、各州权利未查）。",
+              "已接触上述具体专利；继续上架/销售的故意侵权风险与后续书面路径（意见书/设计规避/许可）需律师确认。",
+              "非美国法域（制造地、其他销售国）与美国海关/平台投诉风险未做；如需跨境销售需当地律师。"
+            ],
+            "nextSteps": [
+              "先拿样确认实物结构、材料、尺寸与工艺，再把结构确认结果回填；未确认前不要下大单/开模。",
+              "向流程提供拟用自有品牌（--seller-brand=<品牌>），让流程自动做公开库商标初筛（不是 clearance）。",
+              "外观在权 4 件做第二遍独立复核并取全套附图；上架前如仍不放心或要出正式 FTO，交执业专利律师。",
+              "保留本底稿、原始证据和日期；不要外发或把它当作“不侵权/安全”证明。"
+            ],
+            "troEvidence": [
+              {
+                "item": "关键词专利：相关且仍在权",
+                "date": "2026-12-21",
+                "fact": "1 件：US20250108966A1",
+                "source": "Sorftime patent_search_from_keyword / patent_request",
+                "meaning": "存在相关在权命中：上架即暴露在投诉/TRO 风险下，需律师或改款"
+              },
+              {
+                "item": "关键词专利：未核 / 状态矛盾",
+                "date": "2026-12-21",
+                "fact": "0 条（核验失败 0 次）",
+                "source": "候选专利判定记录",
+                "meaning": "未核不等于无关；若存在未核命中应先补核"
+              },
+              {
+                "item": "外观设计专利：在权命中",
+                "date": "2026-12-21",
+                "fact": "4 件：USD826557S、USD1038623S、USD788465S、USD996817S；视觉复核 4/4（C 0 / A 0 / B 4）",
+                "source": "Sorftime patent_search_from_image / patent_request + 视觉比对",
+                "meaning": "在权外观命中存在；视觉初判 C 0 / A 0 / B 4（单遍）、未看全套附图；有 A/B 命中需律师/改款"
+              },
+              {
+                "item": "外观设计专利：覆盖缺口",
+                "date": "2026-12-21",
+                "fact": "命中 100 条，核了 5 条状态，95 条未核；每件仅用搜索命中的附图（未取全套）",
+                "source": "候选 patentImage / visionReview",
+                "meaning": "未核命中与未看附图不能当无专利风险；补查或律师复核前按待核处理"
+              },
+              {
+                "item": "诉讼 / TRO / 权利人执法历史",
+                "date": "未检索",
+                "fact": "未检索（没有可用诉讼/TRO 数据源，未假装查过）",
+                "source": "无",
+                "meaning": "无法据此判断对方是否发起过 TRO 或诉讼；需律师/商业数据库补查"
+              },
+              {
+                "item": "品牌与商标",
+                "date": "2026-12-21",
+                "fact": "列表品牌 Generic（竞品，不能复用）；拟用自有品牌 未提供，未查",
+                "source": "无（未提供拟用品牌，未查）",
+                "meaning": "不得复用竞品品牌/logo；自有品牌未查或近似命中时需换名/律师核"
+              },
+              {
+                "item": "实物与商品状态",
+                "date": "2026-12-21",
+                "fact": "未拆实物，结构与材料未确认；选品阶段（未上架）",
+                "source": "候选主图 / 标题 / 供应商信息",
+                "meaning": "标题与主图只能作弱证据；拿样确认前不能下结构相关结论"
+              }
+            ]
+          },
+          "cashflowModel": {
+            "site": "US",
+            "currencySymbol": "$",
+            "fxRate": 6.7084,
+            "fxDate": "2026-12-21",
+            "fxSource": "open.er-api.com（公开参考汇率，不是结汇价）",
+            "priceUsd": 39.8,
+            "unitGoodsUsd": 5.31,
+            "unitGoodsCny": 35.62,
+            "quoteCny": 17.8,
+            "isMultiPackHint": false,
+            "unitLandedCostUsd": 11.62,
+            "dutyUsd": 2.15,
+            "freightUsd": 4.16,
+            "referralUsd": 5.97,
+            "fulfillmentUsd": 8.27,
+            "returnsUsd": null,
+            "adCostPerOrderUsd": null,
+            "netProfitPerUnitUsd": null,
+            "breakEvenAcosPct": 35,
+            "firstOrderQty": 100,
+            "firstOrderCny": 7795,
+            "adTestBudgetUsd": 298.13,
+            "adTestBudgetCny": 2000,
+            "cashRequiredUsd": 1460.11,
+            "cashRequiredCny": 9795,
+            "listingMonthlySales": 221,
+            "testDays": 21,
+            "testPaceMonthlyUnits": 142.9,
+            "hasMeasuredNet": false,
+            "paybackMonthsStatic": null,
+            "settlementDays": 17,
+            "settlementConservativeDays": 26,
+            "rawLeadTimes": {
+              "productionDays": null,
+              "transitDays": null,
+              "stockDays": null,
+              "settlementDays": 17
+            },
+            "defaultAssumptions": {
+              "productionDays": 15,
+              "logisticsChannel": "海运快船",
+              "transitDays": 19,
+              "inboundDays": 7,
+              "rampUpDays": 14,
+              "velocityMultiplier": 1,
+              "settlementMode": "typical"
+            },
+            "logisticsPresets": [
+              {
+                "key": "air",
+                "label": "空派专线",
+                "days": 11,
+                "low": 7,
+                "high": 15,
+                "note": "小批量紧急补货"
+              },
+              {
+                "key": "fast_sea",
+                "label": "海运快船",
+                "days": 19,
+                "low": 15,
+                "high": 23,
+                "note": "美森/以星，核心爆款主力库存"
+              },
+              {
+                "key": "slow_sea",
+                "label": "海运普船",
+                "days": 35,
+                "low": 25,
+                "high": 45,
+                "note": "大件低货值基础库存"
+              }
+            ],
+            "scenarios": [
+              {
+                "key": "conservative",
+                "label": "保守",
+                "multiplier": 0.5
+              },
+              {
+                "key": "base",
+                "label": "基准",
+                "multiplier": 1
+              },
+              {
+                "key": "optimistic",
+                "label": "乐观",
+                "multiplier": 1.5
+              }
+            ]
           },
           "executiveSummary": "Lidded Home Storage Bins 月销额约 $12,303,542（同比 +15.1%），参考毛利率 35%，扣广单件预估净利 待核，首批测款预估需准备 ¥9,795。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [

@@ -124,7 +124,8 @@ body {
 .workspace-frame.rail-collapsed .nav-count,
 .workspace-frame.rail-collapsed .nav-sub-list,
 .workspace-frame.rail-collapsed .brand-lockup,
-.workspace-frame.rail-collapsed .rail-setup-guide {
+.workspace-frame.rail-collapsed .rail-setup-guide,
+.workspace-frame.rail-collapsed .rail-beacon-end {
   display: none;
 }
 
@@ -225,6 +226,10 @@ body {
 
 .rail-setup-guide:hover {
   background: #eeede8;
+}
+
+.rail-setup-guide[hidden] {
+  display: none !important;
 }
 
 .rsg-head {
@@ -494,6 +499,111 @@ body {
   height: 28px;
   font-size: 12px;
   color: #4f4e48;
+}
+
+.rail-beacon-end {
+  margin-left: auto;
+}
+
+/* 确认弹窗中文参数双色徽章（Ramp #2 暖石键 + 白底值） */
+.confirm-kv {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #e2e0d9;
+  border-radius: 4px;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.ck-k {
+  padding: 2px 7px;
+  background: #f5f4f0;
+  color: var(--text-muted);
+  border-right: 1px solid #eae8e2;
+}
+
+.ck-v {
+  padding: 2px 8px;
+  background: #ffffff;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ck-solo {
+  padding: 2px 8px;
+  background: #f5f4f0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* 全站共用分段切换与下划线页签 */
+.rh-seg-toggle {
+  display: inline-flex;
+  border: 1px solid #e2e0d9;
+  border-radius: 4px;
+  background: #fff;
+  overflow: hidden;
+  flex: none;
+}
+.rh-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.rh-seg-btn + .rh-seg-btn {
+  border-left: 1px solid #e2e0d9;
+}
+.rh-seg-btn.active {
+  background: var(--bg-deep);
+  color: var(--text);
+  font-weight: 500;
+}
+.rh-tabs {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.rh-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 0 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rh-tab span {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.rh-tab:hover,
+.rh-tab.active {
+  color: var(--text);
+}
+.rh-tab.active {
+  font-weight: 500;
+}
+.rh-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: var(--text);
 }
 
 .beacon,

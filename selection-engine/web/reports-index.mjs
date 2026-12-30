@@ -6,6 +6,7 @@ import {
   CURRENCY_SYMBOLS,
   SITE_LABELS,
   SITE_TO_CURRENCY,
+  buildListingUrl,
   finiteOrNull,
   isEligibleBlueoceanPick,
   isEligibleSelectPick,
@@ -13,6 +14,7 @@ import {
   resolveSafeOutFile,
   safeHttpUrl,
 } from './report-detail.mjs';
+import {extractPickScalars} from './dossier-builders.mjs';
 
 export {CURRENCY_SYMBOLS, resolveSafeOutFile};
 
@@ -212,8 +214,8 @@ function indexSimpleMdFolder(outRoot, folder, kind, label, out) {
   }
 }
 
-/** 扫描 out/ 下的历史报告与可续跑蓝海轮次，可选合并官方实测种子批次 */
-export function scanReports({outRoot, limit = 120, includeSeed = false} = {}) {
+/** 扫描 out/ 下的历史报告与可续跑蓝海轮次，可选合并官方实测种子批次（Web 端可设 includeHeartbeat: false 过滤心跳） */
+export function scanReports({outRoot, limit = 120, includeSeed = false, includeHeartbeat = true} = {}) {
   const rows = [];
   if (outRoot && existsSync(outRoot)) {
     indexBlueocean(outRoot, rows);
@@ -221,7 +223,7 @@ export function scanReports({outRoot, limit = 120, includeSeed = false} = {}) {
     indexSimpleMdFolder(outRoot, 'dive', 'dive', '单品深挖', rows);
     indexSimpleMdFolder(outRoot, 'stage', 'stage', '环节诊断', rows);
     indexSimpleMdFolder(outRoot, 'market', 'market', '市场体检', rows);
-    indexSimpleMdFolder(outRoot, 'heartbeat', 'heartbeat', '每日心跳', rows);
+    if (includeHeartbeat) indexSimpleMdFolder(outRoot, 'heartbeat', 'heartbeat', '每日心跳', rows);
   }
   rows.sort((a, b) => b.mtime - a.mtime);
   if (includeSeed) {
@@ -323,6 +325,13 @@ export function scanProducts({outRoot, limit = 160, includeSeed = false} = {}) {
         const price = finiteOrNull(p.price);
         const sales = finiteOrNull(p.sales);
         const q = p.account?.quote ?? {};
+        const sym = CURRENCY_SYMBOLS[currency] ?? '$';
+        const scalars = extractPickScalars(p, {
+          site,
+          platform: 'amazon',
+          currencySymbol: sym,
+          runDirAbs: run.fullDir,
+        });
         products.push({
           asin,
           platform: 'amazon',
@@ -331,7 +340,7 @@ export function scanProducts({outRoot, limit = 160, includeSeed = false} = {}) {
           seedReportId: null,
           site,
           currency,
-          currencySymbol: CURRENCY_SYMBOLS[currency] ?? '$',
+          currencySymbol: sym,
           day,
           runDir: run.name,
           htmlRel,
@@ -340,6 +349,7 @@ export function scanProducts({outRoot, limit = 160, includeSeed = false} = {}) {
           brand: p.brand ? String(p.brand) : null,
           market: p.market ? String(p.market) : null,
           image: safeHttpUrl(p.image),
+          listingUrl: buildListingUrl({platform: 'amazon', site, asin, url: p.url ?? p.listingUrl}),
           supplierPhoto: safeHttpUrl(q.photo),
           supplierUrl: safeHttpUrl(q.url),
           price,
@@ -356,6 +366,7 @@ export function scanProducts({outRoot, limit = 160, includeSeed = false} = {}) {
           quoteGrade: q.grade ? String(q.grade) : null,
           patentStatus: p.patentStatus ? String(p.patentStatus) : null,
           ageMonths: finiteOrNull(p.ageMonths),
+          ...scalars,
         });
         if (products.length >= limit) return products;
       }
@@ -395,6 +406,7 @@ export function scanProducts({outRoot, limit = 160, includeSeed = false} = {}) {
           brand: p.brand ? String(p.brand) : null,
           market: p.market ? String(p.market) : null,
           image: safeHttpUrl(p.image ?? p.photo ?? p.mainImage),
+          listingUrl: buildListingUrl({platform, site, asin, url: p.url ?? p.listingUrl}),
           supplierPhoto: null,
           supplierUrl: null,
           price,
@@ -412,6 +424,14 @@ export function scanProducts({outRoot, limit = 160, includeSeed = false} = {}) {
           quoteGrade: null,
           patentStatus: null,
           ageMonths: finiteOrNull(p.ageMonths),
+          ftoLevel: null,
+          ftoGapCount: null,
+          designBlockingCount: null,
+          paybackMonthsStatic: null,
+          cashRequiredCny: null,
+          firstOrderQty: null,
+          settlementDays: platform === 'amazon' ? 17 : null,
+          hasMeasuredNet: false,
         });
         if (products.length >= limit) return products;
       }
@@ -425,7 +445,19 @@ export function scanProducts({outRoot, limit = 160, includeSeed = false} = {}) {
       const dedupKey = `${platform}:${site}:${asin}`;
       if (!asin || seen.has(dedupKey)) continue;
       seen.add(dedupKey);
-      products.push({...sp, origin: 'seed'});
+      products.push({
+        ftoLevel: null,
+        ftoGapCount: null,
+        designBlockingCount: null,
+        paybackMonthsStatic: null,
+        cashRequiredCny: null,
+        firstOrderQty: null,
+        settlementDays: platform === 'amazon' ? 17 : null,
+        hasMeasuredNet: finiteOrNull(sp.netAfterAd) !== null,
+        ...sp,
+        listingUrl: buildListingUrl({platform, site, asin, url: sp.listingUrl ?? sp.url}),
+        origin: 'seed',
+      });
       if (products.length >= limit) return products;
     }
   }

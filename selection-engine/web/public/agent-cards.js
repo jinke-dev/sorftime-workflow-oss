@@ -18,6 +18,35 @@ export function formatAgentText(raw) {
     .replace(/\n/g, '<br/>');
 }
 
+const safeHttp = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : null);
+const AMZ_DOMAINS = {
+  US: 'amazon.com',
+  GB: 'amazon.co.uk',
+  UK: 'amazon.co.uk',
+  DE: 'amazon.de',
+  JP: 'amazon.co.jp',
+  CA: 'amazon.ca',
+  FR: 'amazon.fr',
+  IT: 'amazon.it',
+  ES: 'amazon.es',
+  MX: 'amazon.com.mx',
+  AU: 'amazon.com.au',
+  IN: 'amazon.in',
+  BR: 'amazon.com.br',
+  AE: 'amazon.ae',
+  SA: 'amazon.sa',
+};
+const listingHrefOf = (p) => {
+  const direct = safeHttp(p?.listingUrl || p?.url);
+  if (direct) return direct;
+  const plat = String(p?.platform || 'amazon').toLowerCase();
+  const asin = String(p?.asin || '').trim();
+  if ((plat === 'amazon' || !plat) && /^[A-Z0-9]{10}$/i.test(asin)) {
+    return `https://www.${AMZ_DOMAINS[String(p?.site || 'US').toUpperCase()] || 'amazon.com'}/dp/${asin.toUpperCase()}`;
+  }
+  return null;
+};
+
 const fmtMoney = (v, u = '$') => (v == null ? '待核' : `${u}${Number(v).toFixed(v >= 100 ? 0 : 2)}`);
 const fmtSales = (v) => (v == null ? '待核' : Math.round(Number(v)).toLocaleString('en-US'));
 const gradeCls = (g) => (g === 'A' ? 'badge-ok' : g === 'B' ? 'badge-info' : 'badge-warn');
@@ -47,6 +76,7 @@ export function renderProductCards(products = []) {
           : p.verdict
             ? `判定 <strong>${escHtml(p.verdict)}</strong>`
             : `评论 <strong>${p.reviews ?? '待核'}</strong>`;
+      const link = listingHrefOf(p);
       return `
       <div class="ag-prod-card" data-ag-prod="${escHtml(p.asin)}" role="button" tabindex="0">
         <div class="ag-prod-thumb">
@@ -64,9 +94,10 @@ export function renderProductCards(products = []) {
             <span>${metric3}</span>
           </div>
           <div class="ag-prod-actions">
+            ${link ? `<a class="btn btn-sm btn-link-quiet" href="${escHtml(link)}" target="_blank" rel="noopener noreferrer">原页 ↗</a>` : ''}
             <button type="button" class="btn btn-sm btn-ghost" data-ag-detail="${escHtml(p.asin)}">详情</button>
             <button type="button" class="btn btn-sm btn-ghost" data-ag-dive="${escHtml(p.asin)}" data-ag-site="${escHtml(p.site)}" data-ag-plat="${escHtml(p.platform || 'amazon')}">核价</button>
-            <button type="button" class="btn btn-sm btn-primary" data-ag-track="${escHtml(p.asin)}">跟进</button>
+            <button type="button" class="btn btn-sm btn-ink" data-ag-track="${escHtml(p.asin)}">跟进</button>
           </div>
         </div>
       </div>`;

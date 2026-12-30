@@ -24,7 +24,7 @@ import {
 import {readJson, readJsonl, watchItemsOf} from '../audit/pick-scoreboard.mjs';
 import {readRedactedConfigStatus, saveCliKey, saveCloudAi, saveMcpKey, testMcpBalance} from './config-store.mjs';
 import {buildAsinImageMap, resolveSafeOutFile, scanProducts, scanReports} from './reports-index.mjs';
-import {loadReportDetail, renderDownloadableReport} from './report-detail.mjs';
+import {loadProductDossier, loadReportDetail, renderDownloadableReport} from './report-detail.mjs';
 import {createJobRunner} from './job-runner.mjs';
 import {runAgentChat, runAgentReadback} from './agent-chat.mjs';
 import {clearAgentThread, loadAgentMemory} from './agent-memory.mjs';
@@ -65,12 +65,18 @@ const STATIC_FILES = new Set([
   '/styles-gallery.css',
   '/styles-agent.css',
   '/styles-report.css',
+  '/styles-workbench.css',
   '/fx-canvas.js',
+  '/home-charts.js',
   '/stage-stream.js',
   '/app.js',
   '/launcher-meta.js',
   '/views-launcher.js',
   '/views-products.js',
+  '/product-drawer.js',
+  '/patent-workbench.js',
+  '/payback-forecaster.js',
+  '/report-interactive.js',
   '/views-report-viewer.js',
   '/views-data.js',
   '/views-profile-modal.js',
@@ -445,13 +451,46 @@ export function createCockpitServer({
         return;
       }
       if (method === 'GET' && pathname === '/api/artifacts') {
-        return sendJson(res, 200, {ok: true, artifacts: scanArtifactDossiers({outRoot})});
+        return sendJson(res, 200, {ok: true, artifacts: scanArtifactDossiers({outRoot, includeHeartbeat: false})});
       }
       if (method === 'GET' && pathname === '/api/reports') {
-        return sendJson(res, 200, {ok: true, reports: scanReports({outRoot, includeSeed})});
+        return sendJson(res, 200, {ok: true, reports: scanReports({outRoot, includeSeed, includeHeartbeat: false})});
       }
       if (method === 'GET' && pathname === '/api/products') {
         return sendJson(res, 200, {ok: true, products: scanProducts({outRoot, includeSeed})});
+      }
+      if (method === 'GET' && pathname === '/api/products/dossier') {
+        const asin = url.searchParams.get('asin') ?? '';
+        const site = url.searchParams.get('site') ?? 'US';
+        const platform = url.searchParams.get('platform') ?? 'amazon';
+        const relPath = url.searchParams.get('path') ?? '';
+        const seedId = url.searchParams.get('seedId') ?? '';
+        const dossier = loadProductDossier({outRoot, asin, site, platform, relPath, seedId, includeSeed});
+        if (!dossier) return sendJson(res, 404, {ok: false, error: '未找到该商品的专利与回款档案'});
+        return sendJson(res, 200, dossier);
+      }
+      if (method === 'GET' && pathname === '/api/reports/patent-image') {
+        const asin = url.searchParams.get('asin') ?? '';
+        const no = url.searchParams.get('no') ?? '';
+        if (!/^[A-Z0-9]{10}$/.test(asin) || !/^[A-Z0-9-]+$/.test(no)) {
+          return sendJson(res, 400, {ok: false, error: '无效的 ASIN 或专利号格式'});
+        }
+        let hit = null;
+        for (const ext of ['.png', '.jpg', '.jpeg', '.webp']) {
+          const abs = resolveSafeOutFile(outRoot, `audit/patent-audit/img/${asin}/${no}${ext}`);
+          if (abs && existsSync(abs)) {
+            hit = {abs, ext};
+            break;
+          }
+        }
+        if (!hit) return sendJson(res, 404, {ok: false, error: '本地专利缓存图不存在'});
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[hit.ext] ?? 'application/octet-stream',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        res.end(readFileSync(hit.abs));
+        return;
       }
       if (method === 'GET' && pathname === '/api/reports/detail') {
         const rel = url.searchParams.get('path') ?? '';

@@ -1,4 +1,4 @@
-// views-agent.js — 1:1 Ramp #06/#07/#08/#10 多智能体协同编排工作台（MCP + CLI ReAct Tool-Calling，严格零表情符）
+// views-agent.js — 多智能体协同选品对话工作台（严格零表情符、大白话卖家口径）
 import {escHtml, formatAgentText, renderMessageInner} from './agent-cards.js';
 
 const ICONS = {
@@ -18,27 +18,27 @@ const iconSvg = (name, size = 14) =>
 export const AGENTS = [
   {
     id: 'orchestrator',
-    name: '总控编排 Agent',
-    tag: 'ReAct 调度 · 多 Agent 协同',
+    name: 'AI 总控对话',
+    tag: '智能调度 · 多专家协同',
     icon: 'star',
-    placeholder: '粘贴 5 平台商品链接、说明预算，或一句话派发编排任务…',
-    welcomeTitle: '今天派哪位 Agent 协同执行？',
-    welcomeDesc: '基于 MCP + CLI 自主调用工具，共享卖家画像与会话黑板，付费任务须确认才扣积分',
+    placeholder: '粘贴 5 平台商品链接、说明预算，或一句话安排选品与排查任务…',
+    welcomeTitle: '今天想排查什么商品或蓝海机会？',
+    welcomeDesc: '已同步你的卖家画像与选品库记录，免费对话，付费取数前会先报预估并请你确认',
     starters: [
       ['查看我的卖家画像', '看看我现在的卖家画像'],
       ['按画像选 3 个美国蓝海品', '预算10万帮我选美国站3个蓝海品'],
       ['选品库毛利最高的 3 款', '看看选品库里毛利率最高的 3 个商品'],
-      ['跑 0 积分健康体检', '跑一次每日心跳体检'],
+      ['盲挑低竞争蓝海方向', '按我的卖家画像推荐 3 个适合切入的低竞争蓝海方向'],
     ],
   },
   {
     id: 'selection',
-    name: '全平台选品 Agent',
-    tag: '蓝海 6 关 · 5 平台 33 站',
+    name: '全平台选品助手',
+    tag: '亚马逊蓝海 · 5 平台 33 站',
     icon: 'globe',
-    placeholder: '输入平台、站点或预算，例如：美国 3 款、TikTok 达人、Shopee 新加坡…',
-    welcomeTitle: '全平台自动选品编排',
-    welcomeDesc: 'Amazon 美/英/德走隐赚蓝海 6 关，其余站点与平台走真实畅销榜与达人/视频证据',
+    placeholder: '输入平台、国家或预算，例如：美国 3 款、TikTok 达人、Shopee 新加坡…',
+    welcomeTitle: '全平台自动选品',
+    welcomeDesc: 'Amazon 美/英/德走隐赚蓝海闭环，其余站点与平台走实时畅销榜与达人/视频证据',
     starters: [
       ['Amazon 美国站 3 款蓝海品', '预算10万帮我选美国站3个蓝海品'],
       ['TikTok 美国达人选品', 'TikTok 美国站蓝海达人选品'],
@@ -48,12 +48,12 @@ export const AGENTS = [
   },
   {
     id: 'sourcing',
-    name: '核价寻源 Agent',
-    tag: '1688 比价 · CLI 深度数据',
+    name: '核价寻源助手',
+    tag: '1688 比价 · 深度数据核验',
     icon: 'search',
     placeholder: '粘贴商品链接 / ASIN，或输入「1688 搜 关键词」…',
     welcomeTitle: '单品核价与 1688 寻源',
-    welcomeDesc: '串联 1688 同款比价、FBA 头程关税净利精算、CLI 逐日销量与买家高频提问',
+    welcomeDesc: '串联 1688 同款比价、头程关税净利精算、逐日销量与买家高频提问',
     starters: [
       ['深挖示例商品测算净利', '__SAMPLE_ASIN__'],
       ['开启以图搜同款核查', '__SAMPLE_IMG__'],
@@ -63,7 +63,7 @@ export const AGENTS = [
   },
   {
     id: 'patent',
-    name: '专利排雷 Agent',
+    name: '专利排雷助手',
     tag: '外观图搜 · 权利要求 · FTO',
     icon: 'shield',
     placeholder: '输入产品词或 ASIN 排查外观 / 发明专利（仅作初筛参考）…',
@@ -78,12 +78,12 @@ export const AGENTS = [
   },
   {
     id: 'insight',
-    name: '原声诊断 Agent',
-    tag: 'Reddit/Quora · Listing 诊断',
+    name: '原声诊断助手',
+    tag: '海外口碑 · Listing 诊断',
     icon: 'chat',
     placeholder: '输入产品词查看海外真实痛点，或发 ASIN 做 Listing / 差评诊断…',
     welcomeTitle: '买家原声与上架诊断',
-    welcomeDesc: '汇总 Reddit / Quora 讨论、美英德跨国偏好差异与 Listing / 差评 / 广告诊断',
+    welcomeDesc: '汇总海外真实买家吐槽、美英德跨国偏好差异与 Listing / 差评 / 广告诊断',
     starters: [
       ['laundry basket 海外吐槽', 'laundry basket'],
       ['对比美英德雨伞偏好', '对比美英德三国买家偏好 "umbrella"'],
@@ -100,7 +100,6 @@ const AGENT_ALIAS = {
   category: 'orchestrator',
   keyword: 'orchestrator',
 };
-
 const canonAgent = (id) => AGENT_ALIAS[id] || id || 'orchestrator';
 
 function attachImgFallback(container) {
@@ -127,7 +126,7 @@ const STOP_ICON =
 export function createInlineAgent({state, actions, token}) {
   let rootEl = null;
   let activeAgentId = 'orchestrator';
-  let engineLabel = 'MCP · CLI · ReAct Tool-Calling · 对话 0 积分';
+  let engineLabel = '免费对话 · 付费取数前会先确认';
   let busy = false;
   let abortCtrl = null;
   let seq = 0;
@@ -143,35 +142,34 @@ export function createInlineAgent({state, actions, token}) {
   };
   let liveTarget = null;
 
-  const getAgent = (id = activeAgentId) => {
-    const cid = canonAgent(id);
-    return AGENTS.find((a) => a.id === cid) || AGENTS[0];
-  };
+  const getAgent = (id = activeAgentId) => AGENTS.find((a) => a.id === canonAgent(id)) || AGENTS[0];
   const getThread = (id = activeAgentId) => (threads[canonAgent(id)] ??= []);
 
-  function engineTextFromId(id, toolLoop) {
-    if (toolLoop) return id?.startsWith('local:') ? '本地模型 ReAct 在线 · 0 积分' : '云端模型 ReAct 在线 · 0 积分';
-    if (!id) return 'MCP · CLI · ReAct Tool-Calling · 对话 0 积分';
-    if (id.startsWith('local:')) return '本地模型在线 · MCP/CLI 共享 · 0 积分';
-    if (id.startsWith('cloud:')) return '云端模型在线 · MCP/CLI 共享 · 0 积分';
-    return 'MCP · CLI · 本地编排 · 对话 0 积分';
-  }
+  const engineTextFromId = (id) =>
+    !id
+      ? '免费对话 · 付费取数前会先确认'
+      : id.startsWith('local:')
+        ? '本地模型在线 · 免费对话 · 付费取数前先确认'
+        : id.startsWith('cloud:')
+          ? '云端模型在线 · 免费对话 · 付费取数前先确认'
+          : '免费对话 · 付费取数前会先确认';
 
-  function resolvePrompt(raw) {
+  const resolvePrompt = (raw) => {
     const sample = state.products?.[0]?.asin || 'B0GL1VH8S3';
-    if (raw === '__SAMPLE_ASIN__') return `帮我深挖 ${sample}`;
-    if (raw === '__SAMPLE_IMG__') return `帮我深挖 ${sample} 并开启以图找同款`;
-    if (raw === '__SAMPLE_PATENT__') return `核查 ${sample} 专利和侵权风险`;
-    if (raw === '__SAMPLE_DIAG__') return `帮我诊断 ${sample} 的 Listing 和差评`;
-    return raw;
-  }
+    const map = {
+      __SAMPLE_ASIN__: `帮我深挖 ${sample}`,
+      __SAMPLE_IMG__: `帮我深挖 ${sample} 并开启以图找同款`,
+      __SAMPLE_PATENT__: `核查 ${sample} 专利和侵权风险`,
+      __SAMPLE_DIAG__: `帮我诊断 ${sample} 的 Listing 和差评`,
+    };
+    return map[raw] || raw;
+  };
 
   async function hydrateMemory() {
     if (threadsLoaded) return;
     threadsLoaded = true;
     try {
-      const res = await fetch('/api/agent/threads');
-      const data = await res.json();
+      const data = await (await fetch('/api/agent/threads')).json();
       if (!data?.ok) return;
       for (const a of AGENTS) {
         if (Array.isArray(data.threads?.[a.id]) && data.threads[a.id].length && !threads[a.id].length) {
@@ -185,33 +183,8 @@ export function createInlineAgent({state, actions, token}) {
     }
   }
 
-  function syncEmptyLayout() {
-    const main = rootEl?.querySelector('#ag-main');
-    if (!main) return;
-    main.classList.toggle('is-empty', getThread(activeAgentId).length === 0);
-  }
-
-  function bindComposer(scope) {
-    const input = scope.querySelector('#ag-input');
-    const sendBtn = scope.querySelector('#ag-send');
-    if (!input || !sendBtn) return;
-    const autoGrow = () => {
-      input.style.height = 'auto';
-      input.style.height = `${Math.min(112, input.scrollHeight)}px`;
-    };
-    input.addEventListener('input', autoGrow);
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        if (!busy) send(input.value, activeAgentId);
-      }
-    });
-    sendBtn.addEventListener('click', () => {
-      if (busy) abortCtrl?.abort();
-      else send(input.value, activeAgentId);
-    });
-    updateSendBtn();
-  }
+  const syncEmptyLayout = () =>
+    rootEl?.querySelector('#ag-main')?.classList.toggle('is-empty', getThread(activeAgentId).length === 0);
 
   function updateSendBtn() {
     const btn = rootEl?.querySelector('#ag-send');
@@ -221,75 +194,70 @@ export function createInlineAgent({state, actions, token}) {
     btn.innerHTML = busy ? STOP_ICON : SEND_ICON;
   }
 
+  function bindComposer(scope) {
+    const input = scope.querySelector('#ag-input');
+    const sendBtn = scope.querySelector('#ag-send');
+    if (!input || !sendBtn) return;
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = `${Math.min(112, input.scrollHeight)}px`;
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (!busy) send(input.value, activeAgentId);
+      }
+    });
+    sendBtn.addEventListener('click', () => (busy ? abortCtrl?.abort() : send(input.value, activeAgentId)));
+    updateSendBtn();
+  }
+
   function bindInteractions(scope, msgObj = null, threadAgentId = activeAgentId) {
     attachImgFallback(scope);
-    scope
-      .querySelectorAll('[data-ag-starter]')
-      .forEach((b) => b.addEventListener('click', () => send(resolvePrompt(b.dataset.agStarter), activeAgentId)));
-    scope.querySelectorAll('[data-ag-sugg]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const target = canonAgent(b.dataset.agTarget || activeAgentId);
-        if (target !== activeAgentId) selectAgent(target);
-        send(b.dataset.agSugg, target);
-      }),
-    );
-    scope
-      .querySelectorAll('[data-ag-open-profile]')
-      .forEach((b) => b.addEventListener('click', () => actions.openProfileModal?.()));
-    scope
-      .querySelectorAll('[data-ag-goto]')
-      .forEach((b) => b.addEventListener('click', () => actions.switchTab(b.dataset.agGoto)));
-    scope
-      .querySelectorAll('[data-ag-open-report]')
-      .forEach((b) => b.addEventListener('click', () => actions.openReportViewer?.({path: b.dataset.agOpenReport})));
-    scope.querySelectorAll('[data-ag-tune]').forEach((b) =>
-      b.addEventListener('click', () => {
-        state.launcherTab = b.dataset.agTune;
-        actions.switchTab('launcher');
-      }),
-    );
-    scope.querySelectorAll('[data-ag-console]').forEach((b) =>
-      b.addEventListener('click', () => {
-        document.getElementById('console-drawer').hidden = false;
-      }),
-    );
+    const onAll = (sel, fn) =>
+      scope.querySelectorAll(sel).forEach((el) => el.addEventListener('click', (e) => fn(el, e)));
     const findProd = (asin) =>
       msgObj?.cards?.products?.find((x) => x.asin === asin) || (state.products || []).find((x) => x.asin === asin);
-    scope.querySelectorAll('[data-ag-prod]').forEach((card) => {
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('button')) return;
-        const p = findProd(card.dataset.agProd);
-        if (p) actions.openProductModal(p);
-      });
+
+    onAll('[data-ag-starter]', (b) => send(resolvePrompt(b.dataset.agStarter), activeAgentId));
+    onAll('[data-ag-sugg]', (b) => {
+      const target = canonAgent(b.dataset.agTarget || activeAgentId);
+      if (target !== activeAgentId) selectAgent(target);
+      send(b.dataset.agSugg, target);
     });
-    scope.querySelectorAll('[data-ag-detail]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const p = findProd(b.dataset.agDetail);
-        if (p) actions.openProductModal(p);
-      }),
-    );
-    scope.querySelectorAll('[data-ag-dive]').forEach((b) =>
-      b.addEventListener('click', () => {
-        selectAgent('sourcing');
-        send(`帮我深挖 ${b.dataset.agPlat || 'amazon'} ${b.dataset.agSite || 'US'} ${b.dataset.agDive}`, 'sourcing');
-      }),
-    );
-    scope.querySelectorAll('[data-ag-track]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const p = findProd(b.dataset.agTrack);
-        actions.openOutcomeDrawer({asin: b.dataset.agTrack, title: p?.title || '', predicted: {grade: p?.grade || ''}});
-      }),
-    );
-    scope.querySelectorAll('[data-ag-launch]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const target = getThread(threadAgentId).find((x) => x.id === b.dataset.agLaunch);
-        const launch = target?.cards?.launch;
-        if (!launch?.spec) return;
-        liveTarget = {agentId: canonAgent(threadAgentId), msgId: target.id};
-        if (launch.paid) actions.requestLaunch(launch.spec);
-        else actions.startDirect(launch.spec);
-      }),
-    );
+    onAll('[data-ag-open-profile]', () => actions.openProfileModal?.());
+    onAll('[data-ag-goto]', (b) => actions.switchTab(b.dataset.agGoto));
+    onAll('[data-ag-open-report]', (b) => actions.openReportViewer?.({path: b.dataset.agOpenReport}));
+    onAll('[data-ag-tune]', (b) => {
+      state.launcherTab = b.dataset.agTune;
+      actions.switchTab('launcher');
+    });
+    onAll('[data-ag-console]', () => (document.getElementById('console-drawer').hidden = false));
+    onAll('[data-ag-prod]', (card, e) => {
+      if (e.target.closest('button, a')) return;
+      const p = findProd(card.dataset.agProd);
+      if (p) actions.openProductModal(p, 'overview');
+    });
+    onAll('[data-ag-detail]', (b) => {
+      const p = findProd(b.dataset.agDetail);
+      if (p) actions.openProductModal(p, 'overview');
+    });
+    onAll('[data-ag-dive]', (b) => {
+      selectAgent('sourcing');
+      send(`帮我深挖 ${b.dataset.agPlat || 'amazon'} ${b.dataset.agSite || 'US'} ${b.dataset.agDive}`, 'sourcing');
+    });
+    onAll('[data-ag-track]', (b) => {
+      const p = findProd(b.dataset.agTrack);
+      actions.openOutcomeDrawer({asin: b.dataset.agTrack, title: p?.title || '', predicted: {grade: p?.grade || ''}});
+    });
+    onAll('[data-ag-launch]', (b) => {
+      const target = getThread(threadAgentId).find((x) => x.id === b.dataset.agLaunch);
+      const launch = target?.cards?.launch;
+      if (!launch?.spec) return;
+      liveTarget = {agentId: canonAgent(threadAgentId), msgId: target.id};
+      if (launch.paid) actions.requestLaunch(launch.spec);
+      else actions.startDirect(launch.spec);
+    });
   }
 
   function renderRoster() {
@@ -300,28 +268,15 @@ export function createInlineAgent({state, actions, token}) {
       ? `${p.tier?.label || '新手'} · $${Number(p.profile.capitalCapUsd || 500).toLocaleString('en-US')}`
       : '点击配置画像';
     roster.innerHTML = `
-      <div class="ag-roster-title">多智能体编排 · MCP + CLI</div>
+      <div class="ag-roster-title">多智能体协同选品</div>
       <div class="ag-roster-list">
-        ${AGENTS.map((a) => {
-          const hasMsg = getThread(a.id).length > 0;
-          const isActive = a.id === activeAgentId;
-          return `
-            <button type="button" class="ag-roster-item ${isActive ? 'active' : ''}" data-pick-agent="${a.id}" aria-pressed="${isActive}">
-              <span class="ag-roster-icon">${iconSvg(a.icon, 13.5)}</span>
-              <span class="ag-roster-meta">
-                <strong>${escHtml(a.name)}</strong>
-                <span>${escHtml(a.tag)}</span>
-              </span>
-              ${hasMsg ? '<span class="ag-roster-dot" title="有会话记录"></span>' : ''}
-            </button>`;
-        }).join('')}
+        ${AGENTS.map((a) => `<button type="button" class="ag-roster-item ${a.id === activeAgentId ? 'active' : ''}" data-pick-agent="${a.id}" aria-pressed="${a.id === activeAgentId}"><span class="ag-roster-icon">${iconSvg(a.icon, 13.5)}</span><span class="ag-roster-meta"><strong>${escHtml(a.name)}</strong><span>${escHtml(a.tag)}</span></span>${getThread(a.id).length ? '<span class="ag-roster-dot" title="有会话记录"></span>' : ''}</button>`).join('')}
       </div>
       <button type="button" class="ag-blackboard-mini" id="ag-open-profile-side" title="点击编辑全局共享卖家画像">
-        <div class="abm-head"><span>共享黑板记忆</span><span class="abm-edit">编辑</span></div>
+        <div class="abm-head"><span>已同步卖家画像</span><span class="abm-edit">编辑</span></div>
         <div class="abm-val">${escHtml(profLabel)}</div>
-        <div class="abm-sub mono">${blackboard.activeAsin ? `上下文 ${escHtml(blackboard.activeAsin)}` : `默认 ${escHtml(blackboard.activePlatform || 'amazon')} ${escHtml(blackboard.activeSite || 'US')}`}</div>
-      </button>
-    `;
+        <div class="abm-sub mono">${blackboard.activeAsin ? `当前关注 ${escHtml(blackboard.activeAsin)}` : `默认 ${escHtml(blackboard.activePlatform || 'amazon')} ${escHtml(blackboard.activeSite || 'US')}`}</div>
+      </button>`;
     roster.querySelectorAll('[data-pick-agent]').forEach((b) =>
       b.addEventListener('click', () => {
         actions.tick?.();
@@ -340,22 +295,9 @@ export function createInlineAgent({state, actions, token}) {
     const list = getThread(ag.id);
     syncEmptyLayout();
     if (!list.length) {
-      body.innerHTML = `
-        <div class="ag-empty-head">
-          <div class="ag-empty-mark" aria-hidden="true">${iconSvg('star', 18)}</div>
-          <h2>${escHtml(ag.welcomeTitle)}</h2>
-          <p>${escHtml(ag.welcomeDesc)}</p>
-        </div>`;
+      body.innerHTML = `<div class="ag-empty-head"><div class="ag-empty-mark" aria-hidden="true">${iconSvg('star', 18)}</div><h2>${escHtml(ag.welcomeTitle)}</h2><p>${escHtml(ag.welcomeDesc)}</p></div>`;
       if (startersSlot) {
-        startersSlot.innerHTML = `
-          <div class="ag-starter-pills">
-            ${ag.starters
-              .map(
-                ([title, prompt]) =>
-                  `<button type="button" class="ag-starter-pill" data-ag-starter="${escHtml(prompt)}"><span>${escHtml(title)}</span><span class="ag-pill-arrow" aria-hidden="true">→</span></button>`,
-              )
-              .join('')}
-          </div>`;
+        startersSlot.innerHTML = `<div class="ag-starter-pills">${ag.starters.map(([title, prompt]) => `<button type="button" class="ag-starter-pill" data-ag-starter="${escHtml(prompt)}"><span>${escHtml(title)}</span><span class="ag-pill-arrow" aria-hidden="true">→</span></button>`).join('')}</div>`;
         bindInteractions(startersSlot, null, ag.id);
       }
       return;
@@ -374,11 +316,10 @@ export function createInlineAgent({state, actions, token}) {
   function renderStudio() {
     if (!rootEl) return;
     const ag = getAgent();
-    const isEmpty = getThread(ag.id).length === 0;
     rootEl.innerHTML = `
       <div class="agent-studio">
-        <aside class="ag-roster" id="ag-roster" aria-label="多智能体团队"></aside>
-        <section class="ag-main ${isEmpty ? 'is-empty' : ''}" id="ag-main">
+        <aside class="ag-roster" id="ag-roster" aria-label="多智能体协同选品"></aside>
+        <section class="ag-main ${getThread(ag.id).length === 0 ? 'is-empty' : ''}" id="ag-main">
           <header class="ag-stage-head">
             <div class="ag-head-brand">
               <span class="ag-head-ico" aria-hidden="true">${iconSvg(ag.icon, 14)}</span>
@@ -386,11 +327,7 @@ export function createInlineAgent({state, actions, token}) {
               <span class="ag-head-sep">·</span>
               <span class="ag-subtitle" id="ag-engine-label">${escHtml(engineLabel)}</span>
             </div>
-            <div class="ask-row" style="gap:5px">
-              <button type="button" class="btn btn-sm btn-link-quiet" data-ag-goto="overview">指挥台</button>
-              <button type="button" class="btn btn-sm btn-link-quiet" data-ag-goto="launcher">编排流水线</button>
-              <button type="button" class="btn btn-sm btn-ghost" id="ag-new-chat">清空会话</button>
-            </div>
+            <div class="ask-row" style="gap:5px"><button type="button" class="btn btn-sm btn-ghost" id="ag-new-chat">清空会话</button></div>
           </header>
           <div class="ag-content-wrap">
             <div class="ag-stream" id="ag-scroll"><div class="ag-stream-inner" id="ag-body"></div></div>
@@ -400,7 +337,7 @@ export function createInlineAgent({state, actions, token}) {
                   <textarea class="ag-input" id="ag-input" rows="1" placeholder="${escHtml(ag.placeholder)}"></textarea>
                   <button type="button" class="ag-send-btn" id="ag-send" aria-label="发送消息">${SEND_ICON}</button>
                 </div>
-                <div class="ag-disclaimer">对话 0 积分 · 会话本地持久化 · 付费任务须确认才扣分 · 专利初筛非法律意见</div>
+                <div class="ag-disclaimer">免费对话（0 积分）· 会话自动保存 · 付费取数前会先确认 · 专利初筛不构成法律意见</div>
               </div>
             </div>
             <div class="ag-starters-slot" id="ag-starters-slot"></div>
@@ -408,9 +345,6 @@ export function createInlineAgent({state, actions, token}) {
         </section>
       </div>`;
     rootEl.querySelector('#ag-new-chat').addEventListener('click', reset);
-    rootEl
-      .querySelectorAll('[data-ag-goto]')
-      .forEach((b) => b.addEventListener('click', () => actions.switchTab(b.dataset.agGoto)));
     actions.syncNavSub?.(activeAgentId);
     renderRoster();
     bindComposer(rootEl);
@@ -486,7 +420,7 @@ export function createInlineAgent({state, actions, token}) {
           aiMsg.trace = payload?.trace || aiMsg.trace;
           aiMsg.cards = payload?.cards || aiMsg.cards;
           aiMsg.suggestions = payload?.suggestions || [];
-          engineLabel = engineTextFromId(payload?.engine, payload?.toolLoop);
+          engineLabel = engineTextFromId(payload?.engine);
           const el = rootEl?.querySelector('#ag-engine-label');
           if (el) el.textContent = engineLabel;
           patchMessage(aiMsg, targetAgentId);
@@ -547,7 +481,7 @@ export function createInlineAgent({state, actions, token}) {
       aiMsg.text =
         err?.name === 'AbortError'
           ? aiMsg.text || '已停止回答。'
-          : `暂时没连上编排服务：${err?.message || '请稍后重试'}`;
+          : `暂时没连上对话服务：${err?.message || '请稍后重试'}`;
       patchMessage(aiMsg, targetAgentId);
     } finally {
       busy = false;
@@ -587,7 +521,7 @@ export function createInlineAgent({state, actions, token}) {
       );
     } catch (err) {
       aiMsg.streaming = false;
-      aiMsg.text = `回流解读失败：${err?.message || '请去选品库→分析档案查看'}`;
+      aiMsg.text = `结果解读失败：${err?.message || '请去选品库→选品报告查看'}`;
       patchMessage(aiMsg, targetAgentId);
     } finally {
       busy = false;
@@ -607,12 +541,10 @@ export function createInlineAgent({state, actions, token}) {
     actions.syncNavSub?.(activeAgentId);
     if (state.tab === 'agent' && rootEl) renderStudio();
   }
-  function refreshMeta() {
+  const refreshMeta = () => {
     if (state.tab === 'agent' && rootEl) renderRoster();
-  }
-  function focusInput() {
-    window.setTimeout(() => rootEl?.querySelector('#ag-input')?.focus(), 30);
-  }
+  };
+  const focusInput = () => window.setTimeout(() => rootEl?.querySelector('#ag-input')?.focus(), 30);
   async function reset() {
     if (busy) abortCtrl?.abort();
     threads[activeAgentId] = [];

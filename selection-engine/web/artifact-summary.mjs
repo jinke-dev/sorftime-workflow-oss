@@ -372,7 +372,7 @@ export function summarizeArtifactFile({outRoot, relPath}) {
   return null;
 }
 
-function collectCandidatePaths(outRoot) {
+function collectCandidatePaths(outRoot, {includeHeartbeat = true} = {}) {
   const rows = [];
   const push = (abs, priority) => rows.push({abs, mtime: mtimeOf(abs), priority});
   for (const dir of ['dive', 'stage', 'market']) {
@@ -393,19 +393,21 @@ function collectCandidatePaths(outRoot) {
       }
     }
   }
-  const hbDir = join(outRoot, 'heartbeat');
-  for (const f of safeReaddir(hbDir)) {
-    if (f.isFile() && f.name.endsWith('.md')) push(join(hbDir, f.name), 'heartbeat');
+  if (includeHeartbeat) {
+    const hbDir = join(outRoot, 'heartbeat');
+    for (const f of safeReaddir(hbDir)) {
+      if (f.isFile() && f.name.endsWith('.md')) push(join(hbDir, f.name), 'heartbeat');
+    }
   }
   rows.sort((a, b) => b.mtime - a.mtime);
   return rows;
 }
 
-/** 扫描 out/ 下所有结构化分析档案（dive / stage / market / heartbeat），供「选品库 → 分析档案」卡片展示 */
-export function scanArtifactDossiers({outRoot, limit = 60} = {}) {
+/** 扫描 out/ 下所有结构化分析档案（dive / stage / market；Web 端默认传 includeHeartbeat: false 过滤心跳） */
+export function scanArtifactDossiers({outRoot, limit = 80, includeHeartbeat = true} = {}) {
   if (!outRoot || !existsSync(outRoot)) return [];
   const out = [];
-  for (const item of collectCandidatePaths(outRoot)) {
+  for (const item of collectCandidatePaths(outRoot, {includeHeartbeat})) {
     const rel = toSlash(relative(outRoot, item.abs));
     const sum = summarizeArtifactFile({outRoot, relPath: rel});
     if (sum) out.push({...sum, id: rel});

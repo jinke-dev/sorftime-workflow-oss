@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/styles-gallery.css" />
     <link rel="stylesheet" href="/styles-agent.css" />
     <link rel="stylesheet" href="/styles-report.css" />
+    <link rel="stylesheet" href="/styles-workbench.css" />
   </head>
   <body>
     <div class="app-shell">
@@ -63,27 +64,8 @@
               <span class="rail-label">指挥台</span>
             </button>
 
-            <div class="nav-group" data-group="agent">
-              <button class="nav-item" type="button" data-tab="agent">
-                <svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M12 3C13 8 16 11 21 12C16 13 13 16 12 21C11 16 8 13 3 12C8 11 11 8 12 3Z"
-                    stroke="currentColor"
-                    stroke-width="1.35"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <span class="rail-label">Agent 团队</span>
-              </button>
-              <div class="nav-sub-list" aria-label="Agent 快捷入口">
-                <button class="nav-sub-item" type="button" data-agent-pick="orchestrator">总控编排</button>
-                <button class="nav-sub-item" type="button" data-agent-pick="selection">全平台选品</button>
-                <button class="nav-sub-item" type="button" data-agent-pick="patent">专利排雷</button>
-              </div>
-            </div>
-
-            <div class="nav-group" data-group="launcher">
-              <button class="nav-item" type="button" data-tab="launcher">
+            <div class="nav-group" data-group="workflow">
+              <button class="nav-item" type="button" data-tab="workflow">
                 <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path
                     d="M10 3 16.5 6.6v6.8L10 17l-6.5-3.6V6.6L10 3Z"
@@ -98,12 +80,13 @@
                     opacity="0.6"
                   />
                 </svg>
-                <span class="rail-label">自动流水线</span>
+                <span class="rail-label">AI 选品工作流</span>
               </button>
-              <div class="nav-sub-list" aria-label="流水线通道快捷入口">
-                <button class="nav-sub-item" type="button" data-launcher-tab="blueocean">蓝海编排</button>
-                <button class="nav-sub-item" type="button" data-launcher-tab="crossplatform">5 平台编排</button>
-                <button class="nav-sub-item" type="button" data-launcher-tab="dive">单品深挖</button>
+              <div class="nav-sub-list" aria-label="AI 选品工作流子项">
+                <button class="nav-sub-item" type="button" data-wf-sub="chat">AI 总控对话</button>
+                <button class="nav-sub-item" type="button" data-wf-sub="blueocean">亚马逊蓝海</button>
+                <button class="nav-sub-item" type="button" data-wf-sub="crossplatform">全平台选品</button>
+                <button class="nav-sub-item" type="button" data-wf-sub="dive">单品核价排雷</button>
               </div>
             </div>
 
@@ -120,23 +103,18 @@
               </button>
               <div class="nav-sub-list" aria-label="选品库快捷入口">
                 <button class="nav-sub-item" type="button" data-hub-mode="gallery">精选商品</button>
-                <button class="nav-sub-item" type="button" data-hub-mode="batches">历史报告</button>
+                <button class="nav-sub-item" type="button" data-hub-mode="batches">选品报告</button>
                 <button class="nav-sub-item" type="button" data-hub-mode="live">实盘追踪</button>
               </div>
             </div>
           </nav>
 
           <div class="rail-footer" aria-live="polite">
-            <button class="rail-util" id="pill-system" type="button" data-goto="config" title="查看并配置 MCP / CLI / AI">
-              <span class="beacon" id="system-beacon" data-state="unknown"></span>
-              <span class="rail-label" id="tele-system">检测中</span>
-            </button>
-
             <button
               class="rail-util"
               id="btn-seller-profile"
               type="button"
-              title="配置全局共享卖家能力画像（一次配置，5 位 Agent 与流水线共用）"
+              title="配置全局共享卖家能力画像（一次配置，多模块共用）"
             >
               <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <circle cx="10" cy="6.8" r="2.8" stroke="currentColor" stroke-width="1.25" />
@@ -177,7 +155,7 @@
               <strong class="rail-val" id="console-count">0</strong>
             </button>
 
-            <button class="nav-item rail-settings" type="button" data-tab="config">
+            <button class="nav-item rail-settings" type="button" data-tab="config" title="系统状态与密钥设置">
               <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <circle cx="10" cy="10" r="2.4" stroke="currentColor" stroke-width="1.25" />
                 <path
@@ -188,6 +166,7 @@
                 />
               </svg>
               <span class="rail-label">设置</span>
+              <span class="beacon rail-beacon-end" id="system-beacon" data-state="unknown" title="检测通道中"></span>
             </button>
           </div>
         </aside>
@@ -210,7 +189,7 @@
           <button class="btn btn-sm btn-ghost" id="btn-close-console" type="button">收起</button>
         </div>
       </div>
-      <pre class="console-body mono" id="console-body">暂无运行中的任务。点击启动工作流或每日心跳即可查看实时输出。</pre>
+      <pre class="console-body mono" id="console-body">暂无运行中的任务。点击启动选品工作流即可查看实时输出。</pre>
     </aside>
 
     <dialog class="modal-glass" id="confirm-modal" aria-labelledby="confirm-title">
@@ -256,6 +235,8 @@
       </div>
       <div class="modal-body" id="profile-modal-body"></div>
     </dialog>
+
+    <div id="product-drawer-host"></div>
 
     <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 

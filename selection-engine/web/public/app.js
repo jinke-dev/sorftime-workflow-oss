@@ -1,22 +1,25 @@
-// app.js — 黑曜石极光指挥舱主控制器（极简可视化状态胶囊 / 6 节点能量管线 / 零干扰 SSE 联动）
+// app.js — Sorftime 指挥台主控制器（导航路由 / 右滑抽屉 / 中文确认弹窗 / 实时 SSE 执行流）
 import {animateNumber, initAuroraFx, playPhaseChime, playTick, setFxState, triggerFxPulse} from './fx-canvas.js';
 import {
+  CMD_LABELS,
   PIPELINE_NODES,
   bindOverviewTable,
+  buildConfirmPreviewHtml,
   buildOverviewHtml,
   classifyStreamLine,
   getNodeFocusRatio,
-  renderPipelineHtml,
   renderVisualStatusBar,
 } from './stage-stream.js';
+import {openProductDrawer} from './product-drawer.js';
 import {renderLauncherView} from './views-launcher.js';
 import {renderConfigView, renderOutcomeDrawerForm} from './views-data.js';
-import {renderProductDossierModal, renderProductHubView} from './views-products.js';
+import {renderProductHubView} from './views-products.js';
 import {renderReportViewer} from './views-report-viewer.js';
 import {renderProfileModal} from './views-profile-modal.js';
 import {createInlineAgent} from './views-agent.js';
 
 const TOKEN = document.querySelector('meta[name="sorftime-token"]')?.content || '';
+const byId = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -26,9 +29,8 @@ const esc = (s) =>
 
 const state = {
   tab: 'overview',
+  lastWorkflowTab: 'agent',
   launcherTab: 'blueocean',
-  reportFilter: 'all',
-  selectedReportId: null,
   audio: false,
   status: null,
   catalog: null,
@@ -36,6 +38,8 @@ const state = {
   products: [],
   artifacts: [],
   artifactKind: 'all',
+  reportSubTab: 'batches',
+  showZeroBatches: false,
   profileInfo: null,
   hubMode: 'gallery',
   productViewMode: 'gallery',
@@ -50,7 +54,7 @@ const state = {
   lastDoneJob: null,
   scoreboard: null,
   balance: null,
-  askUtterance: '预算10万元帮我选亚马逊美国站蓝海品',
+  askUtterance: '',
   pendingSpec: null,
   activeJobId: null,
   activeStream: null,
@@ -61,17 +65,14 @@ const state = {
   streamMode: 'idle',
   streamTitle: '',
   streamTone: 'info',
-  streamBadges: [],
-  streamPlan: null,
   streamOutputReady: false,
-  demoRunner: null,
 };
 
 const toast = (msg) => {
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
-  document.getElementById('toast-stack').appendChild(el);
+  byId('toast-stack').appendChild(el);
   window.setTimeout(() => el.remove(), 3200);
 };
 
@@ -86,41 +87,6 @@ async function api(path, opts = {}) {
 
 const tick = () => playTick(state.audio);
 
-function updateTelemetry() {
-  const st = state.status;
-  if (!st) return;
-  const beacon = document.getElementById('system-beacon');
-  const text = document.getElementById('tele-system');
-  if (beacon && text) {
-    beacon.dataset.state = st.mcp?.configured ? 'ok' : 'warn';
-    text.textContent = st.mcp?.configured ? '系统在线' : '待配密钥';
-  }
-  const {ready, total} = readinessInfo();
-  const guideText = document.getElementById('rail-setup-text');
-  const guideFill = document.getElementById('rail-setup-fill');
-  if (guideText) {
-    guideText.textContent =
-      ready === total ? `${ready}/${total} · MCP 与 CLI 已就绪` : `${ready}/${total} · 点击补齐连接`;
-  }
-  if (guideFill) {
-    guideFill.style.width = `${Math.round((ready / Math.max(1, total)) * 100)}%`;
-    guideFill.classList.toggle('is-warn', ready < total);
-  }
-}
-
-function updateProfileBadge() {
-  const el = document.getElementById('tele-profile');
-  if (!el) return;
-  const info = state.profileInfo;
-  if (!info?.profile) {
-    el.textContent = '默认';
-    return;
-  }
-  const usd = Number(info.profile.capitalCapUsd) || 500;
-  const cap = usd >= 1000 ? `$${(usd / 1000).toFixed(usd % 1000 ? 1 : 0)}k` : `$${usd}`;
-  el.textContent = `${info.tier?.label || '新手'} · ${cap}`;
-}
-
 function readinessInfo() {
   const st = state.status || {};
   const checks = [
@@ -133,47 +99,50 @@ function readinessInfo() {
   return {ready: checks.filter(Boolean).length, total: checks.length};
 }
 
-function pushBadges(newBadges = [], severity = 'info') {
-  for (const b of newBadges) {
-    if (!state.streamBadges.some((x) => x.text === b.text)) {
-      state.streamBadges.push(b);
-    }
+function updateTelemetry() {
+  const st = state.status;
+  if (!st) return;
+  const {ready, total} = readinessInfo();
+  const beacon = byId('system-beacon');
+  if (beacon) {
+    beacon.dataset.state = st.mcp?.configured ? 'ok' : 'warn';
+    beacon.title = st.mcp?.configured ? `系统在线 (${ready}/${total})` : `待配密钥 (${ready}/${total})`;
   }
-  if (state.streamBadges.length > 4) state.streamBadges = state.streamBadges.slice(-4);
-  if (severity === 'alert' || severity === 'warn' || severity === 'pass') state.streamTone = severity;
-  syncStatusBarDom();
+  const guideEl = byId('rail-setup-guide');
+  if (guideEl) guideEl.hidden = ready === total;
+  const guideText = byId('rail-setup-text');
+  const guideFill = byId('rail-setup-fill');
+  if (guideText)
+    guideText.textContent = ready === total ? `${ready}/${total} · 通道已就绪` : `${ready}/${total} · 点击补齐密钥连接`;
+  if (guideFill) {
+    guideFill.style.width = `${Math.round((ready / Math.max(1, total)) * 100)}%`;
+    guideFill.classList.toggle('is-warn', ready < total);
+  }
 }
 
-function syncPipelineDom() {
-  const slot = document.getElementById('pipeline-slot');
-  if (!slot) return;
-  slot.innerHTML = renderPipelineHtml({
-    activeIndex: state.activeNode,
-    completedMax: state.completedMax,
-    nodeStates: state.nodeStates,
-    running: state.jobRunning || state.streamMode === 'demo',
-  });
-  slot.querySelectorAll('[data-node-idx]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.nodeIdx);
-      state.activeNode = idx;
-      setFxState({...getNodeFocusRatio(idx)});
-      tick();
-      if (!state.jobRunning && state.streamMode !== 'demo') {
-        state.streamMode = 'idle';
-        state.streamTitle = '';
-        state.streamTone = 'info';
-        state.streamBadges = [];
-        state.streamPlan = null;
-        syncStatusBarDom();
-      }
-      syncPipelineDom();
-    });
-  });
+function updateProfileBadge() {
+  const el = byId('tele-profile');
+  if (!el) return;
+  const info = state.profileInfo;
+  if (!info?.profile) {
+    el.textContent = '默认';
+    return;
+  }
+  const usd = Number(info.profile.capitalCapUsd) || 500;
+  const cap = usd >= 1000 ? `$${(usd / 1000).toFixed(usd % 1000 ? 1 : 0)}k` : `$${usd}`;
+  el.textContent = `${info.tier?.label || '新手'} · ${cap}`;
+}
+
+function updateNavCount() {
+  const badge = byId('nav-products-count');
+  if (!badge) return;
+  const n = state.products.length;
+  badge.hidden = n <= 0;
+  badge.textContent = String(n);
 }
 
 function syncStatusBarDom() {
-  const slot = document.getElementById('stream-strip');
+  const slot = byId('stream-strip');
   if (!slot) return;
   const node = PIPELINE_NODES[state.activeNode] || PIPELINE_NODES[0];
   slot.innerHTML = renderVisualStatusBar({
@@ -182,129 +151,54 @@ function syncStatusBarDom() {
     activeNode: state.activeNode,
     completedMax: state.completedMax,
     nodeStates: state.nodeStates,
-    badges: state.streamBadges,
-    title: state.streamTitle,
-    planData: state.streamPlan,
+    title: state.streamTitle || node.desc,
     canOpenReport: state.streamOutputReady,
   });
-  const stopBtn = slot.querySelector('#btn-stop-demo');
-  if (stopBtn) stopBtn.onclick = stopDemoStream;
-  const planBtn = slot.querySelector('#btn-plan-go');
-  if (planBtn) {
-    planBtn.onclick = () => {
-      const firstProg = state.streamPlan?.steps?.[0]?.stage?.program;
-      state.launcherTab = ['blueocean', 'dive', 'select', 'stage', 'market'].includes(firstProg)
-        ? firstProg
-        : 'blueocean';
-      switchTab('launcher');
-    };
-  }
   const repBtn = slot.querySelector('#btn-stream-report');
   if (repBtn) repBtn.onclick = () => switchTab('reports');
   const logsBtn = slot.querySelector('#btn-live-logs');
-  if (logsBtn) logsBtn.onclick = () => (document.getElementById('console-drawer').hidden = false);
-  const jumpBtn = slot.querySelector('#btn-node-jump');
-  if (jumpBtn) {
-    jumpBtn.onclick = () => {
-      if (node.tab === 'reports') switchTab('reports');
-      else {
-        state.launcherTab = node.tab;
-        switchTab('launcher');
-      }
-    };
-  }
-}
-
-function stopDemoStream() {
-  state.demoRunner?.stop();
-  state.demoRunner = null;
-  if (state.streamMode === 'demo') {
-    Object.assign(state, {
-      streamMode: 'idle',
-      streamTitle: '',
-      streamTone: 'info',
-      streamBadges: [],
-      nodeStates: {},
-      completedMax: Math.max(0, state.activeNode - 1),
-    });
-    setFxState({mode: 'idle', ...getNodeFocusRatio(state.activeNode)});
-    syncPipelineDom();
-    syncStatusBarDom();
-  }
-}
-
-function updateNavCount() {
-  const badge = document.getElementById('nav-products-count');
-  if (!badge) return;
-  const n = state.products.length;
-  badge.hidden = n <= 0;
-  badge.textContent = String(n);
+  if (logsBtn) logsBtn.onclick = () => (byId('console-drawer').hidden = false);
 }
 
 function renderOverview(root) {
-  const {ready, total} = readinessInfo();
-  root.innerHTML = buildOverviewHtml({
-    askUtterance: state.askUtterance,
-    balance: state.balance,
-    reports: state.reports,
-    products: state.products,
-    productsCount: state.products.length,
-    jobRunning: state.jobRunning,
-    ready,
-    total,
-  });
-  syncPipelineDom();
+  root.innerHTML = buildOverviewHtml({products: state.products, productsCount: state.products.length});
   syncStatusBarDom();
   bindOverviewTable(root, state.products, actions);
-  root.querySelector('#card-balance-check')?.addEventListener('click', () => actions.refreshBalance());
-  root.querySelector('#dock-ops')?.addEventListener('click', () => {
-    if (state.jobRunning) document.getElementById('console-drawer').hidden = false;
-    else actions.startDirect({command: 'heartbeat', flags: {}});
-  });
   root.querySelector('#ask-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const val = root.querySelector('#ask-input').value.trim();
+    const val = root.querySelector('#ask-input')?.value.trim() || '';
     state.askUtterance = val;
     actions.askAgent(val || '按当前画像帮我选 3 个亚马逊美国站蓝海品');
   });
 }
 
 function attachConsole(job) {
-  stopDemoStream();
-  const body = document.getElementById('console-body');
-  const cancelBtn = document.getElementById('btn-cancel-job');
-  const outBtn = document.getElementById('btn-open-output');
-  const b1 = document.getElementById('console-beacon');
-  const b2 = document.getElementById('drawer-beacon');
+  const body = byId('console-body');
+  const cancelBtn = byId('btn-cancel-job');
+  const outBtn = byId('btn-open-output');
+  const b1 = byId('console-beacon');
+  const b2 = byId('drawer-beacon');
   if (state.activeStream) state.activeStream.close();
+  const cmdTitle = CMD_LABELS[job.command] || job.command;
   Object.assign(state, {
     activeJobId: job.id,
     jobRunning: true,
     streamMode: 'live',
-    streamTitle: `${job.command} 执行中`,
+    streamTitle: `${cmdTitle}执行中`,
     streamTone: 'info',
-    streamBadges: [],
-    streamPlan: null,
     streamOutputReady: false,
     nodeStates: {},
     completedMax: -1,
     activeNode: job.command === 'dive' ? 3 : 0,
   });
-  // 默认不强弹黑框终端抽屉，保持主视觉纯净；顶栏 >_ 点亮脉冲，用户可随时点击查看详情
-  document.getElementById('console-job-label').textContent = `${job.command} · ${job.id}`;
+  byId('console-job-label').textContent = `${cmdTitle} · ${job.id}`;
   body.textContent = `$ ${job.cliPreview}\n`;
   cancelBtn.hidden = false;
   outBtn.hidden = true;
   b1.dataset.state = 'running';
   b2.dataset.state = 'running';
   setFxState({mode: 'running', ...getNodeFocusRatio(state.activeNode)});
-  agent.syncJobEvent({
-    command: job.command,
-    status: 'running',
-    activeNode: state.activeNode,
-    title: `${job.command} 执行中`,
-  });
-  syncPipelineDom();
+  agent.syncJobEvent({command: job.command, status: 'running', activeNode: state.activeNode, title: state.streamTitle});
   syncStatusBarDom();
 
   let lineCount = 0;
@@ -312,8 +206,7 @@ function attachConsole(job) {
   state.activeStream = es;
   es.addEventListener('line', (e) => {
     const line = JSON.parse(e.data);
-    lineCount += 1;
-    document.getElementById('console-count').textContent = String(lineCount);
+    byId('console-count').textContent = String(++lineCount);
     body.textContent += `${line.text}\n`;
     body.scrollTop = body.scrollHeight;
     const info = classifyStreamLine(line.text, job.command);
@@ -326,15 +219,14 @@ function attachConsole(job) {
         command: job.command,
         status: 'running',
         activeNode: state.activeNode,
-        title: `${job.command} 执行中`,
+        title: state.streamTitle,
       });
-      syncPipelineDom();
+      syncStatusBarDom();
     }
     if (info.severity === 'alert' || info.severity === 'warn') {
       triggerFxPulse(info.severity);
       playPhaseChime(state.audio, info.severity);
     }
-    if (info.badges.length) pushBadges(info.badges, info.severity);
   });
   es.addEventListener('done', async (e) => {
     const done = JSON.parse(e.data);
@@ -343,10 +235,11 @@ function attachConsole(job) {
     state.streamMode = 'done';
     cancelBtn.hidden = true;
     const ok = done.status === 'completed';
+    const doneLabel = CMD_LABELS[done.command] || done.command;
     b1.dataset.state = ok ? 'ok' : 'bad';
     b2.dataset.state = ok ? 'ok' : 'bad';
     body.textContent += `\n[${done.status}] exit=${done.exitCode ?? '-'}\n`;
-    state.streamTitle = `${done.command} ${ok ? '已完成' : '已中止'}`;
+    state.streamTitle = `${doneLabel}${ok ? '已完成' : '已中止'}`;
     state.streamTone = ok ? 'pass' : 'alert';
     if (ok) {
       state.activeNode = 5;
@@ -357,7 +250,7 @@ function attachConsole(job) {
     setFxState({mode: 'idle', ...getNodeFocusRatio(state.activeNode)});
     state.streamOutputReady = Boolean(done.output?.htmlPath || done.output?.mdPath || done.output?.jsonPath || ok);
     state.lastDoneJob = done;
-    toast(ok ? `${done.command} 执行完成，正在汇总结果` : `${done.command} 已结束`);
+    toast(ok ? `${doneLabel}已完成，正在汇总结果` : `${doneLabel}已结束`);
     await Promise.all([actions.reloadReports(), actions.reloadScoreboard()]);
     if (done.output?.htmlPath || done.output?.jsonPath) {
       const rawOut = String(done.output?.jsonPath || done.output?.htmlPath || '').replace(/\\/g, '/');
@@ -366,7 +259,6 @@ function attachConsole(job) {
       outBtn.hidden = false;
       outBtn.onclick = () => actions.openReportViewer({path: relOut});
     }
-    syncPipelineDom();
     syncStatusBarDom();
     if (state.tab === 'launcher') renderCurrent();
     agent.syncJobEvent({
@@ -375,16 +267,13 @@ function attachConsole(job) {
       activeNode: ok ? 5 : state.activeNode,
       title: state.streamTitle,
     });
-    if (ok && agent.hasLiveTarget?.()) {
-      agent.triggerReadback({job: done});
-    }
+    if (ok && agent.hasLiveTarget?.()) agent.triggerReadback({job: done});
   });
 }
 
-const confirmModal = document.getElementById('confirm-modal');
-const outcomeDrawer = document.getElementById('outcome-drawer');
-const productModal = document.getElementById('product-modal');
-const profileModal = document.getElementById('profile-modal');
+const confirmModal = byId('confirm-modal');
+const outcomeDrawer = byId('outcome-drawer');
+const profileModal = byId('profile-modal');
 
 const actions = {
   esc,
@@ -394,11 +283,8 @@ const actions = {
     try {
       const res = await api('/api/balance');
       state.balance = res.creditLeft;
-      animateNumber(document.getElementById('tele-balance'), res.creditLeft);
-      const ov = document.getElementById('ov-balance');
-      if (ov) animateNumber(ov, res.creditLeft);
+      animateNumber(byId('tele-balance'), res.creditLeft);
       toast(`当前余额 ${res.creditLeft.toLocaleString('en-US')} 积分`);
-      if (state.tab === 'overview') renderCurrent();
     } catch (err) {
       toast(`查余额失败：${err.message}`);
     }
@@ -452,8 +338,7 @@ const actions = {
   },
   async parseLink(input) {
     try {
-      const res = await api('/api/link-parse', {method: 'POST', body: JSON.stringify({input})});
-      return res.parsed;
+      return (await api('/api/link-parse', {method: 'POST', body: JSON.stringify({input})})).parsed;
     } catch {
       return null;
     }
@@ -477,9 +362,7 @@ const actions = {
     try {
       const res = await api(`/api/reports/detail?${qs}`);
       if (state.tab !== 'report-viewer') state.activeReportReturnTab = state.tab;
-      state.activeReport = res.report;
-      state.reportTabKey = null;
-      state.tab = 'report-viewer';
+      Object.assign(state, {activeReport: res.report, reportTabKey: null, tab: 'report-viewer'});
       document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === 'reports'));
       syncSubNavActive();
       renderCurrent();
@@ -488,9 +371,9 @@ const actions = {
       toast(`打开报告失败：${err.message}`);
     }
   },
-  openProductModal(item) {
+  openProductModal(item, initialTab = 'overview') {
     tick();
-    renderProductDossierModal(productModal, item, esc, actions);
+    openProductDrawer(item, {esc, actions, initialTab});
   },
   jumpToDive(asin, site = 'US', platform = 'amazon') {
     state.pendingDive = {asin, site, platform};
@@ -502,15 +385,10 @@ const actions = {
     state.launcherTab = 'blueocean';
     switchTab('launcher');
   },
-  syncNavSub(agentId = null) {
-    syncSubNavActive(agentId);
-  },
-  switchTab(tab) {
-    switchTab(tab);
-  },
+  syncNavSub: (agentId = null) => syncSubNavActive(agentId),
+  switchTab: (tab) => switchTab(tab),
   askAgent(text = '', agentId = null) {
     tick();
-    stopDemoStream();
     if (agentId) agent.selectAgent(agentId);
     switchTab('agent');
     syncSubNavActive(agentId || null);
@@ -520,14 +398,12 @@ const actions = {
   setBalance(creditLeft) {
     if (creditLeft == null || !Number.isFinite(Number(creditLeft))) return;
     state.balance = Number(creditLeft);
-    const topEl = document.getElementById('tele-balance');
-    if (topEl) animateNumber(topEl, state.balance);
-    const ovEl = document.getElementById('ov-balance');
-    if (ovEl) animateNumber(ovEl, state.balance);
+    const el = byId('tele-balance');
+    if (el) animateNumber(el, state.balance);
   },
   async reloadScoreboard() {
     state.scoreboard = await api('/api/scoreboard');
-    if (state.tab === 'scoreboard' || state.tab === 'overview') renderCurrent();
+    if ((state.tab === 'reports' && state.hubMode === 'live') || state.tab === 'overview') renderCurrent();
   },
   async saveConfig(url, payload) {
     tick();
@@ -544,7 +420,7 @@ const actions = {
     try {
       const res = await api('/api/config/test-mcp', {method: 'POST', body: '{}'});
       state.balance = res.creditLeft;
-      animateNumber(document.getElementById('tele-balance'), res.creditLeft);
+      animateNumber(byId('tele-balance'), res.creditLeft);
       triggerFxPulse('pass');
       toast(`MCP 正常 · 余额 ${res.creditLeft.toLocaleString('en-US')}`);
     } catch (err) {
@@ -554,16 +430,14 @@ const actions = {
   },
   async generateHtml(dirRel) {
     try {
-      const res = await api('/api/reports/generate-html', {method: 'POST', body: JSON.stringify({dirRel})});
-      attachConsole(res.job);
+      attachConsole((await api('/api/reports/generate-html', {method: 'POST', body: JSON.stringify({dirRel})})).job);
     } catch (err) {
       toast(err.message);
     }
   },
   async scoreboardAction(action) {
     try {
-      const res = await api(`/api/scoreboard/${action}`, {method: 'POST', body: '{}'});
-      attachConsole(res.job);
+      attachConsole((await api(`/api/scoreboard/${action}`, {method: 'POST', body: '{}'})).job);
     } catch (err) {
       toast(err.message);
     }
@@ -571,8 +445,7 @@ const actions = {
   async startDirect(spec) {
     tick();
     try {
-      const res = await api('/api/jobs/start', {method: 'POST', body: JSON.stringify(spec)});
-      attachConsole(res.job);
+      attachConsole((await api('/api/jobs/start', {method: 'POST', body: JSON.stringify(spec)})).job);
     } catch (err) {
       toast(err.message);
     }
@@ -582,34 +455,23 @@ const actions = {
     try {
       const res = await api('/api/jobs/preview', {method: 'POST', body: JSON.stringify(spec)});
       state.pendingSpec = spec;
-      const p = res.preview;
-      const rows = (p.argv || [])
-        .slice(0, 6)
-        .map((a) => `<span class="v-chip">${esc(a.replace(/^--/, ''))}</span>`)
-        .join('');
-      document.getElementById('confirm-body').innerHTML = `
-        <div class="confirm-summary-bar">
-          <span class="badge ${p.paid ? 'badge-warn' : 'badge-ok'}">${p.paid ? '确认后扣积分' : '0 积分'}</span>
-          <strong class="confirm-cmd mono">${esc(p.command)}</strong>
-        </div>
-        <div class="confirm-est">${esc(p.estNote)}</div>
-        ${rows ? `<div class="confirm-params">${rows}</div>` : ''}
-        <details class="details-cmd"><summary>查看完整执行命令</summary><pre class="md-view" style="max-height:96px;margin:6px 0 0">${esc(p.cliPreview)}</pre></details>
-      `;
+      byId('confirm-body').innerHTML = buildConfirmPreviewHtml(res.preview, esc);
       confirmModal.showModal();
     } catch (err) {
       toast(err.message);
     }
   },
   openOutcomeDrawer(rec = {}) {
-    const form = document.getElementById('outcome-form');
+    const form = byId('outcome-form');
     renderOutcomeDrawerForm(form, rec, state.catalog?.outcomeStages || [], esc, {
       onCancel: () => outcomeDrawer.close(),
       onSubmit: async (e) => {
         e.preventDefault();
-        const body = Object.fromEntries(new FormData(form).entries());
         try {
-          const res = await api('/api/scoreboard/outcome', {method: 'POST', body: JSON.stringify(body)});
+          const res = await api('/api/scoreboard/outcome', {
+            method: 'POST',
+            body: JSON.stringify(Object.fromEntries(new FormData(form).entries())),
+          });
           state.scoreboard = {...(state.scoreboard || {}), summary: res.summary};
           outcomeDrawer.close();
           toast(`已保存 ${res.entry.asin}`);
@@ -624,7 +486,7 @@ const actions = {
 };
 
 function renderCurrent() {
-  const root = document.getElementById('view-root');
+  const root = byId('view-root');
   if (state.tab === 'overview') renderOverview(root);
   else if (state.tab === 'agent') agent.mount(root);
   else if (state.tab === 'launcher') renderLauncherView(root, state, actions);
@@ -637,90 +499,95 @@ function renderCurrent() {
 let lastAgentPick = 'orchestrator';
 function syncSubNavActive(agentId = null) {
   if (agentId) lastAgentPick = agentId;
+  const inWf = state.tab === 'agent' || state.tab === 'launcher';
+  const inRep = state.tab === 'reports' || state.tab === 'report-viewer';
+  const launcherKey =
+    state.launcherTab === 'dive'
+      ? 'dive'
+      : state.launcherTab === 'crossplatform' || state.launcherTab === 'select'
+        ? 'crossplatform'
+        : 'blueocean';
+  document.querySelectorAll('.nav-item').forEach((n) => {
+    const t = n.dataset.tab;
+    n.classList.toggle('active', t === 'workflow' ? inWf : (t === 'reports' && inRep) || t === state.tab);
+  });
   document.querySelectorAll('.nav-group').forEach((g) => {
-    const grp = g.dataset.group;
-    const isOpen =
-      (grp === 'agent' && state.tab === 'agent') ||
-      (grp === 'launcher' && state.tab === 'launcher') ||
-      (grp === 'reports' && (state.tab === 'reports' || state.tab === 'report-viewer'));
-    g.classList.toggle('is-open', isOpen);
+    g.classList.toggle('is-open', (g.dataset.group === 'workflow' && inWf) || (g.dataset.group === 'reports' && inRep));
+  });
+  document.querySelectorAll('[data-wf-sub]').forEach((el) => {
+    const sub = el.dataset.wfSub;
+    el.classList.toggle(
+      'active',
+      (sub === 'chat' && state.tab === 'agent') || (state.tab === 'launcher' && sub === launcherKey),
+    );
   });
   document.querySelectorAll('[data-agent-pick]').forEach((el) => {
     el.classList.toggle('active', state.tab === 'agent' && el.dataset.agentPick === lastAgentPick);
   });
-  document.querySelectorAll('[data-launcher-tab]').forEach((el) => {
-    el.classList.toggle('active', state.tab === 'launcher' && el.dataset.launcherTab === state.launcherTab);
-  });
   document.querySelectorAll('[data-hub-mode]').forEach((el) => {
-    el.classList.toggle('active', state.tab === 'reports' && el.dataset.hubMode === state.hubMode);
+    const m = state.hubMode === 'artifacts' ? 'batches' : state.hubMode;
+    el.classList.toggle('active', state.tab === 'reports' && el.dataset.hubMode === m);
   });
 }
 
 function switchTab(tab) {
-  if (tab === 'scoreboard') {
-    state.hubMode = 'live';
-    state.tab = 'reports';
-  } else if (tab === 'artifacts') {
-    state.hubMode = 'artifacts';
-    state.tab = 'reports';
-  } else {
-    state.tab = tab;
-  }
+  if (tab === 'workflow') state.tab = state.lastWorkflowTab === 'launcher' ? 'launcher' : 'agent';
+  else if (tab === 'scoreboard') Object.assign(state, {hubMode: 'live', tab: 'reports'});
+  else if (tab === 'artifacts') Object.assign(state, {hubMode: 'batches', reportSubTab: 'artifacts', tab: 'reports'});
+  else state.tab = tab;
+  if (state.tab === 'agent' || state.tab === 'launcher') state.lastWorkflowTab = state.tab;
   tick();
   document.body.dataset.view = state.tab;
-  document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === state.tab));
   syncSubNavActive();
   renderCurrent();
 }
 
 document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.goto)));
-document.getElementById('btn-refresh-balance')?.addEventListener('click', () => actions.refreshBalance());
-document.getElementById('btn-seller-profile')?.addEventListener('click', () => actions.openProfileModal());
-document.getElementById('btn-toggle-rail')?.addEventListener('click', () => {
-  document.getElementById('workspace-frame')?.classList.toggle('rail-collapsed');
-});
-document.getElementById('btn-cmd-search')?.addEventListener('click', () => {
+byId('btn-refresh-balance')?.addEventListener('click', () => actions.refreshBalance());
+byId('btn-seller-profile')?.addEventListener('click', () => actions.openProfileModal());
+byId('btn-toggle-rail')?.addEventListener('click', () => byId('workspace-frame')?.classList.toggle('rail-collapsed'));
+byId('btn-cmd-search')?.addEventListener('click', () => {
   tick();
   switchTab('agent');
   agent.focusInput();
 });
-document
-  .querySelectorAll('[data-agent-pick]')
-  .forEach((b) => b.addEventListener('click', () => actions.askAgent('', b.dataset.agentPick)));
+document.querySelectorAll('[data-wf-sub]').forEach((b) =>
+  b.addEventListener('click', () => {
+    if (b.dataset.wfSub === 'chat') switchTab('agent');
+    else {
+      state.launcherTab = b.dataset.wfSub;
+      switchTab('launcher');
+    }
+  }),
+);
 document.querySelectorAll('[data-hub-mode]').forEach((b) =>
   b.addEventListener('click', () => {
     state.hubMode = b.dataset.hubMode;
+    if (b.dataset.hubMode === 'batches') state.reportSubTab = 'batches';
     switchTab('reports');
   }),
 );
-document.querySelectorAll('[data-launcher-tab]').forEach((b) =>
-  b.addEventListener('click', () => {
-    state.launcherTab = b.dataset.launcherTab;
-    switchTab('launcher');
-  }),
+byId('btn-toggle-console').addEventListener(
+  'click',
+  () => (byId('console-drawer').hidden = !byId('console-drawer').hidden),
 );
-document.getElementById('btn-toggle-console').addEventListener('click', () => {
-  const d = document.getElementById('console-drawer');
-  d.hidden = !d.hidden;
+byId('btn-close-console').addEventListener('click', () => (byId('console-drawer').hidden = true));
+byId('btn-cancel-job').addEventListener('click', async () => {
+  if (state.activeJobId)
+    await api(`/api/jobs/${encodeURIComponent(state.activeJobId)}/cancel`, {method: 'POST', body: '{}'}).catch(
+      () => {},
+    );
 });
-document.getElementById('btn-close-console').addEventListener('click', () => {
-  document.getElementById('console-drawer').hidden = true;
-});
-document.getElementById('btn-cancel-job').addEventListener('click', async () => {
-  if (!state.activeJobId) return;
-  await api(`/api/jobs/${encodeURIComponent(state.activeJobId)}/cancel`, {method: 'POST', body: '{}'}).catch(() => {});
-});
-document.getElementById('confirm-close').addEventListener('click', () => confirmModal.close());
-document.getElementById('confirm-cancel').addEventListener('click', () => confirmModal.close());
-document.getElementById('confirm-go').addEventListener('click', async () => {
+byId('confirm-close').addEventListener('click', () => confirmModal.close());
+byId('confirm-cancel').addEventListener('click', () => confirmModal.close());
+byId('confirm-go').addEventListener('click', async () => {
   const spec = state.pendingSpec;
   confirmModal.close();
   if (spec) await actions.startDirect(spec);
 });
-document.getElementById('outcome-close').addEventListener('click', () => outcomeDrawer.close());
-document.getElementById('product-modal-close').addEventListener('click', () => productModal.close());
-document.getElementById('profile-modal-close').addEventListener('click', () => profileModal.close());
+byId('outcome-close').addEventListener('click', () => outcomeDrawer.close());
+byId('profile-modal-close').addEventListener('click', () => profileModal.close());
 const agent = createInlineAgent({state, actions, token: TOKEN});
 window.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -760,8 +627,7 @@ async function boot() {
     syncSubNavActive();
     renderCurrent();
   } catch (err) {
-    document.getElementById('view-root').innerHTML =
-      `<div class="banner banner-warn">加载失败：${esc(err.message)}</div>`;
+    byId('view-root').innerHTML = `<div class="banner banner-warn">加载失败：${esc(err.message)}</div>`;
   }
 }
 

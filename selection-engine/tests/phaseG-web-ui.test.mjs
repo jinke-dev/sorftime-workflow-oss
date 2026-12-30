@@ -773,3 +773,414 @@ test('严格准入过滤、已验证种子合并与工作台原生报告详情/�
     }
   });
 });
+
+test('dossier-builders: buildListingUrl、三层专利附图降级、过期检测、非美站口径、缺广告费保护与多件装整包价', async () => {
+  const {buildListingUrl, loadProductDossier} = await import('../web/report-detail.mjs');
+  const {buildCashflowModel, buildPatentDossier, isSignedUrlFresh} = await import('../web/dossier-builders.mjs');
+  const {renderCommercialReportHtml} = await import('../web/commercial-report-html.mjs');
+
+  // 1. buildListingUrl
+  assert.equal(
+    buildListingUrl({platform: 'amazon', site: 'US', asin: 'b0gl1vh8s3'}),
+    'https://www.amazon.com/dp/B0GL1VH8S3',
+  );
+  assert.equal(
+    buildListingUrl({platform: 'amazon', site: 'DE', asin: 'B0GL1VH8S3'}),
+    'https://www.amazon.de/dp/B0GL1VH8S3',
+  );
+  assert.equal(
+    buildListingUrl({platform: 'amazon', site: 'GB', asin: 'B0GL1VH8S3'}),
+    'https://www.amazon.co.uk/dp/B0GL1VH8S3',
+  );
+  assert.equal(
+    buildListingUrl({platform: 'amazon', site: 'US', asin: 'B0GL1VH8S3', url: 'javascript:alert(1)'}),
+    'https://www.amazon.com/dp/B0GL1VH8S3',
+  );
+  assert.equal(buildListingUrl({platform: 'tiktok', site: 'US', asin: '1731000001'}), null);
+  assert.equal(
+    buildListingUrl({platform: 'tiktok', site: 'US', asin: '1731000001', url: 'https://shop.tiktok.com/view/1'}),
+    'https://shop.tiktok.com/view/1',
+  );
+
+  // 2. isSignedUrlFresh (response-expires & q-sign-time)
+  const nowMs = Date.parse('2026-12-30T12:00:00Z');
+  const freshUrl =
+    'https://data-fulltext-image-thumbnail.zhihuiya.com/US/USD1.png?sign=q-sign-algorithm%3Dsha1%26q-ak%3DAKIDFAKE123456%26q-sign-time%3D1798570000%3B1799182529&response-expires=Tue%2C%2005%20Jan%202027%2020%3A55%3A29%20GMT';
+  const expiredRespUrl =
+    'https://data-abstract-image.zhihuiya.com/US/USD2.png?sign=q-sign-algorithm%3Dsha1%26q-ak%3DAKIDFAKE123456%26q-sign-time%3D1798570000%3B1799182529&response-expires=Thu%2C%2024%20Dec%202026%2005%3A08%3A17%20GMT';
+  const expiredSignUrl =
+    'https://data-abstract-image.zhihuiya.com/US/USD3.png?sign=q-sign-algorithm%3Dsha1%26q-ak%3DAKIDFAKE123456%26q-sign-time%3D1700000000%3B1700010000';
+  assert.equal(isSignedUrlFresh(freshUrl, nowMs), true);
+  assert.equal(isSignedUrlFresh(expiredRespUrl, nowMs), false);
+  assert.equal(isSignedUrlFresh(expiredSignUrl, nowMs), false);
+  assert.equal(isSignedUrlFresh('https://data-abstract-image.zhihuiya.com/US/USD4.png?sign=broken', nowMs), false);
+
+  // 3. buildPatentDossier: 3-tier fallback + non-US usPatentAvailable=false + seed sanitization
+  await withTmp(async (dir) => {
+    const outRoot = join(dir, 'out');
+    const runDirAbs = join(outRoot, 'blueocean', '2026-12-30-US-test');
+    mkdirSync(join(runDirAbs, 'fto-triage'), {recursive: true});
+    mkdirSync(join(outRoot, 'audit', 'patent-audit', 'img', 'B0PAT00001'), {recursive: true});
+    writeFileSync(
+      join(outRoot, 'audit', 'patent-audit', 'img', 'B0PAT00001', 'USD100001S.png'),
+      Buffer.from([137, 80, 78, 71]),
+    );
+    writeFileSync(
+      join(runDirAbs, 'fto-triage', 'B0PAT00001.json'),
+      JSON.stringify({
+        result: {level: 'RED', reason: '发现相关在权命中，详见 C:\\Users\\secret\\fto.md'},
+        utility: {
+          keyword: 'rare earth magnet',
+          judged: 20,
+          related: 2,
+          activeRelated: ['US20250108966A1'],
+          relatedRows: [
+            {no: 'US20250108966A1', title: 'Magnet Box', verdict: 'related', status: 'active', reason: '结构近似'},
+          ],
+        },
+        design: {hits: 100, statusLookedUp: 3, blocking: 3},
+        gaps: ['缺实物拆解（路径 C:\\Users\\demo\\a.txt）'],
+        openQuestions: ['确认同族专利'],
+        nextSteps: ['先拿样核对结构'],
+        troEvidence: [{item: '外观在权', date: '2026-12-30', fact: '3 件', source: 'Sorftime', meaning: '需核验'}],
+      }),
+    );
+
+    const mockPick = {
+      asin: 'B0PAT00001',
+      title: '300 Pack Rare Earth Magnets',
+      image: 'https://m.media-amazon.com/images/I/pat1.jpg',
+      price: 35.98,
+      sales: 133.3,
+      patentStatus: 'cleared_with_notes',
+      patentImage: {
+        hits: 100,
+        verified: 3,
+        blocking: 3,
+        allBlocking: [
+          {
+            no: 'USD100001S',
+            title: 'Tier1 Local',
+            applicant: 'ACME',
+            date: '2024-01-01',
+            similarity: 70,
+            status: 'blocking',
+            photo: expiredRespUrl,
+          },
+          {
+            no: 'USD100002S',
+            title: 'Tier2 Fresh',
+            applicant: 'BETA',
+            date: '2025-02-02',
+            similarity: 55,
+            status: 'blocking',
+            photo: freshUrl,
+          },
+          {
+            no: 'USD100003S',
+            title: 'Tier3 Expired',
+            applicant: 'GAMMA',
+            date: '2023-03-03',
+            similarity: 40,
+            status: 'blocking',
+            photo: expiredRespUrl,
+          },
+        ],
+        visionReview: [
+          {no: 'USD100001S', verdict: 'C', reason: '外观明显不同', figuresReviewed: 1, figuresTotal: 4},
+          {no: 'USD100002S', verdict: 'B', reason: '轮廓局部相近', figuresReviewed: 2, figuresTotal: 5},
+        ],
+      },
+      account: {
+        goods: {usd: 1.34},
+        duty: {usd: 0.53},
+        freight: {usd: 0.47},
+        referral: {usd: 5.23},
+        fulfillment: {usd: 3.66},
+        returns: {usd: 1.24},
+        adCostPerOrder: 5.58,
+        netAfterAd: 17.93,
+        grossMarginPct: 65.3,
+        quote: {
+          cny: 0.03,
+          moq: 5,
+          photo: 'https://cbu01.alicdn.com/a.jpg',
+          url: 'https://detail.1688.com/offer/1.html',
+        },
+      },
+      firstOrder: {
+        units: 50,
+        days: 21,
+        landedUnitCost: 2.34,
+        fx: {rate: 6.7, date: '2026-12-30', source: 'open.er-api'},
+      },
+      commercialBudget: {firstOrderCny: 783, adTestBudgetCny: 2000, cashRequiredCny: 2783},
+      capital: {
+        cashRequiredUsd: 415.88,
+        paybackMonths: 0.32,
+        components: {
+          firstOrderQty: 50,
+          unitCost: 2.34,
+          adTestBudgetUsd: 298.88,
+          monthlyUnits: 71.4,
+          settlementDays: 17,
+        },
+      },
+    };
+
+    const pdLocal = buildPatentDossier(mockPick, {site: 'US', platform: 'amazon', outRoot, runDirAbs, nowMs});
+    assert.equal(pdLocal.usPatentAvailable, true);
+    assert.equal(pdLocal.ftoLevel, 'RED');
+    assert.equal(pdLocal.notLegalOpinion, true);
+    assert.equal(pdLocal.ftoReason.includes('C:\\Users'), false);
+    assert.equal(pdLocal.gaps[0].includes('C:\\Users'), false);
+    assert.equal(pdLocal.keyword.blockingCount, 1);
+    assert.equal(pdLocal.keyword.relatedRows.length, 1);
+    assert.equal(pdLocal.troEvidence.length, 1);
+    assert.equal(pdLocal.design.items[0].photoSource, 'local');
+    assert.equal(pdLocal.design.items[0].photoUrl, '/api/reports/patent-image?asin=B0PAT00001&no=USD100001S');
+    assert.equal(pdLocal.design.items[0].visionVerdict, 'C');
+    assert.equal(pdLocal.design.items[0].figuresReviewed, 1);
+    assert.equal(pdLocal.design.items[1].photoSource, 'signed');
+    assert.equal(pdLocal.design.items[1].photoUrl, freshUrl);
+    assert.ok(pdLocal.design.items[1].photoExpiresAt);
+    assert.equal(pdLocal.design.items[2].photoSource, 'none');
+    assert.equal(pdLocal.design.items[2].photoUrl, null);
+    assert.equal(pdLocal.design.items[2].googlePatentsUrl, 'https://patents.google.com/patent/USD100003S/en');
+
+    // Seed mode: ZERO zhihuiya / AKID / q-sign / Windows paths; all photoUrl === null
+    const pdSeed = buildPatentDossier(mockPick, {
+      site: 'US',
+      platform: 'amazon',
+      outRoot,
+      runDirAbs,
+      sanitizeForSeed: true,
+      nowMs,
+    });
+    const pdSeedDump = JSON.stringify(pdSeed);
+    assert.equal(/AKID|zhihuiya|q-sign|C:\\\\Users/i.test(pdSeedDump), false);
+    assert.ok(pdSeed.design.items.every((it) => it.photoUrl === null && it.photoSource === 'none'));
+
+    // Non-US site MUST have usPatentAvailable: false and status: 'not_applicable' (never 'cleared')
+    const pdDe = buildPatentDossier(mockPick, {site: 'DE', platform: 'amazon', outRoot, runDirAbs});
+    assert.equal(pdDe.usPatentAvailable, false);
+    assert.equal(pdDe.status, 'not_applicable');
+    assert.notEqual(pdDe.status, 'cleared');
+
+    // 4. buildCashflowModel: multi-pack unitGoodsCny + null-ad protection
+    const cfMulti = buildCashflowModel(mockPick, {site: 'US', currencySymbol: '$'});
+    assert.equal(cfMulti.fxRate, 6.7);
+    assert.equal(cfMulti.unitGoodsUsd, 1.34);
+    assert.equal(cfMulti.unitGoodsCny, 8.98);
+    assert.equal(cfMulti.quoteCny, 0.03);
+    assert.equal(cfMulti.isMultiPackHint, true);
+    assert.equal(cfMulti.hasMeasuredNet, true);
+    assert.equal(cfMulti.paybackMonthsStatic, 0.32);
+    assert.equal(cfMulti.settlementDays, 17);
+    assert.equal(cfMulti.settlementConservativeDays, 26);
+    assert.equal(cfMulti.rawLeadTimes.productionDays, null);
+    assert.equal(cfMulti.logisticsPresets.length, 3);
+    assert.equal(cfMulti.scenarios.length, 3);
+
+    const cfMissingAd = buildCashflowModel(
+      {
+        ...mockPick,
+        account: {...mockPick.account, adCostPerOrder: null, netAfterAd: null},
+        capital: null,
+      },
+      {site: 'US', currencySymbol: '$'},
+    );
+    assert.equal(cfMissingAd.hasMeasuredNet, false);
+    assert.equal(cfMissingAd.paybackMonthsStatic, null);
+    assert.equal(cfMissingAd.firstOrderQty, 50);
+    assert.equal(cfMissingAd.cashRequiredCny, 2783);
+
+    // 5. renderCommercialReportHtml: Amazon link + interactive donut/trend/patent/cashflow hooks
+    const html = renderCommercialReportHtml({
+      displayTitle: 'US 蓝海测试报告',
+      site: 'US',
+      day: '2026-12-30',
+      pickCards: [
+        {
+          asin: 'B0PAT00001',
+          title: mockPick.title,
+          site: 'US',
+          currencySymbol: '$',
+          listingUrl: 'https://www.amazon.com/dp/B0PAT00001',
+          price: 35.98,
+          sales: 133.3,
+          revenue: 4796,
+          grade: 'A',
+          grossMarginPct: 65.3,
+          costBreakdown: {
+            goods: 1.34,
+            duty: 0.53,
+            freight: 0.47,
+            referral: 5.23,
+            fulfillment: 3.66,
+            returns: 1.24,
+            ad: 5.58,
+            net: 17.93,
+          },
+          marketMetrics: {
+            name: 'Magnets',
+            trendSeries: [
+              {period: '202601', value: 1000},
+              {period: '202602', value: 1200},
+            ],
+          },
+          patentDossier: pdLocal,
+          cashflowModel: cfMulti,
+        },
+      ],
+    });
+    assert.match(html, /打开亚马逊原页 ↗/);
+    assert.match(html, /https:\/\/www\.amazon\.com\/dp\/B0PAT00001/);
+    assert.match(html, /data-seg-key="goods"/);
+    assert.match(html, /data-seg-key="net"/);
+    assert.match(html, /class="tr-hit"/);
+    assert.match(html, /class="tip-card"/);
+    assert.match(html, /patents\.google\.com\/patent\/USD100001S\/en/);
+    assert.match(html, /不构成正式法律意见/);
+    assert.match(html, /class="panel cf-sim"/);
+    assert.match(html, /data-k="goodsCny"/);
+
+    // 6. Seed bundle on disk: zero secrets/paths + full sanitized dossiers & 8 scalars
+    const rawSeedText = readFileSync(join(process.cwd(), 'selection-engine/web/verified-picks-seed.json'), 'utf8');
+    assert.equal(/AKID[A-Za-z0-9]{6,}|zhihuiya\.com|q-sign-|[A-Za-z]:\\\\/i.test(rawSeedText), false);
+    const seedParsed = JSON.parse(rawSeedText);
+    assert.equal(seedParsed.picks.length, 11);
+    assert.equal(seedParsed.reports.length, 7);
+    assert.ok(
+      seedParsed.picks.every((p) => p.listingUrl && 'ftoLevel' in p && 'hasMeasuredNet' in p && 'cashRequiredCny' in p),
+    );
+    const seedDossier = loadProductDossier({
+      outRoot: join(dir, 'empty'),
+      asin: 'B0HP1MSMBH',
+      site: 'US',
+      platform: 'amazon',
+      includeSeed: true,
+    });
+    assert.equal(seedDossier?.ok, true);
+    assert.equal(seedDossier?.dossier.patentDossier.ftoLevel, 'RED');
+    assert.equal(seedDossier?.dossier.cashflowModel.hasMeasuredNet, false);
+    assert.equal(seedDossier?.dossier.cashflowModel.paybackMonthsStatic, null);
+  });
+});
+
+test('HTTP 端点：/api/products/dossier、/api/reports/patent-image 防穿越与 Web UI 过滤 heartbeat', async () => {
+  await withTmp(async (dir) => {
+    const outRoot = join(dir, 'out');
+    const boDir = join(outRoot, 'blueocean', '2026-12-30-US-99');
+    mkdirSync(join(boDir, 'fto-triage'), {recursive: true});
+    mkdirSync(join(outRoot, 'heartbeat'), {recursive: true});
+    mkdirSync(join(outRoot, 'audit', 'patent-audit', 'img', 'B0HTTP0001'), {recursive: true});
+    writeFileSync(join(outRoot, 'heartbeat', '2026-12-30.md'), '# 心跳正常\n- OK\n');
+    writeFileSync(
+      join(outRoot, 'audit', 'patent-audit', 'img', 'B0HTTP0001', 'USD900001S.png'),
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    );
+    writeFileSync(
+      join(boDir, 'blueocean.json'),
+      JSON.stringify({
+        generatedAt: '2026-12-30T00:00:00Z',
+        profile: {site: 'US'},
+        picks: [
+          {
+            asin: 'B0HTTP0001',
+            title: 'HTTP Dossier Item',
+            price: 29.99,
+            sales: 200,
+            grade: {letter: 'A'},
+            patentStatus: 'cleared',
+            patentImage: {hits: 50, verified: 1, blocking: 1, allBlocking: [{no: 'USD900001S', title: 'Test Design'}]},
+            ftoTriage: {result: 'YELLOW', gapCount: 3, gaps: ['g1', 'g2', 'g3']},
+            account: {goods: {usd: 3.0}, netAfterAd: 6.5, grossMarginPct: 40, adCostPerOrder: 4.5, quote: {cny: 20}},
+            firstOrder: {units: 100, days: 21, fx: {rate: 6.7}},
+            commercialBudget: {firstOrderCny: 3000, adTestBudgetCny: 2000, cashRequiredCny: 5000},
+            capital: {
+              cashRequiredUsd: 746.27,
+              paybackMonths: 0.8,
+              components: {firstOrderQty: 100, unitCost: 4.5, monthlyUnits: 142.9, settlementDays: 17},
+            },
+          },
+        ],
+      }),
+    );
+
+    // Direct function defaults preserve heartbeat for CLI; includeHeartbeat: false filters it
+    assert.equal(
+      scanReports({outRoot}).some((r) => r.kind === 'heartbeat'),
+      true,
+    );
+    assert.equal(
+      scanReports({outRoot, includeHeartbeat: false}).some((r) => r.kind === 'heartbeat'),
+      false,
+    );
+
+    const {server} = createCockpitServer({
+      root: dir,
+      outRoot,
+      env: {USERPROFILE: dir, HOME: dir, SORFTIME_OFFLINE: '1'},
+      home: dir,
+      includeSeed: true,
+      localProbe: async () => ({available: false, modelInstalled: false, reason: 'offline'}),
+      balanceCheck: async () => ({ok: true, creditLeft: 5000}),
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+      // Web API never exposes heartbeat
+      const reps = await (await fetch(`${base}/api/reports`)).json();
+      assert.equal(
+        reps.reports.some((r) => r.kind === 'heartbeat'),
+        false,
+      );
+      const arts = await (await fetch(`${base}/api/artifacts`)).json();
+      assert.equal(
+        arts.artifacts.some((a) => a.kind === 'heartbeat'),
+        false,
+      );
+
+      // /api/products includes 8 lightweight scalars
+      const prods = await (await fetch(`${base}/api/products`)).json();
+      const hit = prods.products.find((p) => p.asin === 'B0HTTP0001');
+      assert.ok(hit);
+      assert.equal(hit.ftoLevel, 'YELLOW');
+      assert.equal(hit.ftoGapCount, 3);
+      assert.equal(hit.designBlockingCount, 1);
+      assert.equal(hit.paybackMonthsStatic, 0.8);
+      assert.equal(hit.cashRequiredCny, 5000);
+      assert.equal(hit.firstOrderQty, 100);
+      assert.equal(hit.settlementDays, 17);
+      assert.equal(hit.hasMeasuredNet, true);
+
+      // /api/products/dossier local + seed + 404
+      const dosLocal = await (
+        await fetch(`${base}/api/products/dossier?asin=B0HTTP0001&site=US&platform=amazon`)
+      ).json();
+      assert.equal(dosLocal.ok, true);
+      assert.equal(dosLocal.dossier.listingUrl, 'https://www.amazon.com/dp/B0HTTP0001');
+      assert.equal(dosLocal.dossier.patentDossier.design.items[0].photoSource, 'local');
+      assert.equal(dosLocal.dossier.cashflowModel.hasMeasuredNet, true);
+
+      const dosMiss = await fetch(`${base}/api/products/dossier?asin=B0NOTEXIST&site=US&platform=amazon`);
+      assert.equal(dosMiss.status, 404);
+
+      // /api/reports/patent-image valid + traversal blocked + 404
+      const imgOk = await fetch(`${base}/api/reports/patent-image?asin=B0HTTP0001&no=USD900001S`);
+      assert.equal(imgOk.status, 200);
+      assert.equal(imgOk.headers.get('content-type'), 'image/png');
+      assert.equal(imgOk.headers.get('cache-control'), 'no-store');
+
+      const imgTrav1 = await fetch(`${base}/api/reports/patent-image?asin=..%2F..%2Fetc&no=USD900001S`);
+      assert.equal(imgTrav1.status, 400);
+      const imgTrav2 = await fetch(`${base}/api/reports/patent-image?asin=B0HTTP0001&no=..%2Fsecret`);
+      assert.equal(imgTrav2.status, 400);
+      const imgMiss = await fetch(`${base}/api/reports/patent-image?asin=B0HTTP0001&no=USD999999S`);
+      assert.equal(imgMiss.status, 404);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
