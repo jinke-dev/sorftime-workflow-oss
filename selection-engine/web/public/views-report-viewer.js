@@ -1,14 +1,14 @@
 // views-report-viewer.js — 商业选品评估报告原生视图（Bloomberg/Ramp/Stripe 精排，真实市场趋势与单位经济）
 
 const DONUT_COLORS = [
-  ['goods', '头货采购', '#0a4b7a'],
-  ['duty', '预估关税', '#1d6fa5'],
-  ['freight', '头程运费', '#3b9fc9'],
-  ['referral', '平台佣金', '#53bbdb'],
-  ['fulfillment', 'FBA 履约', '#94a3b8'],
-  ['returns', '退货预提', '#d97706'],
+  ['goods', '头货采购', '#204282'],
+  ['duty', '预估关税', '#2b55a3'],
+  ['freight', '头程运费', '#4d74bd'],
+  ['referral', '平台佣金', '#7a95c7'],
+  ['fulfillment', 'FBA 履约', '#96a3b6'],
+  ['returns', '退货预提', '#b45309'],
   ['ad', '广告获客', '#c2410c'],
-  ['net', '扣广净利', '#659142'],
+  ['net', '扣广净利', '#2e7a4e'],
 ];
 
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -123,14 +123,14 @@ function renderTrendChart(series = [], esc) {
     <svg viewBox="0 0 ${W} ${H}" class="rv-trend-svg" role="img" aria-label="细分市场月度销量趋势">
       <defs>
         <linearGradient id="rv-tr-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#1183bc" stop-opacity="0.18"/>
-          <stop offset="100%" stop-color="#1183bc" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#3b66b3" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="#3b66b3" stop-opacity="0"/>
         </linearGradient>
       </defs>
       ${yTicks}
       <path d="${areaD}" fill="url(#rv-tr-grad)"/>
-      <path d="${lineD}" fill="none" stroke="#1183bc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="${peak.px.toFixed(1)}" cy="${peak.py.toFixed(1)}" r="3.5" fill="var(--glass)" stroke="#1183bc" stroke-width="2"/>
+      <path d="${lineD}" fill="none" stroke="#2b3340" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${peak.px.toFixed(1)}" cy="${peak.py.toFixed(1)}" r="3.5" fill="#ffffff" stroke="#2b55a3" stroke-width="1.8"/>
       <text x="${Math.min(W - 44, Math.max(padL + 30, peak.px)).toFixed(1)}" y="${Math.max(12, peak.py - 8).toFixed(1)}" text-anchor="middle" class="rv-ax-pk">峰值 ${esc(fmtInt(peak.value))}</text>
       ${xTicks}
     </svg>`;
@@ -157,7 +157,7 @@ function renderCommercialSheet(card, esc) {
       ? Math.max(4, Math.min(96, ((Number(pr.mid) - Number(pr.min)) / (Number(pr.max) - Number(pr.min))) * 100))
       : 50;
 
-  const gauge = (label, valStr, pct, color = '#1183bc') => `
+  const gauge = (label, valStr, pct, color = '#3b66b3') => `
     <div>
       <div class="rv-bm-head"><span>${esc(label)}</span><strong class="mono">${esc(valStr)}</strong></div>
       <div class="rv-bm-track"><span style="width:${Math.max(2, Math.min(100, Number(pct) || 0)).toFixed(1)}%;background:${color}"></span></div>
@@ -193,7 +193,7 @@ function renderCommercialSheet(card, esc) {
           <div class="rv-cover-actions">
             <button type="button" class="btn btn-sm btn-ghost" data-rv-dive="${esc(card.asin)}" data-rv-site="${esc(card.site || 'US')}" data-rv-plat="${esc(card.platform || 'amazon')}">单品深挖</button>
             <button type="button" class="btn btn-sm btn-ghost" data-rv-patent="${esc(card.asin)}">专利复核</button>
-            <button type="button" class="btn btn-sm btn-primary" data-rv-track="${esc(card.asin)}" data-rv-title="${esc(card.title)}" data-rv-grade="${esc(card.grade || '')}">加入实盘</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-rv-track="${esc(card.asin)}" data-rv-title="${esc(card.title)}" data-rv-grade="${esc(card.grade || '')}">加入实盘</button>
             ${qUrl ? `<a class="btn btn-sm btn-ghost" href="${esc(qUrl)}" target="_blank" rel="noopener noreferrer">1688 货源 ↗</a>` : ''}
           </div>
         </div>
@@ -249,11 +249,11 @@ function renderCommercialSheet(card, esc) {
           <div class="rv-panel">
             <div class="rv-bm-list">
               ${gauge('细分市场月销额', mm.monthlyAmount != null ? `${sym}${Math.round(Number(mm.monthlyAmount)).toLocaleString('en-US')}` : '—', mm.monthlyAmount ? 84 : 0)}
-              ${gauge('前三品牌集中度', fmtPct(mm.top3BrandShare), mm.top3BrandShare, '#0a4b7a')}
-              ${gauge('前三卖家集中度', fmtPct(mm.top3SellerShare), mm.top3SellerShare, '#3b9fc9')}
-              ${gauge('新卖家进入空间', fmtPct(mm.headroomPct), mm.headroomPct, '#659142')}
-              ${gauge('类目平均退货率', fmtPct(mm.returnRate), Number(mm.returnRate) * 4, Number(mm.returnRate) > 8 ? '#c2410c' : '#64748b')}
-              ${gauge('近 3 月新品占比', fmtPct(mm.newProduct3mShare), Number(mm.newProduct3mShare) * 5, '#659142')}
+              ${gauge('前三品牌集中度', fmtPct(mm.top3BrandShare), mm.top3BrandShare, '#204282')}
+              ${gauge('前三卖家集中度', fmtPct(mm.top3SellerShare), mm.top3SellerShare, '#4d74bd')}
+              ${gauge('新卖家进入空间', fmtPct(mm.headroomPct), mm.headroomPct, '#2e7a4e')}
+              ${gauge('类目平均退货率', fmtPct(mm.returnRate), Number(mm.returnRate) * 4, Number(mm.returnRate) > 8 ? '#c2410c' : '#7a7870')}
+              ${gauge('近 3 月新品占比', fmtPct(mm.newProduct3mShare), Number(mm.newProduct3mShare) * 5, '#2e7a4e')}
             </div>
             ${mm.marketRisks?.length ? `<div class="rv-note-warn">${esc(mm.marketRisks[0])}</div>` : ''}
           </div>

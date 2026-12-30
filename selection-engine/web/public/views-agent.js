@@ -1,103 +1,94 @@
-// views-agent.js — 专属选品顾问工作台（Linear/Cherry Studio 极简排版，零表情符、居中空态、本地记忆持久化）
+// views-agent.js — 1:1 Ramp #06/#07/#08/#10 多智能体协同编排工作台（MCP + CLI ReAct Tool-Calling，严格零表情符）
 import {escHtml, formatAgentText, renderMessageInner} from './agent-cards.js';
 
 const ICONS = {
-  star: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.6"/>',
+  star: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.4"/>',
   globe:
-    '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.55"/><path d="M3.5 12h17M12 3.5c2.6 2.7 3.8 5.5 3.8 8.5s-1.2 5.8-3.8 8.5M12 3.5C9.4 6.2 8.2 9 8.2 12s1.2 5.8 3.8 8.5" stroke="currentColor" stroke-width="1.35" opacity="0.8"/>',
+    '<circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.35"/><path d="M3.8 12h16.4M12 3.8c2.4 2.5 3.6 5.2 3.6 8.2s-1.2 5.7-3.6 8.2M12 3.8C9.6 6.3 8.4 9 8.4 12s1.2 5.7 3.6 8.2" stroke="currentColor" stroke-width="1.2" opacity="0.8"/>',
   search:
-    '<circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    '<circle cx="11" cy="11" r="5.8" stroke="currentColor" stroke-width="1.35"/><path d="m15.6 15.6 4 4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>',
   shield:
-    '<path d="M12 3.5 18.5 6v5.2c0 4.2-2.8 7.6-6.5 9.3-3.7-1.7-6.5-5.1-6.5-9.3V6L12 3.5Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/><path d="m9.2 12 2 2 3.8-4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>',
-  chat: '<path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H11l-4 4v-4H7.5A2.5 2.5 0 0 1 5 12.5v-6Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>',
-  compass:
-    '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/><path d="m15.2 8.8-1.9 4.5-4.5 1.9 1.9-4.5 4.5-1.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
-  box: '<path d="M12 3.5 19 7.5v9L12 20.5 5 16.5v-9L12 3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12 19 7.5M12 12v8.5M12 12 5 7.5" stroke="currentColor" stroke-width="1.35" opacity="0.72"/>',
-  activity:
-    '<path d="M3.5 12h4l2.2-5 4.2 10 2.6-5h4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>',
-  link: '<path d="M9.5 14.5 14.5 9.5M8.2 11.3l-1.8 1.8a3.2 3.2 0 1 0 4.5 4.5l1.8-1.8M15.8 12.7l1.8-1.8a3.2 3.2 0 1 0-4.5-4.5l-1.8 1.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
-  file: '<path d="M7 3.5h7l4 4v13H7v-17Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 11h5M10 14.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
-  camera:
-    '<path d="M4.5 8.5A2 2 0 0 1 6.5 6.5h2l1.4-2h4.2l1.4 2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3" stroke="currentColor" stroke-width="1.5"/>',
+    '<path d="M12 3.5 18.2 6v5c0 4.1-2.7 7.4-6.2 9-3.5-1.6-6.2-4.9-6.2-9V6L12 3.5Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="m9.2 12 1.9 1.9 3.7-3.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>',
+  chat: '<path d="M5 6.8A2.2 2.2 0 0 1 7.2 4.6h9.6A2.2 2.2 0 0 1 19 6.8v5.8a2.2 2.2 0 0 1-2.2 2.2H11l-3.8 3.6v-3.6H7.2A2.2 2.2 0 0 1 5 12.6V6.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>',
 };
 
-const iconSvg = (name, size = 15) =>
+const iconSvg = (name, size = 14) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true">${ICONS[name] || ICONS.star}</svg>`;
 
 export const AGENTS = [
   {
     id: 'orchestrator',
-    name: '总控顾问',
-    tag: '调度 · 链接识别 · 查库',
+    name: '总控编排 Agent',
+    tag: 'ReAct 调度 · 多 Agent 协同',
     icon: 'star',
-    placeholder: '粘贴商品链接、输入预算，或说明你想推进的选品任务…',
-    welcomeTitle: '今天想推进哪项选品工作？',
-    welcomeDesc: '支持跨平台链接识别、预算条件匹配、本地选品库检索与分析报告复盘',
+    placeholder: '粘贴 5 平台商品链接、说明预算，或一句话派发编排任务…',
+    welcomeTitle: '今天派哪位 Agent 协同执行？',
+    welcomeDesc: '基于 MCP + CLI 自主调用工具，共享卖家画像与会话黑板，付费任务须确认才扣积分',
     starters: [
-      ['compass', '查看卖家画像', '读取当前资金、供应链与筛品门槛', '看看我现在的卖家画像'],
-      ['globe', '按画像选 3 个蓝海品', '自动带入资金与 7 天复用省积分', '预算10万帮我选美国站3个蓝海品'],
-      ['box', '检索选品库 A/B/C 品', '按毛利率排序查看已过闸商品', '看看选品库里毛利率最高的 3 个商品'],
-      ['activity', '运行 0 积分健康体检', '检查本地知识库、快照与备份状态', '跑一次每日心跳体检'],
+      ['查看我的卖家画像', '看看我现在的卖家画像'],
+      ['按画像选 3 个美国蓝海品', '预算10万帮我选美国站3个蓝海品'],
+      ['选品库毛利最高的 3 款', '看看选品库里毛利率最高的 3 个商品'],
+      ['跑 0 积分健康体检', '跑一次每日心跳体检'],
     ],
   },
   {
     id: 'selection',
-    name: '全平台选品',
-    tag: '5 平台 33 站',
+    name: '全平台选品 Agent',
+    tag: '蓝海 6 关 · 5 平台 33 站',
     icon: 'globe',
     placeholder: '输入平台、站点或预算，例如：美国 3 款、TikTok 达人、Shopee 新加坡…',
-    welcomeTitle: '全平台自动选品',
-    welcomeDesc: 'Amazon 美/英/德走完整蓝海 6 关，其余站点与平台走真实畅销榜筛选',
+    welcomeTitle: '全平台自动选品编排',
+    welcomeDesc: 'Amazon 美/英/德走隐赚蓝海 6 关，其余站点与平台走真实畅销榜与达人/视频证据',
     starters: [
-      ['globe', 'Amazon 美国站 3 款', '隐赚榜反推 + 1688 比价 + 专利初筛', '预算10万帮我选美国站3个蓝海品'],
-      ['activity', 'TikTok 美国达人选品', '畅销榜结合达人带货证据', 'TikTok 美国站蓝海达人选品'],
-      ['box', 'Shopee 新加坡选品', '非美元币种自动切换口径', 'Shopee 新加坡站蓝海选品'],
-      ['compass', 'Amazon 日本站选品', '基于畅销榜与竞争度筛选', '日本站亚马逊小而美蓝海选品'],
+      ['Amazon 美国站 3 款蓝海品', '预算10万帮我选美国站3个蓝海品'],
+      ['TikTok 美国达人选品', 'TikTok 美国站蓝海达人选品'],
+      ['Shopee 新加坡站选品', 'Shopee 新加坡站蓝海选品'],
+      ['Amazon 日本站小而美', '日本站亚马逊小而美蓝海选品'],
     ],
   },
   {
     id: 'sourcing',
-    name: '核价与寻源',
-    tag: '1688 比价 · 净利精算',
+    name: '核价寻源 Agent',
+    tag: '1688 比价 · CLI 深度数据',
     icon: 'search',
     placeholder: '粘贴商品链接 / ASIN，或输入「1688 搜 关键词」…',
     welcomeTitle: '单品核价与 1688 寻源',
-    welcomeDesc: '完成 1688 找同款、FBA 体积重 / 头程 / 关税净利精算，以及逐日销量与买家提问',
+    welcomeDesc: '串联 1688 同款比价、FBA 头程关税净利精算、CLI 逐日销量与买家高频提问',
     starters: [
-      ['link', '粘贴链接测算净利', '自动识别平台、站点与商品 ID', '__SAMPLE_ASIN__'],
-      ['camera', '以图搜同款核查', '比按关键词搜索更精准匹配货源', '__SAMPLE_IMG__'],
-      ['search', '1688 关键词寻源', '直接对比货源阶梯报价', '1688 搜货源 "silicone cat litter mat"'],
-      ['box', '推荐可深挖候选', '从当前选品库挑选待测商品', '推荐几款库里值得深挖的商品'],
+      ['深挖示例商品测算净利', '__SAMPLE_ASIN__'],
+      ['开启以图搜同款核查', '__SAMPLE_IMG__'],
+      ['1688 搜硅胶猫砂垫货源', '1688 搜货源 "silicone cat litter mat"'],
+      ['推荐库内值得深挖的品', '推荐几款库里值得深挖的商品'],
     ],
   },
   {
     id: 'patent',
-    name: '专利与合规',
-    tag: '外观图搜 · 权利要求',
+    name: '专利排雷 Agent',
+    tag: '外观图搜 · 权利要求 · FTO',
     icon: 'shield',
     placeholder: '输入产品词或 ASIN 排查外观 / 发明专利（仅作初筛参考）…',
     welcomeTitle: '专利与合规初筛',
-    welcomeDesc: '关键词检索、法律状态核查、外观图搜与受限类目提示（不构成法律意见）',
+    welcomeDesc: '关键词检索、法律状态核查、外观图搜视觉复核与认证提示（不构成法律意见）',
     starters: [
-      ['shield', '排查磁吸手机支架', '检索相关关键词专利与状态', 'magnetic phone mount'],
-      ['shield', '排查 LED 台灯合规', '受限类目与外观风险检查', 'led desk lamp'],
-      ['shield', '排查婴儿牙胶风险', '认证要求与专利双项核查', 'baby teether'],
-      ['search', '复核库内单品专利', '直连 ASIN 复核在权命中', '__SAMPLE_PATENT__'],
+      ['排查 magnetic phone mount', 'magnetic phone mount'],
+      ['排查 led desk lamp 合规', 'led desk lamp'],
+      ['排查 baby teether 认证风险', 'baby teether'],
+      ['复核库内单品专利状态', '__SAMPLE_PATENT__'],
     ],
   },
   {
     id: 'insight',
-    name: '原声与诊断',
-    tag: '海外痛点 · Listing 诊断',
+    name: '原声诊断 Agent',
+    tag: 'Reddit/Quora · Listing 诊断',
     icon: 'chat',
-    placeholder: '输入产品词查看海外评价痛点，或发 ASIN 做 Listing / 广告诊断…',
+    placeholder: '输入产品词查看海外真实痛点，或发 ASIN 做 Listing / 差评诊断…',
     welcomeTitle: '买家原声与上架诊断',
-    welcomeDesc: '汇总 Reddit / Quora 海外讨论、跨国偏好差异与 Listing / 差评 / 广告诊断',
+    welcomeDesc: '汇总 Reddit / Quora 讨论、美英德跨国偏好差异与 Listing / 差评 / 广告诊断',
     starters: [
-      ['chat', '洗衣篮海外吐槽', '汇总 Reddit / Quora 真实痛点', 'laundry basket'],
-      ['globe', '对比美英德雨伞偏好', '跨国审美与核心卖点差异', '对比美英德三国买家偏好 "umbrella"'],
-      ['file', '诊断 Listing 与差评', '输出改造清单与止损信号', '__SAMPLE_DIAG__'],
-      ['activity', '查看最新分析档案', '调出最近已完成的报告摘要', '看看最近的分析档案'],
+      ['laundry basket 海外吐槽', 'laundry basket'],
+      ['对比美英德雨伞偏好', '对比美英德三国买家偏好 "umbrella"'],
+      ['诊断库内单品 Listing 与差评', '__SAMPLE_DIAG__'],
+      ['查看最新分析档案', '看看最近的分析档案'],
     ],
   },
 ];
@@ -129,14 +120,14 @@ function attachImgFallback(container) {
 }
 
 const SEND_ICON =
-  '<svg viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="m10 15.5V4.5m0 0L5.5 9M10 4.5 14.5 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="m10 15.5V4.5m0 0L5.5 9M10 4.5 14.5 9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const STOP_ICON =
-  '<svg viewBox="0 0 20 20" width="12" height="12" fill="currentColor"><rect x="5" y="5" width="10" height="10" rx="2"/></svg>';
+  '<svg viewBox="0 0 20 20" width="10" height="10" fill="currentColor"><rect x="5" y="5" width="10" height="10" rx="1.5"/></svg>';
 
 export function createInlineAgent({state, actions, token}) {
   let rootEl = null;
   let activeAgentId = 'orchestrator';
-  let engineLabel = '已接入本地选品库与画像 · 对话 0 积分';
+  let engineLabel = 'MCP · CLI · ReAct Tool-Calling · 对话 0 积分';
   let busy = false;
   let abortCtrl = null;
   let seq = 0;
@@ -159,11 +150,11 @@ export function createInlineAgent({state, actions, token}) {
   const getThread = (id = activeAgentId) => (threads[canonAgent(id)] ??= []);
 
   function engineTextFromId(id, toolLoop) {
-    if (toolLoop) return id?.startsWith('local:') ? '本地模型在线 · 对话 0 积分' : '顾问在线 · 对话 0 积分';
-    if (!id) return '已接入本地选品库与画像 · 对话 0 积分';
-    if (id.startsWith('local:')) return '本地模型在线 · 对话 0 积分';
-    if (id.startsWith('cloud:')) return '云端模型在线 · 对话 0 积分';
-    return '已接入本地选品库与画像 · 对话 0 积分';
+    if (toolLoop) return id?.startsWith('local:') ? '本地模型 ReAct 在线 · 0 积分' : '云端模型 ReAct 在线 · 0 积分';
+    if (!id) return 'MCP · CLI · ReAct Tool-Calling · 对话 0 积分';
+    if (id.startsWith('local:')) return '本地模型在线 · MCP/CLI 共享 · 0 积分';
+    if (id.startsWith('cloud:')) return '云端模型在线 · MCP/CLI 共享 · 0 积分';
+    return 'MCP · CLI · 本地编排 · 对话 0 积分';
   }
 
   function resolvePrompt(raw) {
@@ -307,16 +298,16 @@ export function createInlineAgent({state, actions, token}) {
     const p = state.profileInfo;
     const profLabel = p?.profile
       ? `${p.tier?.label || '新手'} · $${Number(p.profile.capitalCapUsd || 500).toLocaleString('en-US')}`
-      : '点此配置画像';
+      : '点击配置画像';
     roster.innerHTML = `
-      <div class="ag-roster-title">专属顾问</div>
+      <div class="ag-roster-title">多智能体编排 · MCP + CLI</div>
       <div class="ag-roster-list">
         ${AGENTS.map((a) => {
           const hasMsg = getThread(a.id).length > 0;
           const isActive = a.id === activeAgentId;
           return `
             <button type="button" class="ag-roster-item ${isActive ? 'active' : ''}" data-pick-agent="${a.id}" aria-pressed="${isActive}">
-              <span class="ag-roster-icon">${iconSvg(a.icon, 15)}</span>
+              <span class="ag-roster-icon">${iconSvg(a.icon, 13.5)}</span>
               <span class="ag-roster-meta">
                 <strong>${escHtml(a.name)}</strong>
                 <span>${escHtml(a.tag)}</span>
@@ -325,10 +316,10 @@ export function createInlineAgent({state, actions, token}) {
             </button>`;
         }).join('')}
       </div>
-      <button type="button" class="ag-blackboard-mini" id="ag-open-profile-side" title="点击编辑全局卖家画像">
-        <div class="abm-head"><span>卖家画像</span><span class="abm-edit">编辑</span></div>
+      <button type="button" class="ag-blackboard-mini" id="ag-open-profile-side" title="点击编辑全局共享卖家画像">
+        <div class="abm-head"><span>共享黑板记忆</span><span class="abm-edit">编辑</span></div>
         <div class="abm-val">${escHtml(profLabel)}</div>
-        <div class="abm-sub">${blackboard.activeAsin ? `当前关注 ${escHtml(blackboard.activeAsin)}` : `默认 ${escHtml(blackboard.activePlatform || 'amazon')} ${escHtml(blackboard.activeSite || 'US')}`}</div>
+        <div class="abm-sub mono">${blackboard.activeAsin ? `上下文 ${escHtml(blackboard.activeAsin)}` : `默认 ${escHtml(blackboard.activePlatform || 'amazon')} ${escHtml(blackboard.activeSite || 'US')}`}</div>
       </button>
     `;
     roster.querySelectorAll('[data-pick-agent]').forEach((b) =>
@@ -351,22 +342,17 @@ export function createInlineAgent({state, actions, token}) {
     if (!list.length) {
       body.innerHTML = `
         <div class="ag-empty-head">
+          <div class="ag-empty-mark" aria-hidden="true">${iconSvg('star', 18)}</div>
           <h2>${escHtml(ag.welcomeTitle)}</h2>
           <p>${escHtml(ag.welcomeDesc)}</p>
         </div>`;
       if (startersSlot) {
         startersSlot.innerHTML = `
-          <div class="ag-starters-2">
+          <div class="ag-starter-pills">
             ${ag.starters
               .map(
-                ([ic, title, sub, prompt]) => `
-              <button type="button" class="ag-starter" data-ag-starter="${escHtml(prompt)}">
-                <span class="ag-starter-icon-box" aria-hidden="true">${iconSvg(ic, 15)}</span>
-                <span class="ag-starter-copy">
-                  <strong>${escHtml(title)}</strong>
-                  <span>${escHtml(sub)}</span>
-                </span>
-              </button>`,
+                ([title, prompt]) =>
+                  `<button type="button" class="ag-starter-pill" data-ag-starter="${escHtml(prompt)}"><span>${escHtml(title)}</span><span class="ag-pill-arrow" aria-hidden="true">→</span></button>`,
               )
               .join('')}
           </div>`;
@@ -391,22 +377,21 @@ export function createInlineAgent({state, actions, token}) {
     const isEmpty = getThread(ag.id).length === 0;
     rootEl.innerHTML = `
       <div class="agent-studio">
-        <aside class="ag-roster" id="ag-roster" aria-label="专属选品顾问"></aside>
+        <aside class="ag-roster" id="ag-roster" aria-label="多智能体团队"></aside>
         <section class="ag-main ${isEmpty ? 'is-empty' : ''}" id="ag-main">
-          <div class="ag-stage-head">
+          <header class="ag-stage-head">
             <div class="ag-head-brand">
-              <div class="ag-orb" aria-hidden="true">${iconSvg(ag.icon, 15)}</div>
-              <div style="min-width:0">
-                <div class="ag-title">${escHtml(ag.name)}</div>
-                <div class="ag-subtitle" id="ag-engine-label">${escHtml(engineLabel)}</div>
-              </div>
+              <span class="ag-head-ico" aria-hidden="true">${iconSvg(ag.icon, 14)}</span>
+              <span class="ag-title">${escHtml(ag.name)}</span>
+              <span class="ag-head-sep">·</span>
+              <span class="ag-subtitle" id="ag-engine-label">${escHtml(engineLabel)}</span>
             </div>
-            <div class="ask-row" style="gap:6px">
-              <button type="button" class="btn btn-sm btn-ghost" data-ag-goto="overview">指挥台</button>
-              <button type="button" class="btn btn-sm btn-ghost" data-ag-goto="launcher">自动流水线</button>
+            <div class="ask-row" style="gap:5px">
+              <button type="button" class="btn btn-sm btn-link-quiet" data-ag-goto="overview">指挥台</button>
+              <button type="button" class="btn btn-sm btn-link-quiet" data-ag-goto="launcher">编排流水线</button>
               <button type="button" class="btn btn-sm btn-ghost" id="ag-new-chat">清空会话</button>
             </div>
-          </div>
+          </header>
           <div class="ag-content-wrap">
             <div class="ag-stream" id="ag-scroll"><div class="ag-stream-inner" id="ag-body"></div></div>
             <div class="ag-composer-bar">
@@ -415,7 +400,7 @@ export function createInlineAgent({state, actions, token}) {
                   <textarea class="ag-input" id="ag-input" rows="1" placeholder="${escHtml(ag.placeholder)}"></textarea>
                   <button type="button" class="ag-send-btn" id="ag-send" aria-label="发送消息">${SEND_ICON}</button>
                 </div>
-                <div class="ag-disclaimer">对话 0 积分 · 本地会话持久化 · 付费任务须确认才扣分 · 专利结果非法律意见</div>
+                <div class="ag-disclaimer">对话 0 积分 · 会话本地持久化 · 付费任务须确认才扣分 · 专利初筛非法律意见</div>
               </div>
             </div>
             <div class="ag-starters-slot" id="ag-starters-slot"></div>
@@ -426,6 +411,7 @@ export function createInlineAgent({state, actions, token}) {
     rootEl
       .querySelectorAll('[data-ag-goto]')
       .forEach((b) => b.addEventListener('click', () => actions.switchTab(b.dataset.agGoto)));
+    actions.syncNavSub?.(activeAgentId);
     renderRoster();
     bindComposer(rootEl);
     renderMessagesList();
@@ -618,6 +604,7 @@ export function createInlineAgent({state, actions, token}) {
   }
   function selectAgent(id) {
     activeAgentId = getAgent(id).id;
+    actions.syncNavSub?.(activeAgentId);
     if (state.tab === 'agent' && rootEl) renderStudio();
   }
   function refreshMeta() {

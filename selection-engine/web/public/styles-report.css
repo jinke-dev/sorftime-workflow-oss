@@ -1,10 +1,10 @@
-/* styles-report.css — 商业选品评估报告（Bloomberg / Ramp / Stripe 纸质精排风，暗/亮双主题，零霓虹渐变） */
+/* styles-report.css — 1:1 Ramp #12/#14/#33 商业选品评估报告纸质精排 */
 
 .rv-shell {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 1180px;
+  gap: 18px;
+  max-width: 1360px;
   width: 100%;
   margin: 0 auto;
   padding-bottom: 40px;
@@ -12,18 +12,16 @@
 
 .rv-topbar {
   position: sticky;
-  top: 56px;
+  top: 0;
   z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--glass-strong);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-glass);
+  padding: 10px 0 12px;
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--border);
 }
 
 .rv-top-left,
@@ -36,45 +34,38 @@
 }
 
 .rv-top-title {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 340px;
+  max-width: 380px;
 }
 
 .rv-switcher {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--glass);
-  border: 1px solid var(--border);
+  gap: 6px;
 }
 
 .rv-switch-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--glass-subtle);
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid #e2e0d9;
+  background: #ffffff;
   color: var(--text-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   cursor: pointer;
-  transition:
-    border-color 150ms ease,
-    color 150ms ease,
-    background 150ms ease;
 }
 
 .rv-switch-btn:hover {
-  border-color: var(--border-accent);
+  border-color: #cbc8bf;
   color: var(--text);
 }
 
@@ -82,29 +73,21 @@
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent-hi);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-[data-theme='light'] .rv-switch-btn.active {
-  color: #0a4b7a;
-}
-
-/* ---- 纸质精排报告主纸张 ---- */
+/* ---- 纯白开放主报告纸张 ---- */
 .rv-sheet {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 28px 30px;
-  border-radius: 12px;
-  background: var(--glass);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-glass);
+  gap: 28px;
+  padding: 4px 0 8px;
 }
 
 .rv-cover {
   display: grid;
-  grid-template-columns: 156px minmax(0, 1.35fr) minmax(276px, 0.95fr);
-  gap: 22px;
+  grid-template-columns: 148px minmax(0, 1.35fr) minmax(276px, 0.95fr);
+  gap: 24px;
   align-items: start;
   padding-bottom: 24px;
   border-bottom: 1px solid var(--border);
@@ -113,7 +96,7 @@
 .rv-photo-frame {
   position: relative;
   aspect-ratio: 1 / 1;
-  border-radius: 10px;
+  border-radius: 4px;
   border: 1px solid var(--border);
   background: #ffffff;
   padding: 10px;
@@ -136,17 +119,16 @@
 }
 
 .rv-crumb {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-dim);
-  letter-spacing: 0.02em;
 }
 
 .rv-cover-title {
   margin: 0;
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.35;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 300;
+  letter-spacing: -0.012em;
   color: var(--text);
 }
 
@@ -154,18 +136,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  font-size: 12px;
+  gap: 6px 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
 .rv-verdict {
   margin: 2px 0 0;
-  padding: 10px 14px;
-  border-left: 3px solid var(--accent);
-  background: var(--glass-subtle);
-  border-radius: 0 6px 6px 0;
-  font-size: 13px;
+  padding: 9px 12px;
+  border-left: 2px solid var(--accent);
+  background: #faf9f6;
+  font-size: 12.5px;
   line-height: 1.55;
   color: var(--text);
 }
@@ -173,32 +154,23 @@
 .rv-cover-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   margin-top: 2px;
 }
 
-/* 4 格发丝线财务 KPI 矩阵 */
+/* 4 格发丝线裸数字 KPI 矩阵 */
 .rv-kpi-matrix {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--glass);
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  background: #ffffff;
 }
 
 .rv-k-cell {
-  padding: 13px 15px;
+  padding: 12px 14px;
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-}
-
-.rv-k-cell:nth-child(2n) {
-  border-right: none;
-}
-
-.rv-k-cell:nth-child(n + 3) {
-  border-bottom: none;
 }
 
 .rv-k-cell span {
@@ -210,8 +182,9 @@
 .rv-k-cell strong {
   display: block;
   margin: 4px 0 2px;
-  font-size: 21px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 350;
+  letter-spacing: -0.025em;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -221,7 +194,7 @@
 }
 
 .rv-k-cell strong.is-ok {
-  color: var(--ok-text);
+  color: var(--ok);
 }
 
 .rv-k-cell em {
@@ -230,7 +203,7 @@
   color: var(--text-muted);
 }
 
-/* ---- 章节标题与双栏面板 ---- */
+/* ---- 章节标题与开放双栏面板 ---- */
 .rv-sec {
   display: flex;
   flex-direction: column;
@@ -242,41 +215,39 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
 }
 
 .rv-sec-title {
   display: flex;
   align-items: baseline;
-  gap: 9px;
+  gap: 8px;
 }
 
 .rv-sec-no {
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--accent);
 }
 
 .rv-sec-title h2 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text);
 }
 
 .rv-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
 .rv-panel {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 16px 18px;
-  background: var(--glass);
+  background: #ffffff;
   min-width: 0;
 }
 
@@ -293,8 +264,8 @@
   gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 12px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--text);
 }
 
@@ -307,13 +278,13 @@
 }
 
 .rv-donut-k {
-  font-size: 10.5px;
+  font-size: 10px;
   fill: var(--text-dim);
 }
 
 .rv-donut-v {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 400;
   fill: var(--text);
   font-family: var(--font-mono);
 }
@@ -321,8 +292,8 @@
 .rv-legend {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  font-size: 12px;
+  gap: 6px;
+  font-size: 11.5px;
 }
 
 .rv-legend-row {
@@ -334,10 +305,10 @@
 
 .rv-legend-row i {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 2px;
-  margin-right: 7px;
+  margin-right: 6px;
   vertical-align: middle;
 }
 
@@ -359,7 +330,7 @@
   gap: 10px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 
 .rv-cap-grid span {
@@ -371,14 +342,14 @@
 .rv-cap-grid strong {
   display: block;
   margin-top: 2px;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .rv-cap-grid strong.is-ok {
-  color: var(--ok-text);
+  color: var(--ok);
 }
 
 /* ---- 24 月趋势图 ---- */
@@ -397,42 +368,41 @@
 .rv-ax-pk {
   font-size: 10px;
   fill: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
   font-family: var(--font-mono);
 }
 
-/* ---- 竞争格局 6 行计分卡 ---- */
+/* ---- Ramp #19 竞争格局 6 行计分卡 ---- */
 .rv-bm-list {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 12px;
 }
 
 .rv-bm-head {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
   margin-bottom: 4px;
 }
 
 .rv-bm-head strong {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rv-bm-track {
-  height: 5px;
-  border-radius: 99px;
-  background: var(--glass-subtle);
-  border: 1px solid var(--border);
+  height: 4px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(-45deg, #efeee9, #efeee9 3px, #f7f6f2 3px, #f7f6f2 6px);
   overflow: hidden;
 }
 
 .rv-bm-track span {
   display: block;
   height: 100%;
-  border-radius: 99px;
+  border-radius: 2px;
 }
 
 /* ---- 流量词表 & 1688 价格区间 ---- */
@@ -441,30 +411,31 @@
   flex-wrap: wrap;
   gap: 6px 18px;
   align-items: center;
-  padding: 9px 12px;
+  padding: 8px 11px;
   margin-bottom: 12px;
-  border-radius: 6px;
-  background: var(--glass-subtle);
+  border-radius: 4px;
+  background: #faf9f6;
   border: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
 .rv-mk-strip strong {
   color: var(--text);
+  font-weight: 500;
 }
 
 .rv-ratio-bar {
   display: flex;
-  height: 5px;
-  width: 124px;
-  border-radius: 99px;
-  background: var(--border);
+  height: 4px;
+  width: 120px;
+  border-radius: 2px;
+  background: #eceae4;
   overflow: hidden;
 }
 
 .rv-r-org {
-  background: #1183bc;
+  background: var(--accent-bar);
 }
 
 .rv-r-adv {
@@ -479,14 +450,14 @@
 
 .rv-quote-top {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
 }
 
 .rv-quote-thumb {
-  width: 66px;
-  height: 66px;
-  border-radius: 8px;
+  width: 60px;
+  height: 60px;
+  border-radius: 4px;
   border: 1px solid var(--border);
   background: #ffffff;
   overflow: hidden;
@@ -503,13 +474,13 @@
 
 .rv-q-price {
   font-size: 24px;
-  font-weight: 600;
+  font-weight: 350;
   color: var(--text);
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .rv-q-meta {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
   margin-top: 3px;
 }
@@ -520,10 +491,9 @@
 
 .rv-range-track {
   position: relative;
-  height: 6px;
-  border-radius: 99px;
-  background: var(--glass-subtle);
-  border: 1px solid var(--border);
+  height: 4px;
+  border-radius: 2px;
+  background: #e9e7e1;
   margin-bottom: 6px;
 }
 
@@ -535,7 +505,8 @@
   margin-left: -6px;
   border-radius: 50%;
   background: var(--accent);
-  border: 2px solid var(--glass);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(22, 22, 20, 0.2);
 }
 
 .rv-range-lbl {
@@ -547,16 +518,17 @@
 
 .rv-note-warn {
   margin-top: 12px;
-  padding: 8px 11px;
-  border-radius: 6px;
+  padding: 7px 10px;
+  border-radius: 4px;
   background: var(--warn-soft);
+  border: 1px solid #f0d7b4;
   color: var(--warn);
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .rv-muted-sm {
   margin: 10px 0 0;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-dim);
   line-height: 1.5;
 }
@@ -569,13 +541,13 @@
 .rv-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .rv-table th,
 .rv-table td {
   padding: 8px 9px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   text-align: left;
   vertical-align: top;
   color: var(--text);
@@ -583,7 +555,7 @@
 
 .rv-table th {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text-dim);
   white-space: nowrap;
 }
@@ -599,8 +571,8 @@
 }
 
 .rv-table tr.is-sum td {
-  font-weight: 600;
-  background: var(--glass-subtle);
+  font-weight: 500;
+  background: #faf9f6;
 }
 
 .rv-table a {
@@ -615,24 +587,24 @@
 /* ---- 折叠附录 ---- */
 .rv-appendix {
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--glass);
-  padding: 13px 18px;
+  border-radius: var(--radius-md);
+  background: #faf9f6;
+  padding: 12px 16px;
 }
 
 .rv-appendix summary {
   cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-muted);
   user-select: none;
 }
 
 .rv-appendix-body {
-  margin-top: 14px;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .rv-tabs {
@@ -642,9 +614,9 @@
 }
 
 .rv-foot {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-dim);
-  padding: 2px 4px 0;
+  padding: 2px 0 0;
 }
 
 @media (max-width: 1100px) {
@@ -660,15 +632,12 @@
 }
 
 @media (max-width: 720px) {
-  .rv-sheet {
-    padding: 18px 16px;
-  }
   .rv-cover,
   .rv-donut-wrap {
     grid-template-columns: 1fr;
   }
   .rv-photo-frame {
-    max-width: 160px;
+    max-width: 148px;
   }
   .rv-cap-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

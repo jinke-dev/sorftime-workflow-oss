@@ -54,6 +54,7 @@ const MIME_TYPES = Object.freeze({
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
 });
 
 const STATIC_FILES = new Set([
@@ -76,6 +77,7 @@ const STATIC_FILES = new Set([
   '/agent-cards.js',
   '/views-agent.js',
   '/sorftime-logo.png',
+  '/fonts/inter-latin-wght-normal.woff2',
 ]);
 
 function sendJson(res, status, payload) {

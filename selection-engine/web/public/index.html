@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark" data-motion="full">
+<html lang="zh-CN" data-theme="light" data-motion="reduced">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="sorftime-token" content="__SORFTIME_TOKEN__" />
-    <title>Sorftime · 跨境智能选品指挥舱</title>
+    <title>Sorftime · 跨境智能选品指挥台</title>
     <link rel="stylesheet" href="/styles-base.css" />
     <link rel="stylesheet" href="/styles-aurora.css" />
     <link rel="stylesheet" href="/styles-components.css" />
@@ -14,121 +14,163 @@
     <link rel="stylesheet" href="/styles-report.css" />
   </head>
   <body>
-    <canvas id="aurora-canvas" aria-hidden="true"></canvas>
-    <div class="aurora-vignette" aria-hidden="true"></div>
-
     <div class="app-shell">
-      <header class="top-bar" role="banner">
-        <button class="brand-lockup" type="button" data-goto="overview" aria-label="Sorftime · 返回指挥台">
-          <img
-            class="brand-logo"
-            src="/sorftime-logo.png"
-            alt="Sorftime · 海外电商 AI 数据供应链"
-            width="222"
-            height="34"
-          />
-        </button>
-
-        <div class="top-actions" aria-live="polite">
-          <button class="status-link" id="pill-system" type="button" data-goto="config" title="查看并配置 MCP / CLI / AI">
-            <span class="beacon" id="system-beacon" data-state="unknown"></span>
-            <span id="tele-system">检测中</span>
-          </button>
-
-          <button class="top-chip" id="btn-seller-profile" type="button" title="配置全局共享卖家能力画像（一次配置，5 位 Agent 与流水线共用）">
-            <span class="top-chip-label">画像</span>
-            <strong id="tele-profile">默认</strong>
-          </button>
-
-          <button class="top-chip" id="btn-refresh-balance" type="button" title="0 积分刷新 Sorftime 账户余额">
-            <span class="top-chip-label">余额</span>
-            <strong id="tele-balance" class="mono">—</strong>
-          </button>
-
-          <button
-            class="icon-btn"
-            id="btn-toggle-console"
-            type="button"
-            aria-label="展开或收起运行终端"
-            title="实时终端"
-          >
-            <span class="console-dot" id="console-beacon" data-state="idle"></span>
-            <svg class="ico" viewBox="0 0 20 20" fill="none">
-              <path d="m4.5 6.5 3.5 3.5-3.5 3.5M10 14h5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span class="console-mini-count mono" id="console-count">0</span>
-          </button>
-
-          <button
-            class="icon-btn"
-            id="btn-audio"
-            type="button"
-            aria-label="切换微交互音效"
-            aria-pressed="false"
-            title="音效（默认关闭）"
-          >
-            <svg class="ico" viewBox="0 0 20 20" fill="none">
-              <path d="M3.5 8v4H7l4 3.5v-11L7 8H3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-              <path id="audio-wave" d="M13.8 7.6a3.4 3.4 0 0 1 0 4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.3" />
-            </svg>
-          </button>
-
-          <button
-            class="icon-btn"
-            id="btn-motion"
-            type="button"
-            aria-label="切换动效强度"
-            aria-pressed="false"
-            title="减弱动效"
-          >
-            <svg class="ico" viewBox="0 0 20 20" fill="none">
-              <path d="M3 10c2.2-4 4.4-4 7 0s4.8 4 7 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-            </svg>
-          </button>
-
-          <button class="icon-btn" id="btn-theme" type="button" aria-label="切换深浅色主题" title="深浅主题">
-            <svg class="ico" viewBox="0 0 20 20" fill="none">
-              <path d="M15.6 12.5A6 6 0 0 1 7.5 4.4a6.4 6.4 0 1 0 8.1 8.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-            </svg>
-          </button>
-
-          <button class="avatar-badge" type="button" data-goto="config" aria-label="打开一键配置中心" title="本地配置 · 127.0.0.1">
-            ST
-          </button>
-        </div>
-      </header>
-
-      <div class="workspace-frame">
-        <nav class="side-rail" aria-label="主导航">
-          <button class="nav-item active" type="button" data-tab="overview">
-            <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M3.5 9.2 10 3.5l6.5 5.7v6.8a1 1 0 0 1-1 1h-3.6v-4.8H8.1V17H4.5a1 1 0 0 1-1-1V9.2Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/></svg>
-            <span>指挥台</span>
-          </button>
-          <button class="nav-item" type="button" data-tab="agent">
-            <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5C13 8 16 11 21.5 12C16 13 13 16 12 21.5C11 16 8 13 2.5 12C8 11 11 8 12 2.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/></svg>
-            <span>Agent 团队</span>
-          </button>
-          <button class="nav-item" type="button" data-tab="launcher">
-            <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M10 3 16.5 6.6v6.8L10 17l-6.5-3.6V6.6L10 3Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/><path d="M10 10 16.5 6.6M10 10v7M10 10 3.5 6.6" stroke="currentColor" stroke-width="1.25" opacity="0.68"/></svg>
-            <span>自动流水线</span>
-          </button>
-          <button class="nav-item" type="button" data-tab="reports">
-            <svg class="ico" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.45"/><rect x="11" y="3" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.45"/><rect x="3" y="11" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.45"/><rect x="11" y="11" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.45"/></svg>
-            <span>选品库</span>
-          </button>
-          <button class="nav-item" type="button" data-tab="config">
-            <svg class="ico" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.45"/><path d="M10 2.8v1.9M10 15.3v1.9M2.8 10h1.9M15.3 10h1.9M4.9 4.9l1.3 1.3M13.8 13.8l1.3 1.3M15.1 4.9l-1.3 1.3M6.2 13.8l-1.3 1.3" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>
-            <span>设置</span>
-          </button>
-
-          <div class="rail-badge" title="仅本机 127.0.0.1 · 结果仅供参考，不承诺盈利，专利/FTO 为初筛底稿非法律意见">
-            <span class="rail-badge-dot" aria-hidden="true"></span>
-            <span>本机安全模式</span>
+      <div class="workspace-frame" id="workspace-frame">
+        <aside class="side-rail" aria-label="主导航">
+          <div class="rail-top">
+            <button class="brand-lockup" type="button" data-goto="overview" aria-label="Sorftime · 返回指挥台">
+              <img class="brand-logo" src="/sorftime-logo.png" alt="Sorftime" width="104" height="18" />
+            </button>
+            <button class="rail-collapse-btn" id="btn-toggle-rail" type="button" aria-label="收起或展开侧栏" title="收起侧栏">
+              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="2.8" y="3.5" width="14.4" height="13" rx="2" stroke="currentColor" stroke-width="1.25" />
+                <path d="M7.5 3.5v13" stroke="currentColor" stroke-width="1.25" />
+              </svg>
+            </button>
           </div>
-        </nav>
+
+          <button class="rail-search" id="btn-cmd-search" type="button" aria-label="搜索或问 AI">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.25" />
+              <path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+            </svg>
+            <span class="rail-label">搜索 / 问 AI</span>
+            <kbd class="rail-kbd">⌘ K</kbd>
+          </button>
+
+          <nav class="rail-nav" aria-label="工作区">
+            <button class="nav-item active" type="button" data-tab="overview">
+              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M3.5 9.2 10 3.5l6.5 5.7v6.8a1 1 0 0 1-1 1h-3.6v-4.8H8.1V17H4.5a1 1 0 0 1-1-1V9.2Z"
+                  stroke="currentColor"
+                  stroke-width="1.25"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="rail-label">指挥台</span>
+            </button>
+
+            <button class="nav-item" type="button" data-tab="agent">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 3C13 8 16 11 21 12C16 13 13 16 12 21C11 16 8 13 3 12C8 11 11 8 12 3Z"
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="rail-label">Agent 团队</span>
+            </button>
+            <div class="nav-sub-list" aria-label="Agent 快捷入口">
+              <button class="nav-sub-item" type="button" data-agent-pick="orchestrator">总控编排</button>
+              <button class="nav-sub-item" type="button" data-agent-pick="selection">全平台选品</button>
+              <button class="nav-sub-item" type="button" data-agent-pick="patent">专利排雷</button>
+            </div>
+
+            <button class="nav-item" type="button" data-tab="launcher">
+              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M10 3 16.5 6.6v6.8L10 17l-6.5-3.6V6.6L10 3Z"
+                  stroke="currentColor"
+                  stroke-width="1.25"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M10 10 16.5 6.6M10 10v7M10 10 3.5 6.6"
+                  stroke="currentColor"
+                  stroke-width="1.15"
+                  opacity="0.6"
+                />
+              </svg>
+              <span class="rail-label">自动流水线</span>
+            </button>
+
+            <button class="nav-item" type="button" data-tab="reports">
+              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+                <rect x="11" y="3" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+                <rect x="3" y="11" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+                <rect x="11" y="11" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+              </svg>
+              <span class="rail-label">选品库</span>
+              <span class="nav-count" id="nav-products-count" hidden></span>
+            </button>
+            <div class="nav-sub-list" aria-label="选品库快捷入口">
+              <button class="nav-sub-item" type="button" data-hub-mode="gallery">精选商品</button>
+              <button class="nav-sub-item" type="button" data-hub-mode="batches">历史报告</button>
+              <button class="nav-sub-item" type="button" data-hub-mode="live">实盘追踪</button>
+            </div>
+          </nav>
+
+          <div class="rail-footer" aria-live="polite">
+            <button class="rail-util" id="pill-system" type="button" data-goto="config" title="查看并配置 MCP / CLI / AI">
+              <span class="beacon" id="system-beacon" data-state="unknown"></span>
+              <span class="rail-label" id="tele-system">检测中</span>
+            </button>
+
+            <button
+              class="rail-util"
+              id="btn-seller-profile"
+              type="button"
+              title="配置全局共享卖家能力画像（一次配置，5 位 Agent 与流水线共用）"
+            >
+              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="6.8" r="2.8" stroke="currentColor" stroke-width="1.25" />
+                <path
+                  d="M4.5 16c.8-2.6 3-4.2 5.5-4.2s4.7 1.6 5.5 4.2"
+                  stroke="currentColor"
+                  stroke-width="1.25"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <span class="rail-label">卖家画像</span>
+              <strong class="rail-val" id="tele-profile">默认</strong>
+            </button>
+
+            <button
+              class="rail-util"
+              id="btn-refresh-balance"
+              type="button"
+              title="0 积分刷新 Sorftime 账户余额"
+            >
+              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="2.8" y="5" width="14.4" height="10" rx="1.6" stroke="currentColor" stroke-width="1.25" />
+                <path d="M2.8 8.4h14.4" stroke="currentColor" stroke-width="1.25" />
+              </svg>
+              <span class="rail-label">可用余额</span>
+              <strong class="rail-val" id="tele-balance">—</strong>
+            </button>
+
+            <button
+              class="rail-util"
+              id="btn-toggle-console"
+              type="button"
+              aria-label="展开或收起运行终端"
+              title="实时日志"
+            >
+              <span class="console-dot" id="console-beacon" data-state="idle"></span>
+              <span class="rail-label">运行日志</span>
+              <strong class="rail-val" id="console-count">0</strong>
+            </button>
+
+            <button class="nav-item rail-settings" type="button" data-tab="config">
+              <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="2.4" stroke="currentColor" stroke-width="1.25" />
+                <path
+                  d="M10 3v1.8M10 15.2V17M3 10h1.8M15.2 10H17M5.1 5.1l1.2 1.2M13.7 13.7l1.2 1.2M14.9 5.1l-1.2 1.2M6.3 13.7l-1.2 1.2"
+                  stroke="currentColor"
+                  stroke-width="1.25"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <span class="rail-label">设置</span>
+            </button>
+          </div>
+        </aside>
 
         <main class="content-stage" id="view-root" tabindex="-1">
-          <div class="skeleton-card">正在初始化极光指挥舱…</div>
+          <div class="skeleton-card">正在初始化 Sorftime 工作台…</div>
         </main>
       </div>
     </div>
@@ -152,7 +194,7 @@
       <div class="modal-head">
         <h2 id="confirm-title">确认执行工作流</h2>
         <button class="icon-btn" id="confirm-close" type="button" aria-label="关闭确认窗口">
-          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </div>
       <div class="modal-body" id="confirm-body"></div>
@@ -166,27 +208,27 @@
       <div class="modal-head">
         <h2 id="outcome-title">登记真实卖货结果</h2>
         <button class="icon-btn" id="outcome-close" type="button" aria-label="关闭登记窗口">
-          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </div>
       <form id="outcome-form" class="outcome-form"></form>
     </dialog>
 
-    <dialog class="modal-glass modal-wide" id="product-modal" aria-labelledby="product-modal-title">
-      <div class="modal-head">
+    <dialog class="modal-glass modal-wide modal-dossier" id="product-modal" aria-labelledby="product-modal-title">
+      <div class="modal-head modal-dossier-outer-head">
         <h2 id="product-modal-title">商品详情</h2>
         <button class="icon-btn" id="product-modal-close" type="button" aria-label="关闭商品详情">
-          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <div class="modal-body" id="product-modal-body"></div>
+      <div class="modal-body modal-dossier-body" id="product-modal-body"></div>
     </dialog>
 
     <dialog class="modal-glass" id="profile-modal" aria-labelledby="profile-modal-title">
       <div class="modal-head">
         <h2 id="profile-modal-title">我的卖家画像（全端共享记忆）</h2>
         <button class="icon-btn" id="profile-modal-close" type="button" aria-label="关闭画像窗口">
-          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ico" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </div>
       <div class="modal-body" id="profile-modal-body"></div>
@@ -194,7 +236,6 @@
 
     <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
-    <script type="module" src="/fx-canvas.js"></script>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

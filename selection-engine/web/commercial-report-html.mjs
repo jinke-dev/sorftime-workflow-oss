@@ -18,14 +18,14 @@ const fmtPct = (v, d = 1) => (num(v) === null ? '—' : `${Number(v).toFixed(d)}
 const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null);
 
 const SEG_COLORS = [
-  ['goods', '头货采购', '#0a4b7a'],
-  ['duty', '预估关税', '#1d6fa5'],
-  ['freight', '头程运费', '#3b9fc9'],
-  ['referral', '平台佣金', '#53bbdb'],
-  ['fulfillment', 'FBA 履约', '#94a3b8'],
-  ['returns', '退货预提', '#d97706'],
+  ['goods', '头货采购', '#204282'],
+  ['duty', '预估关税', '#2b55a3'],
+  ['freight', '头程运费', '#4d74bd'],
+  ['referral', '平台佣金', '#7a95c7'],
+  ['fulfillment', 'FBA 履约', '#96a3b6'],
+  ['returns', '退货预提', '#b45309'],
   ['ad', '广告获客', '#c2410c'],
-  ['net', '扣广净利', '#659142'],
+  ['net', '扣广净利', '#2e7a4e'],
 ];
 
 function buildDonutSvg(card) {
@@ -106,11 +106,11 @@ function buildTrendSvg(series = []) {
   });
   return `
   <svg viewBox="0 0 ${W} ${H}" class="trend-svg" role="img" aria-label="细分市场月度销量趋势">
-    <defs><linearGradient id="tr-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1183bc" stop-opacity="0.16"/><stop offset="100%" stop-color="#1183bc" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="tr-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b66b3" stop-opacity="0.14"/><stop offset="100%" stop-color="#3b66b3" stop-opacity="0"/></linearGradient></defs>
     ${gridTicks.join('')}
     <path d="${areaD}" fill="url(#tr-fill)"/>
-    <path d="${lineD}" fill="none" stroke="#1183bc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${peak.px.toFixed(1)}" cy="${peak.py.toFixed(1)}" r="3.5" fill="var(--paper)" stroke="#1183bc" stroke-width="2"/>
+    <path d="${lineD}" fill="none" stroke="#2b3340" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${peak.px.toFixed(1)}" cy="${peak.py.toFixed(1)}" r="3.5" fill="var(--paper)" stroke="#2b55a3" stroke-width="1.8"/>
     <text x="${Math.min(W - 42, Math.max(padL + 24, peak.px)).toFixed(1)}" y="${Math.max(12, peak.py - 8).toFixed(1)}" text-anchor="middle" class="ax-pk">峰值 ${esc(fmtInt(peak.value))}</text>
     ${xTicks.join('')}
   </svg>`;
@@ -131,7 +131,7 @@ function renderCardHtml(card, idx) {
   const qUrl = safeUrl(q.url || card.supplierUrl);
   const pr = q.priceRangeCny || null;
 
-  const gaugeRow = (label, valStr, pct, tone = '#1183bc') => `
+  const gaugeRow = (label, valStr, pct, tone = '#3b66b3') => `
     <div class="bm-row">
       <div class="bm-head"><span>${esc(label)}</span><strong class="mono">${esc(valStr)}</strong></div>
       <div class="bm-track"><span style="width:${Math.max(2, Math.min(100, Number(pct) || 0)).toFixed(1)}%;background:${tone}"></span></div>
@@ -217,11 +217,11 @@ function renderCardHtml(card, idx) {
         <div class="panel">
           <div class="bm-list">
             ${gaugeRow('细分市场月销额', mm.monthlyAmount != null ? `${sym}${Math.round(Number(mm.monthlyAmount)).toLocaleString('en-US')}` : '—', mm.monthlyAmount ? 85 : 0)}
-            ${gaugeRow('前三品牌集中度', fmtPct(mm.top3BrandShare), mm.top3BrandShare, '#0a4b7a')}
-            ${gaugeRow('前三卖家集中度', fmtPct(mm.top3SellerShare), mm.top3SellerShare, '#3b9fc9')}
-            ${gaugeRow('新卖家进入空间', fmtPct(mm.headroomPct), mm.headroomPct, '#659142')}
-            ${gaugeRow('类目平均退货率', fmtPct(mm.returnRate), Number(mm.returnRate) * 4, Number(mm.returnRate) > 8 ? '#c2410c' : '#64748b')}
-            ${gaugeRow('近 3 月新品占比', fmtPct(mm.newProduct3mShare), Number(mm.newProduct3mShare) * 5, '#659142')}
+            ${gaugeRow('前三品牌集中度', fmtPct(mm.top3BrandShare), mm.top3BrandShare, '#204282')}
+            ${gaugeRow('前三卖家集中度', fmtPct(mm.top3SellerShare), mm.top3SellerShare, '#4d74bd')}
+            ${gaugeRow('新卖家进入空间', fmtPct(mm.headroomPct), mm.headroomPct, '#2e7a4e')}
+            ${gaugeRow('类目平均退货率', fmtPct(mm.returnRate), Number(mm.returnRate) * 4, Number(mm.returnRate) > 8 ? '#c2410c' : '#7a7870')}
+            ${gaugeRow('近 3 月新品占比', fmtPct(mm.newProduct3mShare), Number(mm.newProduct3mShare) * 5, '#2e7a4e')}
           </div>
           ${mm.marketRisks?.length ? `<div class="note-warn">${esc(mm.marketRisks[0])}</div>` : ''}
         </div>
@@ -298,9 +298,9 @@ function renderCardHtml(card, idx) {
 const STYLE = `
   :root, html[data-theme="light"] {
     color-scheme: light;
-    --bg: #f6f7f9; --paper: #ffffff; --sub: #f8fafc; --line: #e2e7ee; --grid: #e5e7eb; --track: #eef2f6;
-    --ink: #0b1220; --muted: #475569; --dim: #64748b; --brand: #1183bc; --ok: #4d7c2b; --ok-bg: #eef5e7;
-    --info-bg: #e7f3fa; --info-tx: #0a4b7a; --warn-bg: #fef3e2; --warn-tx: #9a3412;
+    --bg: #faf9f6; --paper: #ffffff; --sub: #f5f4f0; --line: #eae9e4; --grid: #f1f0eb; --track: #efeee9;
+    --ink: #20201e; --muted: #6b6a64; --dim: #96948d; --brand: #2b55a3; --ok: #2e7a4e; --ok-bg: #eef7f1;
+    --info-bg: #eff3fa; --info-tx: #204282; --warn-bg: #fef6e7; --warn-tx: #b45309;
   }
   html[data-theme="dark"] {
     color-scheme: dark;
@@ -369,7 +369,7 @@ const STYLE = `
   .bm-track span { display: block; height: 100%; border-radius: 99px; }
   .mk-bar { font-size: 12.5px; color: var(--muted); padding: 8px 12px; background: var(--sub); border-radius: 6px; margin-bottom: 12px; border: 1px solid var(--line); }
   .ratio-bar { display: flex; height: 6px; width: 120px; background: var(--track); border-radius: 99px; overflow: hidden; }
-  .r-org { background: #1183bc; }
+  .r-org { background: #3b66b3; }
   .r-adv { background: #e07a5f; }
   .ratio-lbl { font-size: 10.5px; color: var(--dim); margin-top: 3px; }
   .q-price { font-size: 26px; font-weight: 600; margin: 6px 0 12px; }

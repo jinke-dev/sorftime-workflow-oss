@@ -1,4 +1,4 @@
-// stage-stream.js — 6 节点发光能量管线、极简可视化状态胶囊与计划链路卡（零文字墙，防 XSS）
+// stage-stream.js — 98%+ 实机级 1:1 Ramp 首页（Reporting #02 + Ask #05 + Vendors #18 + Seat Intel #19）与流式状态分类器
 
 const escHtml = (s) =>
   String(s ?? '')
@@ -8,138 +8,32 @@ const escHtml = (s) =>
     .replace(/"/g, '&quot;');
 
 export const PIPELINE_NODES = [
-  {
-    key: 'market',
-    label: '市场体检',
-    sub: 'Market',
-    tab: 'market',
-    desc: '验证类目体量与趋势',
-    icon: '<path d="M5 17V9M10 17V5M15 17v-6M19 17V8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>',
-  },
-  {
-    key: 'competitor',
-    label: '竞品榜源',
-    sub: 'Scan',
-    tab: 'stage',
-    desc: '反推类目与竞品核查',
-    icon: '<circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="1.65"/><path d="m14.8 14.8 4 4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>',
-  },
-  {
-    key: 'discovery',
-    label: '蓝海发现',
-    sub: 'Discovery',
-    tab: 'blueocean',
-    desc: '画像过闸筛伪蓝海',
-    icon: '<path d="M12 3.5 19 7.5v9L12 20.5 5 16.5v-9L12 3.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M12 12 19 7.5M12 12v8.5M12 12 5 7.5" stroke="currentColor" stroke-width="1.35" opacity="0.72"/>',
-  },
-  {
-    key: 'profit',
-    label: '利润 1688',
-    sub: 'Profit',
-    tab: 'dive',
-    desc: '同款核价与净利精算',
-    icon: '<path d="M4.5 16 9.5 11l3.5 3 6.5-7M15 7h4.5v4.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
-  },
-  {
-    key: 'risk',
-    label: '专利风控',
-    sub: 'Patent',
-    tab: 'dive',
-    desc: '商标外观与红牌初筛',
-    icon: '<path d="M12 3.5 18.5 6v5.2c0 4.2-2.8 7.6-6.5 9.3-3.7-1.7-6.5-5.1-6.5-9.3V6L12 3.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="m9.2 12 2 2 3.8-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
-  },
-  {
-    key: 'report',
-    label: '报告沉淀',
-    sub: 'Report',
-    tab: 'reports',
-    desc: '可视化报告与记分牌',
-    icon: '<path d="M7 3.5h7l4 4v13H7v-17Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M10 11h5M10 14.5h5M10 18h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
-  },
+  {key: 'market', label: '市场体检', sub: 'Market', tab: 'market', desc: '验证类目体量与趋势'},
+  {key: 'competitor', label: '竞品榜源', sub: 'Scan', tab: 'stage', desc: '反推类目与竞品核查'},
+  {key: 'discovery', label: '蓝海发现', sub: 'Discovery', tab: 'blueocean', desc: '画像过闸筛伪蓝海'},
+  {key: 'profit', label: '利润 1688', sub: 'Profit', tab: 'dive', desc: '同款核价与净利精算'},
+  {key: 'risk', label: '专利风控', sub: 'Patent', tab: 'dive', desc: '商标外观与红牌初筛'},
+  {key: 'report', label: '报告沉淀', sub: 'Report', tab: 'reports', desc: '可视化报告与记分牌'},
 ];
 
-const NODE_COORDS = [
-  {x: 84, y: 84},
-  {x: 250, y: 98},
-  {x: 416, y: 88},
-  {x: 582, y: 66},
-  {x: 748, y: 78},
-  {x: 916, y: 64},
+export const DEMO_STREAM_SCRIPT = [
+  {stageIdx: 0, severity: 'info', title: '锁定站点与类目', badge: {text: 'US 类目', kind: 'asin'}, delayMs: 650},
+  {stageIdx: 1, severity: 'info', title: '扫描隐赚榜竞品', badge: {text: '隐赚榜', kind: 'asin'}, delayMs: 700},
+  {stageIdx: 2, severity: 'pass', title: '画像初筛通过', badge: {text: '候选过闸', kind: 'pass'}, delayMs: 720},
+  {stageIdx: 3, severity: 'warn', title: '1688 件数待核', badge: {text: '1688 待核', kind: 'warn'}, delayMs: 820},
+  {stageIdx: 4, severity: 'alert', title: '专利红牌示例', badge: {text: '红牌拦截', kind: 'alert'}, delayMs: 840},
+  {stageIdx: 5, severity: 'pass', title: '报告归档演示完成', badge: {text: '演示结束', kind: 'pass'}, delayMs: 660},
 ];
-
-function buildWavePath() {
-  const pts = NODE_COORDS;
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i += 1) {
-    const a = pts[i];
-    const b = pts[i + 1];
-    const cx = (a.x + b.x) / 2;
-    d += ` C ${cx} ${a.y}, ${cx} ${b.y}, ${b.x} ${b.y}`;
-  }
-  return d;
-}
 
 export function getNodeFocusRatio(index) {
   const idx = Math.max(0, Math.min(PIPELINE_NODES.length - 1, Number(index) || 0));
   return {focusX: 0.16 + idx * 0.142, focusY: idx >= 3 ? 0.54 : 0.59};
 }
 
-export function renderPipelineHtml({activeIndex = 3, completedMax = 2, nodeStates = {}, running = false} = {}) {
-  const fullPath = buildWavePath();
-  const safeActive = Math.max(0, Math.min(PIPELINE_NODES.length - 1, activeIndex));
-  const fillRatio = safeActive / (PIPELINE_NODES.length - 1);
-
-  return `
-    <div class="aurora-pipeline ${running ? 'is-running' : ''}" role="region" aria-label="六阶段智能选品管线">
-      <svg class="pipeline-rail" viewBox="0 0 1000 176" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="rail-glow-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="rgba(83, 187, 219, 0.2)" />
-            <stop offset="${Math.max(12, Math.round(fillRatio * 100))}%" stop-color="rgba(160, 220, 234, 0.94)" />
-            <stop offset="100%" stop-color="rgba(83, 187, 219, 0.18)" />
-          </linearGradient>
-        </defs>
-        <path class="rail-base" d="${fullPath}" />
-        <path class="rail-charge" d="${fullPath}" pathLength="100" stroke-dasharray="${Math.max(4, Math.round(fillRatio * 100))} 100" />
-        <path class="rail-pulse" d="${fullPath}" pathLength="100" />
-      </svg>
-      <div class="pipeline-nodes">
-        ${PIPELINE_NODES.map((n, i) => {
-          const isActive = i === safeActive;
-          const isDone = i <= completedMax && !isActive;
-          const sev = nodeStates[i] || '';
-          const cls = [
-            'pipe-node',
-            isActive ? 'is-active' : '',
-            isDone ? 'is-done' : '',
-            sev === 'warn' ? 'is-warn' : '',
-            sev === 'alert' ? 'is-alert' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
-          return `
-            <button
-              type="button"
-              class="${cls}"
-              data-node-idx="${i}"
-              aria-pressed="${isActive ? 'true' : 'false'}"
-              title="${escHtml(n.desc)}"
-              style="--ny:${NODE_COORDS[i].y - 76}px"
-            >
-              <span class="pipe-orb">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${n.icon}</svg>
-              </span>
-              <span class="pipe-label">${escHtml(n.label)}</span>
-              <span class="pipe-sub">${escHtml(n.sub)}</span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  `;
+export function renderPipelineHtml() {
+  return '';
 }
 
-/** 解析真实 SSE 日志行，映射管线阶段、语义色与精简视觉徽章（不输出原始日志段落） */
 export function classifyStreamLine(text, command = '') {
   const s = String(text ?? '');
   let stageIdx = null;
@@ -158,7 +52,6 @@ export function classifyStreamLine(text, command = '') {
   } else if (command === 'market') {
     stageIdx = 0;
   }
-
   let severity = 'info';
   if (/红牌|淘汰品|高度相似|专利拦截|冲突|失败|错误|error|fatal|exception|exit=[1-9]/i.test(s)) {
     severity = 'alert';
@@ -167,47 +60,22 @@ export function classifyStreamLine(text, command = '') {
   } else if (/通过|合格|完成|cleared|A 级|GRADE A|心跳正常|已登记|ready|✅/i.test(s)) {
     severity = 'pass';
   }
-
-  const badges = [];
   const asins = s.match(/\bB0[A-Z0-9]{8}\b/g);
-  if (asins) {
-    for (const a of [...new Set(asins)].slice(0, 1)) badges.push({text: a, kind: 'asin'});
-  }
-  if (/知识库/.test(s)) badges.push({text: '知识库 ✓', kind: 'pass'});
-  if (/快照/.test(s)) badges.push({text: '快照 ✓', kind: 'pass'});
-  if (/备份/.test(s)) badges.push({text: '备份 ✓', kind: 'pass'});
-  if (/记分牌/.test(s)) badges.push({text: '记分牌 ✓', kind: 'pass'});
-  if (/1688/.test(s) && severity === 'warn') badges.push({text: '1688 待核', kind: 'warn'});
-  if (/专利|红牌/.test(s) && severity === 'alert') badges.push({text: '专利红牌', kind: 'alert'});
-  else if (severity === 'alert') badges.push({text: '告警拦截', kind: 'alert'});
-  else if (severity === 'warn' && badges.length === 0) badges.push({text: '待核提醒', kind: 'warn'});
-  else if (severity === 'pass' && badges.length === 0) badges.push({text: '已通过', kind: 'pass'});
-
-  return {stageIdx, severity, badges: badges.slice(0, 4)};
+  return {stageIdx, severity, badges: asins ? [{text: asins[0], kind: 'asin'}] : []};
 }
 
-/** 渲染极简可视化状态胶囊条（彻底取代多行终端文本墙） */
 export function renderVisualStatusBar({
   mode = 'idle',
   tone = 'info',
-  activeNode = 3,
-  completedMax = 2,
+  activeNode = 0,
+  completedMax = -1,
   nodeStates = {},
-  badges = [],
   title = '',
-  planData = null,
   canOpenReport = false,
 } = {}) {
+  if (mode === 'idle') return '';
   const node = PIPELINE_NODES[activeNode] || PIPELINE_NODES[0];
-  const modeMeta = {
-    idle: {text: node.label, cls: ''},
-    demo: {text: '动效演示 · 0积分', cls: 'demo'},
-    plan: {text: '已规划 · 0积分', cls: ''},
-    live: {text: '实时执行中', cls: ''},
-    done: {text: tone === 'alert' ? '已中止' : '已完成', cls: tone === 'alert' ? 'alert' : ''},
-  };
-  const meta = modeMeta[mode] || modeMeta.idle;
-
+  const label = mode === 'live' ? '执行中' : mode === 'done' ? (tone === 'alert' ? '已中止' : '已完成') : node.label;
   const segs = PIPELINE_NODES.map((_, i) => {
     const sev = nodeStates[i];
     const cls = [
@@ -216,7 +84,7 @@ export function renderVisualStatusBar({
         ? 'is-alert'
         : sev === 'warn'
           ? 'is-warn'
-          : i === activeNode && (mode === 'live' || mode === 'demo' || mode === 'plan')
+          : i === activeNode && mode === 'live'
             ? 'is-active'
             : i <= completedMax || mode === 'done'
               ? 'is-done'
@@ -226,47 +94,17 @@ export function renderVisualStatusBar({
       .join(' ');
     return `<span class="${cls}"></span>`;
   }).join('');
-
-  let centerHtml = `<div class="seg-meter" aria-label="阶段进度 ${Math.min(6, Math.max(0, activeNode + 1))}/6">${segs}</div>`;
-  if (mode === 'plan' && planData) {
-    const chips = [];
-    const plat = String(planData.profile?.platform ?? 'amazon').toUpperCase();
-    const site = String(planData.profile?.site ?? 'US').toUpperCase();
-    chips.push(`${plat} · ${site}`);
-    if (planData.playbook?.picked) chips.push(planData.playbook.picked);
-    const stepNames = (planData.steps || [])
-      .slice(0, 3)
-      .map((st) => String(st.stage?.name || st.stage?.program || '').replace(/（.*）/, ''));
-    for (const name of stepNames) if (name) chips.push(name);
-    centerHtml = `<div class="plan-flow-chain">${chips
-      .map((c) => `<span class="plan-node-pill">${escHtml(c)}</span>`)
-      .join('<span class="plan-arrow">→</span>')}</div>`;
-  } else if (badges.length) {
-    centerHtml += `<div class="pulse-chips">${badges
-      .slice(-4)
-      .map((b) => `<span class="v-chip v-chip-${escHtml(b.kind)}">${escHtml(b.text)}</span>`)
-      .join('')}</div>`;
-  }
-
-  let actionHtml = `<button class="btn btn-sm btn-ghost" type="button" id="btn-node-jump">打开${escHtml(node.label)}</button>`;
-  if (mode === 'demo') {
-    actionHtml = '<button class="btn btn-sm btn-ghost" type="button" id="btn-stop-demo">停止</button>';
-  } else if (mode === 'plan') {
-    actionHtml = '<button class="btn btn-sm btn-primary" type="button" id="btn-plan-go">去启动台</button>';
-  } else if (canOpenReport && mode === 'done') {
-    actionHtml = '<button class="btn btn-sm btn-primary" type="button" id="btn-stream-report">查看报告</button>';
-  } else if (mode === 'live') {
-    actionHtml = '<button class="btn btn-sm btn-ghost" type="button" id="btn-live-logs">详情日志</button>';
-  }
-
+  const action =
+    canOpenReport && mode === 'done'
+      ? '<button class="rh-btn rh-btn-primary" type="button" id="btn-stream-report">查看报告</button>'
+      : mode === 'live'
+        ? '<button class="rh-btn rh-btn-secondary" type="button" id="btn-live-logs">查看日志</button>'
+        : '';
   return `
-    <div class="visual-pulse-bar tone-${escHtml(tone)}" aria-live="polite">
-      <div class="pulse-left">
-        <span class="pulse-status-pill ${meta.cls}">${escHtml(meta.text)}</span>
-        <span class="pulse-title">${escHtml(title || node.desc)}</span>
-      </div>
-      <div class="pulse-center">${centerHtml}</div>
-      <div class="pulse-right">${actionHtml}</div>
+    <div class="visual-pulse-bar is-active-mode tone-${escHtml(tone)}" aria-live="polite">
+      <div class="pulse-left"><span class="pulse-status-pill">${escHtml(label)}</span><span class="pulse-title">${escHtml(title || node.desc)}</span></div>
+      <div class="pulse-center"><div class="seg-meter">${segs}</div></div>
+      <div class="pulse-right">${action}</div>
     </div>
   `;
 }
@@ -294,173 +132,531 @@ export function createTypewriterStream(lines, {onStep, onComplete, lineDelayMs =
   return {stop};
 }
 
-export const DEMO_STREAM_SCRIPT = [
-  {stageIdx: 0, severity: 'info', title: '锁定站点与类目', badge: {text: 'US 类目', kind: 'asin'}, delayMs: 650},
-  {stageIdx: 1, severity: 'info', title: '扫描隐赚榜竞品', badge: {text: '隐赚榜', kind: 'asin'}, delayMs: 700},
-  {stageIdx: 2, severity: 'pass', title: '画像初筛通过', badge: {text: '候选过闸', kind: 'pass'}, delayMs: 720},
-  {stageIdx: 3, severity: 'warn', title: '1688 件数待核', badge: {text: '1688 待核', kind: 'warn'}, delayMs: 820},
-  {stageIdx: 4, severity: 'alert', title: '专利红牌示例', badge: {text: '红牌拦截', kind: 'alert'}, delayMs: 840},
-  {stageIdx: 5, severity: 'pass', title: '报告归档演示完成', badge: {text: '演示结束', kind: 'pass'}, delayMs: 660},
-];
-
-export function buildSparkPath(values) {
-  const nums = values.length >= 2 ? values : [1, 1.4, 1.2, 2, 1.8, 2.6, 2.4];
-  const min = Math.min(...nums);
-  const max = Math.max(...nums);
-  const span = Math.max(1, max - min);
-  const pts = nums.map((v, i) => ({
-    x: (i / (nums.length - 1)) * 120,
-    y: 38 - ((v - min) / span) * 28,
-  }));
-  let line = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-  for (let i = 1; i < pts.length; i += 1) {
-    const prev = pts[i - 1];
-    const curr = pts[i];
-    const cx = ((prev.x + curr.x) / 2).toFixed(1);
-    line += ` C ${cx} ${prev.y.toFixed(1)}, ${cx} ${curr.y.toFixed(1)}, ${curr.x.toFixed(1)} ${curr.y.toFixed(1)}`;
-  }
-  return {line, area: `${line} L 120 44 L 0 44 Z`};
+export function fmtSplitNum(num, {prefix = '', suffix = '', decimals = 1} = {}) {
+  const n = Number(num);
+  if (!Number.isFinite(n)) return '—';
+  const [intRaw, dec] = Math.abs(n).toFixed(decimals).split('.');
+  const intFmt = Number(intRaw).toLocaleString('en-US');
+  const sign = n < 0 ? '-' : '';
+  return decimals > 0
+    ? `${sign}${escHtml(prefix)}${intFmt}<span class="num-dec">.${dec}${escHtml(suffix)}</span>`
+    : `${sign}${escHtml(prefix)}${intFmt}${escHtml(suffix)}`;
 }
 
-export function reportDailySeries(reports) {
-  const byDay = new Map();
-  for (const r of reports || []) {
-    if (!r.day) continue;
-    byDay.set(r.day, (byDay.get(r.day) || 0) + 1);
+const valueOf = (p, metric) =>
+  metric === 'monthly'
+    ? p.netAfterAd != null && Number.isFinite(Number(p.sales))
+      ? Math.max(0, Number(p.netAfterAd) * Number(p.sales))
+      : 0
+    : Math.max(0, Number(p.grossMarginPct) || 0);
+
+function roundScale(rawMax, metric) {
+  if (metric === 'monthly') {
+    const step = rawMax <= 4000 ? 1000 : rawMax <= 10000 ? 2000 : 5000;
+    const maxVal = Math.max(step * 4, Math.ceil(rawMax / step) * step);
+    const ticks = [];
+    for (let v = 0; v <= maxVal; v += step) ticks.push(v);
+    return {maxVal, ticks, fmt: (v) => (v === 0 ? '$0' : `$${(v / 1000).toFixed(v % 1000 ? 1 : 0)}K`)};
   }
-  const days = [...byDay.keys()].sort().slice(-7);
-  return days.length >= 2 ? days.map((d) => byDay.get(d)) : [];
+  const maxVal = rawMax <= 80 ? 80 : 100;
+  const ticks = maxVal === 80 ? [0, 20, 40, 60, 80] : [0, 25, 50, 75, 100];
+  return {maxVal, ticks, fmt: (v) => `${v}%`};
 }
 
-export function renderSparkSvg(values, gradId = 'spark-grad') {
-  const {line, area} = buildSparkPath(values);
-  return `
-    <svg class="spark-svg" viewBox="0 0 120 44" aria-hidden="true">
+function renderRampChartSvg(items, chartType = 'line', metric = 'margin', containerW = 1200) {
+  if (!items.length) {
+    return '<div class="rh-empty" style="padding:84px 0">当前筛选下暂无可绘制数据</div>';
+  }
+  const ordered = [...items].sort((a, b) => valueOf(a, metric) - valueOf(b, metric));
+  const vals = ordered.map((p) => valueOf(p, metric));
+  const {maxVal, ticks, fmt} = roundScale(Math.max(...vals, 1), metric);
+  const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const W = Math.max(560, Math.round(containerW || 1200));
+  const H = 218;
+  const padL = 44;
+  const padR = 14;
+  const padT = 14;
+  const padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const yOf = (v) => padT + plotH - (Math.max(0, v) / maxVal) * plotH;
+  const xOf = (i) => (ordered.length === 1 ? padL + plotW / 2 : padL + (i / (ordered.length - 1)) * plotW);
+
+  const gridY = ticks
+    .map(
+      (v) =>
+        `<text class="rh-axis-text" x="${padL - 10}" y="${(yOf(v) + 3.5).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`,
+    )
+    .join('');
+
+  const slotW = plotW / ordered.length;
+  const gridV = ordered
+    .map((p, i) => {
+      const x = chartType === 'bar' ? padL + (i + 0.5) * slotW : xOf(i);
+      const shortCode = String(p.asin || '').slice(-4);
+      return `<line class="rh-grid-v" x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" /><text class="rh-axis-text" x="${x.toFixed(1)}" y="${H - 9}" text-anchor="middle">${escHtml(shortCode)}</text>`;
+    })
+    .join('');
+
+  const avgY = yOf(avg).toFixed(1);
+  const avgLine = `<line class="rh-avg-line" x1="${padL}" y1="${avgY}" x2="${W - padR}" y2="${avgY}" />`;
+
+  let bodySvg;
+  if (chartType === 'bar') {
+    const barW = Math.min(46, Math.max(12, slotW * 0.56));
+    bodySvg = ordered
+      .map((p, i) => {
+        const g = String(p.grade || 'C').toUpperCase();
+        const fill = g === 'A' ? '#3b66b3' : g === 'B' ? '#75849c' : '#cfcdc5';
+        const val = valueOf(p, metric);
+        const x = padL + i * slotW + (slotW - barW) / 2;
+        const y = yOf(val);
+        const h = Math.max(2, padT + plotH - y);
+        const monthly =
+          p.netAfterAd != null && Number.isFinite(Number(p.sales))
+            ? Math.round(Number(p.netAfterAd) * Number(p.sales))
+            : '';
+        return `<rect class="rh-bar-rect" data-asin="${escHtml(p.asin)}" data-val="${val.toFixed(1)}" data-net="${monthly}" data-cx="${(x + barW / 2).toFixed(1)}" data-cy="${y.toFixed(1)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${fill}" />`;
+      })
+      .join('');
+  } else {
+    const pts = ordered.map((p, i) => ({x: xOf(i), y: yOf(valueOf(p, metric)), v: valueOf(p, metric), p}));
+    const lineD = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+    const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${padT + plotH} L ${pts[0].x.toFixed(1)} ${padT + plotH} Z`;
+    const strips = pts
+      .map(({x, y, v, p}, i) => {
+        const left = i === 0 ? padL : (pts[i - 1].x + x) / 2;
+        const right = i === pts.length - 1 ? W - padR : (x + pts[i + 1].x) / 2;
+        const monthly =
+          p.netAfterAd != null && Number.isFinite(Number(p.sales))
+            ? Math.round(Number(p.netAfterAd) * Number(p.sales))
+            : '';
+        return `<rect class="rh-hit-strip" data-asin="${escHtml(p.asin)}" data-val="${v.toFixed(1)}" data-net="${monthly}" data-cx="${x.toFixed(1)}" data-cy="${y.toFixed(1)}" x="${left.toFixed(1)}" y="${padT}" width="${Math.max(8, right - left).toFixed(1)}" height="${plotH}" />`;
+      })
+      .join('');
+    bodySvg = `
       <defs>
-        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="rgba(83, 187, 219, 0.72)" />
-          <stop offset="100%" stop-color="rgba(83, 187, 219, 0)" />
+        <linearGradient id="ramp-area-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="rgba(43, 85, 163, 0.08)" />
+          <stop offset="100%" stop-color="rgba(43, 85, 163, 0.0)" />
         </linearGradient>
       </defs>
-      <path class="spark-area" d="${area}" style="fill:url(#${gradId})" />
-      <path class="spark-line" d="${line}" />
-    </svg>
+      <path d="${areaD}" fill="url(#ramp-area-grad)" />
+      <path class="rh-line-path" d="${lineD}" />
+      <line class="rh-hover-line" id="rh-hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" hidden />
+      <circle id="rh-hover-dot" cx="0" cy="0" r="4" fill="#2b55a3" stroke="#ffffff" stroke-width="1.8" hidden />
+      ${strips}
+    `;
+  }
+
+  return `<svg class="rh-chart-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="精选商品指标分布图">${gridV}${gridY}${avgLine}${bodySvg}</svg>`;
+}
+
+function renderPickRowHtml(p) {
+  const grade = String(p.grade || 'C').toUpperCase();
+  const title = String(p.title || p.asin || '未命名商品');
+  const metaParts = [p.asin, p.site || 'US', p.market || ''].filter(Boolean);
+  const margin = Number(p.grossMarginPct);
+  const hasMargin = Number.isFinite(margin) && margin > 0;
+  const barPct = hasMargin ? Math.max(4, Math.min(100, margin)) : 0;
+  const priceText = Number.isFinite(Number(p.price))
+    ? `${escHtml(p.currencySymbol || '$')}${Number(p.price).toFixed(2)}`
+    : '待核';
+  const salesText = Number.isFinite(Number(p.sales)) ? Math.round(Number(p.sales)).toLocaleString('en-US') : '—';
+  const netVal = p.netAfterAd != null && Number.isFinite(Number(p.netAfterAd)) ? Number(p.netAfterAd) : null;
+  const netHtml =
+    netVal != null
+      ? `<span class="rh-num mono">${escHtml(p.currencySymbol || '$')}${netVal.toFixed(2)}</span>`
+      : '<span class="rh-muted">待核</span>';
+  const isCleared = p.patentStatus === 'cleared';
+  const patentIcon = isCleared
+    ? '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/><path d="m5.5 8.1 1.7 1.7 3.4-3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M8 5.2v3.3M8 10.9h.01" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+  const thumbHtml = p.image
+    ? `<img class="rh-thumb" src="${escHtml(p.image)}" alt="${escHtml(title.slice(0, 40))}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+    : `<span class="rh-thumb rh-thumb-empty">${escHtml(String(p.site || 'US'))}</span>`;
+
+  return `
+    <tr class="rh-row" data-asin="${escHtml(p.asin)}" tabindex="0" role="button" aria-label="查看 ${escHtml(p.asin)} 详情">
+      <td class="rh-cell-prod">${thumbHtml}<div class="rh-prod-text"><div class="rh-prod-title">${escHtml(title)}</div><div class="rh-prod-meta">${escHtml(metaParts.join(' · '))}</div></div></td>
+      <td><span class="rh-grade grade-${escHtml(grade.toLowerCase())}">${escHtml(grade)}</span></td>
+      <td><div class="rh-margin-val mono">${hasMargin ? `${margin.toFixed(1)}%` : '待核'}</div><div class="rh-bar-track"><span class="rh-bar-fill" style="width:${barPct.toFixed(1)}%"></span></div></td>
+      <td class="is-right rh-num mono">${priceText}</td>
+      <td class="is-right rh-num mono">${escHtml(salesText)}</td>
+      <td class="is-right">${netHtml}</td>
+      <td class="rh-cell-patent"><span class="rh-patent ${isCleared ? 'is-ok' : 'is-warn'}">${patentIcon}${isCleared ? '已清' : '待核'}</span></td>
+    </tr>
   `;
 }
 
-export function buildOverviewHtml({
-  askUtterance,
-  balance,
-  reports,
-  productsCount = 0,
-  jobRunning,
-  ready,
-  total,
-  scoreboardSummary,
-}) {
-  const reportsSeries = reportDailySeries(reports);
-  const sb = scoreboardSummary || {};
-  const ringPct =
-    sb.calibrationReady && sb.winRatePct != null ? Number(sb.winRatePct) : Math.round((ready / total) * 100);
-  const ringLabel = sb.calibrationReady && sb.winRatePct != null ? '实盘胜率' : '环境就绪度';
-  const ringValue = sb.calibrationReady && sb.winRatePct != null ? `${sb.winRatePct}%` : `${ready}/${total}`;
-  const ringHint =
-    sb.calibrationReady && Array.isArray(sb.winInterval)
-      ? `${sb.winInterval[0]}–${sb.winInterval[1]}% 置信`
-      : `实盘 ${sb.trackedCount ?? 0} 款`;
-  const thirdTarget = (sb.trackedCount ?? 0) > 0 ? 'scoreboard' : 'config';
-  const circ = 2 * Math.PI * 23;
-  const offset = circ - (circ * Math.max(0, Math.min(100, ringPct))) / 100;
-  const balValue = balance == null ? `${ready}/${total}` : balance.toLocaleString('en-US');
-  const balLabel = balance == null ? '通道就绪态' : '可用积分';
-  const balHint = balance == null ? '点击查余额 · 0积分' : '0 积分实时';
+export function bindOverviewTable(root, products, actions) {
+  const list = Array.isArray(products) ? products : [];
+  let grade = 'all';
+  let query = '';
+  let site = 'all';
+  let chartType = 'line';
+  let metric = 'margin';
+
+  const tbody = root.querySelector('#hp-tbody');
+  const chartSlot = root.querySelector('#ramp-chart-slot');
+  const tip = root.querySelector('#ramp-chart-tip');
+  const chipsEl = root.querySelector('#rh-active-chips');
+  const searchEl = root.querySelector('#ask-input');
+  const gradeSel = root.querySelector('#hp-grade-select');
+  const siteSel = root.querySelector('#hp-site-select');
+  const metricSel = root.querySelector('#hp-metric-select');
+
+  const getFiltered = () => {
+    const q = query.trim().toLowerCase();
+    return list.filter((p) => {
+      if (grade !== 'all' && String(p.grade || '').toUpperCase() !== grade) return false;
+      if (site !== 'all' && String(p.site || '').toUpperCase() !== site) return false;
+      if (q && !`${p.asin || ''} ${p.title || ''} ${p.market || ''} ${p.site || ''}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  };
+
+  const renderChips = () => {
+    if (!chipsEl) return;
+    const chips = [];
+    if (grade !== 'all') chips.push({k: 'grade', label: `等级: ${grade} 级`});
+    if (site !== 'all') chips.push({k: 'site', label: `站点: ${site}`});
+    if (query.trim()) chips.push({k: 'query', label: `关键词: ${query.trim()}`});
+    chipsEl.hidden = chips.length === 0;
+    chipsEl.innerHTML = chips
+      .map(
+        (c) =>
+          `<button class="rh-filter-chip" type="button" data-clear="${c.k}">${escHtml(c.label)} <span>×</span></button>`,
+      )
+      .join('');
+    chipsEl.querySelectorAll('[data-clear]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (b.dataset.clear === 'grade') grade = 'all';
+        else if (b.dataset.clear === 'site') site = 'all';
+        else if (b.dataset.clear === 'query' && searchEl) {
+          query = '';
+          searchEl.value = '';
+        }
+        syncAll();
+      });
+    });
+  };
+
+  const chartWidth = () => Math.max(560, Math.round(chartSlot?.clientWidth || 1200));
+  let lastChartW = 0;
+
+  const bindChartTips = () => {
+    const wrap = root.querySelector('.rh-chart-wrap');
+    const hLine = chartSlot?.querySelector('#rh-hover-line');
+    const hDot = chartSlot?.querySelector('#rh-hover-dot');
+    if (!chartSlot || !tip || !wrap) return;
+    chartSlot.querySelectorAll('[data-asin]').forEach((el) => {
+      el.addEventListener('pointerenter', () => {
+        const cx = Number(el.dataset.cx) || 0;
+        const cy = Number(el.dataset.cy) || 0;
+        if (hLine) {
+          hLine.setAttribute('x1', cx);
+          hLine.setAttribute('x2', cx);
+          hLine.hidden = false;
+        }
+        if (hDot) {
+          hDot.setAttribute('cx', cx);
+          hDot.setAttribute('cy', cy);
+          hDot.hidden = false;
+        }
+        const label =
+          metric === 'monthly'
+            ? `预估月净利 $${Math.round(Number(el.dataset.val) || 0).toLocaleString('en-US')}`
+            : `毛利率 ${el.dataset.val}%${el.dataset.net ? ` · 月净利 $${Number(el.dataset.net).toLocaleString('en-US')}` : ''}`;
+        tip.hidden = false;
+        tip.textContent = `${el.dataset.asin} · ${label}`;
+        const er = el.getBoundingClientRect();
+        const wr = wrap.getBoundingClientRect();
+        const isLine = el.classList.contains('rh-hit-strip');
+        const svgEl = chartSlot.querySelector('svg');
+        const sr = svgEl ? svgEl.getBoundingClientRect() : wr;
+        const curW = Math.max(560, lastChartW || chartWidth());
+        const scale = Math.min(sr.width / curW, sr.height / 218);
+        const ox = sr.left - wr.left + (sr.width - curW * scale) / 2;
+        const oy = sr.top - wr.top + (sr.height - 218 * scale) / 2;
+        const px = isLine ? ox + cx * scale : er.left - wr.left + er.width / 2;
+        const py = isLine ? oy + cy * scale : er.top - wr.top;
+        const tx = Math.min(wr.width - 216, Math.max(4, px - 86));
+        const ty = Math.min(wr.height - 34, Math.max(4, py - 38));
+        tip.style.transform = `translate(${tx}px, ${ty}px)`;
+      });
+      el.addEventListener('pointerleave', () => {
+        tip.hidden = true;
+        if (hLine) hLine.hidden = true;
+        if (hDot) hDot.hidden = true;
+      });
+      el.addEventListener('click', () => {
+        const item = list.find((x) => x.asin === el.dataset.asin);
+        if (item) actions.openProductModal(item);
+      });
+    });
+  };
+
+  const bindRows = () => {
+    tbody?.querySelectorAll('.rh-row').forEach((row) => {
+      const open = () => {
+        const item = list.find((x) => x.asin === row.dataset.asin);
+        if (item) actions.openProductModal(item);
+      };
+      row.addEventListener('click', open);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      });
+    });
+  };
+
+  const syncSelLabel = (sel) => {
+    const lbl = sel?.closest('.rh-slice-field')?.querySelector('.rh-sel-text');
+    if (lbl && sel.selectedOptions?.[0]) lbl.textContent = sel.selectedOptions[0].textContent;
+  };
+
+  const renderChartOnly = () => {
+    if (!chartSlot) return;
+    lastChartW = chartWidth();
+    chartSlot.innerHTML = renderRampChartSvg(getFiltered(), chartType, metric, lastChartW);
+    if (tip) tip.hidden = true;
+    bindChartTips();
+  };
+
+  const syncAll = () => {
+    const items = getFiltered();
+    if (tbody) {
+      tbody.innerHTML = items.length
+        ? items.map(renderPickRowHtml).join('')
+        : '<tr><td colspan="7" class="rh-empty">没有符合条件的精选商品</td></tr>';
+    }
+    if (chartSlot) {
+      lastChartW = chartWidth();
+      chartSlot.innerHTML = renderRampChartSvg(items, chartType, metric, lastChartW);
+    }
+    if (tip) tip.hidden = true;
+    root.querySelectorAll('[data-grade-tab]').forEach((t) => {
+      const active = t.dataset.gradeTab === grade;
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-selected', String(active));
+    });
+    if (gradeSel && gradeSel.value !== grade) gradeSel.value = grade;
+    if (siteSel && siteSel.value !== site) siteSel.value = site;
+    syncSelLabel(gradeSel);
+    syncSelLabel(siteSel);
+    syncSelLabel(metricSel);
+    renderChips();
+    bindRows();
+    bindChartTips();
+  };
+
+  root.querySelectorAll('[data-grade-tab]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      grade = btn.dataset.gradeTab || 'all';
+      syncAll();
+    }),
+  );
+  searchEl?.addEventListener('input', () => {
+    query = searchEl.value;
+    syncAll();
+  });
+  gradeSel?.addEventListener('change', () => {
+    grade = gradeSel.value || 'all';
+    syncAll();
+  });
+  siteSel?.addEventListener('change', () => {
+    site = siteSel.value || 'all';
+    syncAll();
+  });
+  metricSel?.addEventListener('change', () => {
+    metric = metricSel.value || 'margin';
+    syncAll();
+  });
+  root.querySelectorAll('.rh-seg-btn').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      chartType = btn.dataset.chart || 'line';
+      root.querySelectorAll('.rh-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      syncAll();
+    }),
+  );
+  bindRows();
+  renderChartOnly();
+  if (chartSlot && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      if (!chartSlot.isConnected) {
+        ro.disconnect();
+        return;
+      }
+      const nextW = chartWidth();
+      if (Math.abs(nextW - lastChartW) > 6) renderChartOnly();
+    });
+    ro.observe(chartSlot);
+  }
+}
+
+export function buildOverviewHtml({balance, products = [], productsCount = 0, ready = 0, total = 5}) {
+  const list = Array.isArray(products) ? products : [];
+  const cntA = list.filter((p) => String(p.grade || '').toUpperCase() === 'A').length;
+  const cntB = list.filter((p) => String(p.grade || '').toUpperCase() === 'B').length;
+  const cntC = list.filter((p) => String(p.grade || '').toUpperCase() === 'C').length;
+  const totalCount = productsCount || list.length;
+  const sites = [...new Set(list.map((p) => String(p.site || '').toUpperCase()).filter(Boolean))];
+  const margins = list.map((p) => Number(p.grossMarginPct)).filter((v) => Number.isFinite(v) && v > 0);
+  const avgMargin = margins.length ? margins.reduce((a, b) => a + b, 0) / margins.length : null;
+  let bestMonthlyNet = null;
+  let bestItem = null;
+  for (const p of list) {
+    const n = Number(p.netAfterAd);
+    const s = Number(p.sales);
+    if (
+      p.netAfterAd != null &&
+      Number.isFinite(n) &&
+      Number.isFinite(s) &&
+      n > 0 &&
+      s > 0 &&
+      (bestMonthlyNet == null || n * s > bestMonthlyNet)
+    ) {
+      bestMonthlyNet = n * s;
+      bestItem = p;
+    }
+  }
+  const balText = balance == null ? `${ready}/${total}` : Number(balance).toLocaleString('en-US');
+  const balLabel = balance == null ? '通道就绪' : '可用积分';
+  const balHint = balance == null ? '点击查余额 · 0 积分' : '0 积分实时';
 
   return `
-    <div class="aurora-stage">
-      <section class="hero-top">
+    <div class="ramp-home">
+      <header class="rh-header">
         <div>
-          <div class="hero-kicker">Sorftime · Multi-Agent Selection Workflow</div>
-          <h1 class="hero-display">洞察全球市场，<span>全景解码蓝海。</span></h1>
-          <p class="hero-desc">多 Agent 协同编排 · 全自动算账排雷 · 实盘闭环</p>
-          <div class="hero-cta-row">
-            <button class="btn-aurora" type="button" data-goto="agent">
-              <span>✦ 召唤 AI Agent 团队</span>
-              <span class="cta-chev" aria-hidden="true">›</span>
-            </button>
-            <button class="btn btn-ghost" type="button" data-goto="launcher">自动流水线</button>
-            <button class="btn btn-ghost" type="button" id="btn-play-demo">0 积分演示</button>
-          </div>
-          <form id="ask-form" class="ask-compact">
-            <input id="ask-input" value="${escHtml(askUtterance)}" aria-label="一句话派发给 AI Agent" placeholder="预算10万选3个美国蓝海品，或直接召唤类目/专利 Agent…" />
-            <button class="btn btn-primary btn-sm" type="submit">派给 Agent ›</button>
-          </form>
+          <div class="rh-crumb">Sorftime</div>
+          <h1 class="rh-title">指挥台</h1>
         </div>
+        <div class="rh-header-right">
+          <button class="rh-btn rh-btn-secondary" id="dock-ops" type="button">0 积分心跳</button>
+          <button class="rh-btn rh-btn-primary" type="button" data-goto="launcher">新建选品</button>
+        </div>
+      </header>
 
-        <button class="trend-float" type="button" id="card-balance-check" title="0 积分查询 Sorftime 余额与连通性">
-          <div class="trend-float-title">
-            <span>${escHtml(balLabel)}</span>
-            <span style="color:var(--accent-hi)">↗</span>
+      <div id="stream-strip" class="rh-stream-host"></div>
+
+      <div class="rh-filter-bar">
+        <div class="rh-filter-left">
+          <form id="ask-form" class="rh-search-inline">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.25" />
+              <path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+            </svg>
+            <input id="ask-input" type="search" aria-label="筛选商品或回车问 AI" placeholder="筛选 ASIN / 类目，或回车问 AI…" />
+          </form>
+          <div class="rh-slice-field">
+            <label for="hp-grade-select">等级</label>
+            <div class="rh-sel-display"><span class="rh-sel-text">全部等级</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.75 4.5 3.25 3.25 3.25-3.25" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <select class="rh-sel-native" id="hp-grade-select">
+              <option value="all">全部等级</option>
+              <option value="A">A 级</option>
+              <option value="B">B 级</option>
+              <option value="C">C 级</option>
+            </select>
           </div>
-          <div class="trend-float-body">
-            ${renderSparkSvg(reportsSeries, 'spark-hero')}
-            <div class="trend-metric">
-              <div class="trend-num mono" id="ov-balance">${escHtml(balValue)}</div>
-              <div class="trend-sub">${escHtml(balHint)}</div>
-            </div>
+          <div class="rh-slice-field">
+            <label for="hp-site-select">站点</label>
+            <div class="rh-sel-display"><span class="rh-sel-text">全部站点</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.75 4.5 3.25 3.25 3.25-3.25" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <select class="rh-sel-native" id="hp-site-select">
+              <option value="all">全部站点</option>
+              ${sites.map((s) => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('')}
+            </select>
           </div>
+          <div class="rh-slice-field">
+            <label for="hp-metric-select">指标</label>
+            <div class="rh-sel-display"><span class="rh-sel-text">预估毛利率 (%)</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.75 4.5 3.25 3.25 3.25-3.25" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <select class="rh-sel-native" id="hp-metric-select">
+              <option value="margin">预估毛利率 (%)</option>
+              <option value="monthly">预估月净利 ($)</option>
+            </select>
+          </div>
+        </div>
+        <div class="rh-seg-toggle" role="group" aria-label="图表视图切换">
+          <button class="rh-seg-btn active" type="button" data-chart="line">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m2 11.5 4-4 3 2.5 5-5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            折线
+          </button>
+          <button class="rh-seg-btn" type="button" data-chart="bar">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 13V8.5M8 13V4.5M12.5 13V6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            柱状
+          </button>
+        </div>
+      </div>
+
+      <section class="rh-kpi-strip" aria-label="核心指标">
+        <div class="rh-kpi">
+          <div class="rh-kpi-label">可做精选品</div>
+          <div class="rh-kpi-num">${totalCount}</div>
+          <div class="rh-kpi-sub">A ${cntA} · B ${cntB} · C ${cntC}</div>
+        </div>
+        <div class="rh-kpi">
+          <div class="rh-kpi-label">平均预估毛利率</div>
+          <div class="rh-kpi-num">${avgMargin != null ? fmtSplitNum(avgMargin, {suffix: '%', decimals: 1}) : '—'}</div>
+          <div class="rh-kpi-sub">${margins.length} 款实测样本</div>
+        </div>
+        <div class="rh-kpi">
+          <div class="rh-kpi-label">最高预估月净利</div>
+          <div class="rh-kpi-num">${bestMonthlyNet != null ? fmtSplitNum(bestMonthlyNet, {prefix: bestItem?.currencySymbol || '$', decimals: 2}) : '—'}</div>
+          <div class="rh-kpi-sub">${bestItem ? escHtml(`${bestItem.asin} · ${bestItem.market || bestItem.site || 'US'}`) : '待核算'}</div>
+        </div>
+        <button class="rh-kpi rh-kpi-btn" type="button" id="card-balance-check" title="0 积分查询 Sorftime 余额">
+          <div class="rh-kpi-label">${escHtml(balLabel)}</div>
+          <div class="rh-kpi-num" id="ov-balance">${escHtml(balText)}</div>
+          <div class="rh-kpi-sub">${escHtml(balHint)}</div>
         </button>
       </section>
 
-      <div id="pipeline-slot"></div>
-      <div id="stream-strip"></div>
+      <section class="rh-chart-section" aria-label="精选品分布图">
+        <div class="rh-chart-legend" role="tablist" aria-label="按等级切换维度">
+          <span class="rh-legend-prefix">维度</span>
+          <button class="rh-dim-tab active" type="button" role="tab" aria-selected="true" data-grade-tab="all">全部</button>
+          <button class="rh-dim-tab" type="button" role="tab" aria-selected="false" data-grade-tab="A"><span class="leg-dot is-a"></span>A 级</button>
+          <button class="rh-dim-tab" type="button" role="tab" aria-selected="false" data-grade-tab="B"><span class="leg-dot is-b"></span>B 级</button>
+          <button class="rh-dim-tab" type="button" role="tab" aria-selected="false" data-grade-tab="C"><span class="leg-dot is-c"></span>C 级</button>
+        </div>
+        <div class="rh-chart-wrap">
+          <div id="ramp-chart-slot">${renderRampChartSvg(list, 'line', 'margin')}</div>
+          <div class="rh-chart-tip" id="ramp-chart-tip" hidden></div>
+        </div>
+      </section>
 
-      <section class="telemetry-dock" aria-label="系统实时遥测底座">
-        <button class="dock-card" type="button" id="dock-ops">
-          <div class="dock-label">运行任务</div>
-          <div class="dock-row">
-            <div>
-              <div class="dock-num">${jobRunning ? 1 : 0}</div>
-              <div class="dock-hint">${jobRunning ? '运行中' : '点我心跳 · 0积分'}</div>
-            </div>
-            ${renderSparkSvg([1, 1.5, 1.1, 2.2, 1.9, 2.8, jobRunning ? 3.5 : 2.1], 'spark-ops')}
+      <section class="rh-table-section" aria-label="严选可做商品">
+        <div class="rh-table-head">
+          <div class="rh-tabs" role="tablist" aria-label="精选商品等级页签">
+            <button class="rh-tab active" type="button" role="tab" aria-selected="true" data-grade-tab="all">全部精选 <span>${totalCount}</span></button>
+            <button class="rh-tab" type="button" role="tab" aria-selected="false" data-grade-tab="A">A 级 <span>${cntA}</span></button>
+            <button class="rh-tab" type="button" role="tab" aria-selected="false" data-grade-tab="B">B 级 <span>${cntB}</span></button>
+            <button class="rh-tab" type="button" role="tab" aria-selected="false" data-grade-tab="C">C 级 <span>${cntC}</span></button>
           </div>
-        </button>
-
-        <button class="dock-card" type="button" data-goto="reports">
-          <div class="dock-label">精选商品</div>
-          <div class="dock-row">
-            <div>
-              <div class="dock-num">${productsCount}</div>
-              <div class="dock-hint">A/B/C 级实测库</div>
-            </div>
-            ${renderSparkSvg(reportsSeries, 'spark-rep')}
-          </div>
-        </button>
-
-        <button class="dock-card" type="button" data-goto="${thirdTarget}">
-          <div class="dock-label">${escHtml(ringLabel)}</div>
-          <div class="dock-row">
-            <div>
-              <div class="dock-num">${escHtml(ringValue)}</div>
-              <div class="dock-hint">${escHtml(ringHint)}</div>
-            </div>
-            <svg class="ring-mini" viewBox="0 0 58 58" aria-label="${escHtml(ringLabel)} ${escHtml(ringValue)}">
-              <defs>
-                <linearGradient id="ring-mint-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#1183bc" />
-                  <stop offset="55%" stop-color="#53bbdb" />
-                  <stop offset="100%" stop-color="#8ebb69" />
-                </linearGradient>
-              </defs>
-              <circle class="ring-track" cx="29" cy="29" r="23"></circle>
-              <circle class="ring-fill" cx="29" cy="29" r="23" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle>
-            </svg>
-          </div>
-        </button>
-
-        <div class="dock-map-card" title="Sorftime 核心站点与 1688 航线">
-          <canvas id="world-map-canvas" aria-label="全球跨境站点星点图"></canvas>
-          <div class="map-tooltip" id="map-tooltip" hidden></div>
+          <button class="rh-more-link" type="button" data-goto="reports">进入完整选品库 →</button>
+        </div>
+        <div class="rh-active-chips" id="rh-active-chips" hidden></div>
+        <div class="rh-table-wrap">
+          <table class="rh-table">
+            <thead>
+              <tr>
+                <th>商品</th>
+                <th>等级</th>
+                <th>毛利率</th>
+                <th class="is-right">售价</th>
+                <th class="is-right">月销</th>
+                <th class="is-right">单件净利</th>
+                <th class="is-right">专利初筛</th>
+              </tr>
+            </thead>
+            <tbody id="hp-tbody">
+              ${list.length ? list.map(renderPickRowHtml).join('') : '<tr><td colspan="7" class="rh-empty">暂无过闸商品</td></tr>'}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>

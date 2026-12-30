@@ -1,20 +1,10 @@
 // app.js — 黑曜石极光指挥舱主控制器（极简可视化状态胶囊 / 6 节点能量管线 / 零干扰 SSE 联动）
+import {animateNumber, initAuroraFx, playPhaseChime, playTick, setFxState, triggerFxPulse} from './fx-canvas.js';
 import {
-  animateNumber,
-  bindWorldMapHover,
-  drawWorldDotMap,
-  initAuroraFx,
-  playPhaseChime,
-  playTick,
-  setFxState,
-  triggerFxPulse,
-} from './fx-canvas.js';
-import {
-  DEMO_STREAM_SCRIPT,
   PIPELINE_NODES,
+  bindOverviewTable,
   buildOverviewHtml,
   classifyStreamLine,
-  createTypewriterStream,
   getNodeFocusRatio,
   renderPipelineHtml,
   renderVisualStatusBar,
@@ -48,6 +38,7 @@ const state = {
   artifactKind: 'all',
   profileInfo: null,
   hubMode: 'gallery',
+  productViewMode: 'gallery',
   productFilter: 'all',
   productPlatform: 'all',
   productQuery: '',
@@ -230,50 +221,12 @@ function stopDemoStream() {
   }
 }
 
-function startDemoStream() {
-  stopDemoStream();
-  if (state.jobRunning) return toast('当前有任务运行中');
-  Object.assign(state, {
-    streamMode: 'demo',
-    streamTitle: '准备就绪',
-    streamTone: 'info',
-    streamBadges: [],
-    streamPlan: null,
-    nodeStates: {},
-    completedMax: -1,
-    activeNode: 0,
-  });
-  setFxState({mode: 'running', ...getNodeFocusRatio(0)});
-  syncPipelineDom();
-  syncStatusBarDom();
-
-  state.demoRunner = createTypewriterStream(DEMO_STREAM_SCRIPT, {
-    onStep(step) {
-      state.activeNode = step.stageIdx;
-      state.completedMax = Math.max(state.completedMax, step.stageIdx - 1);
-      state.streamTitle = step.title;
-      if (step.severity === 'warn' || step.severity === 'alert') {
-        state.nodeStates[step.stageIdx] = step.severity;
-        triggerFxPulse(step.severity);
-        playPhaseChime(state.audio, step.severity);
-      } else if (step.severity === 'pass') {
-        triggerFxPulse('pass');
-        playPhaseChime(state.audio, 'pass');
-      }
-      setFxState({mode: 'running', ...getNodeFocusRatio(step.stageIdx)});
-      pushBadges([step.badge], step.severity);
-      syncPipelineDom();
-    },
-    onComplete() {
-      state.demoRunner = null;
-      state.streamMode = 'idle';
-      state.completedMax = 5;
-      state.streamTitle = '演示完成';
-      setFxState({mode: 'idle', ...getNodeFocusRatio(5)});
-      syncPipelineDom();
-      syncStatusBarDom();
-    },
-  });
+function updateNavCount() {
+  const badge = document.getElementById('nav-products-count');
+  if (!badge) return;
+  const n = state.products.length;
+  badge.hidden = n <= 0;
+  badge.textContent = String(n);
 }
 
 function renderOverview(root) {
@@ -282,29 +235,25 @@ function renderOverview(root) {
     askUtterance: state.askUtterance,
     balance: state.balance,
     reports: state.reports,
+    products: state.products,
     productsCount: state.products.length,
     jobRunning: state.jobRunning,
     ready,
     total,
-    scoreboardSummary: state.scoreboard?.summary,
   });
   syncPipelineDom();
   syncStatusBarDom();
-
-  const mapCanvas = root.querySelector('#world-map-canvas');
-  drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'JP', 'SG', 'MX', 'CN']});
-  bindWorldMapHover(mapCanvas, root.querySelector('#map-tooltip'), ['US', 'GB', 'DE', 'JP', 'SG', 'MX', 'CN']);
-
-  root.querySelector('#btn-play-demo').addEventListener('click', startDemoStream);
-  root.querySelector('#card-balance-check').addEventListener('click', () => actions.refreshBalance());
-  root.querySelector('#dock-ops').addEventListener('click', () => {
+  bindOverviewTable(root, state.products, actions);
+  root.querySelector('#card-balance-check')?.addEventListener('click', () => actions.refreshBalance());
+  root.querySelector('#dock-ops')?.addEventListener('click', () => {
     if (state.jobRunning) document.getElementById('console-drawer').hidden = false;
     else actions.startDirect({command: 'heartbeat', flags: {}});
   });
-  root.querySelector('#ask-form').addEventListener('submit', (e) => {
+  root.querySelector('#ask-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    state.askUtterance = root.querySelector('#ask-input').value.trim();
-    actions.askAgent(state.askUtterance);
+    const val = root.querySelector('#ask-input').value.trim();
+    state.askUtterance = val;
+    actions.askAgent(val || '按当前画像帮我选 3 个亚马逊美国站蓝海品');
   });
 }
 
@@ -456,6 +405,7 @@ const actions = {
     state.reports = repRes.reports || [];
     state.products = prodRes.products || [];
     state.artifacts = artRes.artifacts || [];
+    updateNavCount();
     if (state.tab === 'reports' || state.tab === 'overview') renderCurrent();
   },
   setProfileInfo(info) {
@@ -539,6 +489,9 @@ const actions = {
     state.launcherTab = 'blueocean';
     switchTab('launcher');
   },
+  syncNavSub(agentId = null) {
+    syncSubNavActive(agentId);
+  },
   switchTab(tab) {
     switchTab(tab);
   },
@@ -547,6 +500,7 @@ const actions = {
     stopDemoStream();
     if (agentId) agent.selectAgent(agentId);
     switchTab('agent');
+    syncSubNavActive(agentId || null);
     if (text && String(text).trim()) agent.send(text, agentId || null);
     else agent.focusInput();
   },
@@ -616,18 +570,18 @@ const actions = {
       const res = await api('/api/jobs/preview', {method: 'POST', body: JSON.stringify(spec)});
       state.pendingSpec = spec;
       const p = res.preview;
-      const pills = (p.argv || [])
+      const rows = (p.argv || [])
         .slice(0, 6)
         .map((a) => `<span class="v-chip">${esc(a.replace(/^--/, ''))}</span>`)
         .join('');
       document.getElementById('confirm-body').innerHTML = `
-        <div class="launch-pills">
-          <span class="badge ${p.paid ? 'badge-warn' : 'badge-ok'}">${p.paid ? '会扣 Sorftime 积分' : '0 积分'}</span>
-          <span class="v-chip">${esc(p.command)}</span>
-          ${pills}
+        <div class="confirm-summary-bar">
+          <span class="badge ${p.paid ? 'badge-warn' : 'badge-ok'}">${p.paid ? '确认后扣积分' : '0 积分'}</span>
+          <strong class="confirm-cmd mono">${esc(p.command)}</strong>
         </div>
-        <div style="font-size:13px;color:var(--text-muted)">${esc(p.estNote)}</div>
-        <details class="details-cmd"><summary>查看完整命令</summary><pre class="md-view" style="max-height:96px;margin:6px 0 0">${esc(p.cliPreview)}</pre></details>
+        <div class="confirm-est">${esc(p.estNote)}</div>
+        ${rows ? `<div class="confirm-params">${rows}</div>` : ''}
+        <details class="details-cmd"><summary>查看完整执行命令</summary><pre class="md-view" style="max-height:96px;margin:6px 0 0">${esc(p.cliPreview)}</pre></details>
       `;
       confirmModal.showModal();
     } catch (err) {
@@ -667,6 +621,17 @@ function renderCurrent() {
   root.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => switchTab(el.dataset.goto)));
 }
 
+let lastAgentPick = 'orchestrator';
+function syncSubNavActive(agentId = null) {
+  if (agentId) lastAgentPick = agentId;
+  document.querySelectorAll('[data-agent-pick]').forEach((el) => {
+    el.classList.toggle('active', state.tab === 'agent' && el.dataset.agentPick === lastAgentPick);
+  });
+  document.querySelectorAll('[data-hub-mode]').forEach((el) => {
+    el.classList.toggle('active', state.tab === 'reports' && el.dataset.hubMode === state.hubMode);
+  });
+}
+
 function switchTab(tab) {
   if (tab === 'scoreboard') {
     state.hubMode = 'live';
@@ -678,35 +643,33 @@ function switchTab(tab) {
     state.tab = tab;
   }
   tick();
+  document.body.dataset.view = state.tab;
   document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === state.tab));
+  syncSubNavActive();
   renderCurrent();
 }
 
 document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.goto)));
-document.getElementById('btn-refresh-balance').addEventListener('click', () => actions.refreshBalance());
-document.getElementById('btn-seller-profile').addEventListener('click', () => actions.openProfileModal());
-document.getElementById('btn-theme').addEventListener('click', () => {
+document.getElementById('btn-refresh-balance')?.addEventListener('click', () => actions.refreshBalance());
+document.getElementById('btn-seller-profile')?.addEventListener('click', () => actions.openProfileModal());
+document.getElementById('btn-toggle-rail')?.addEventListener('click', () => {
+  document.getElementById('workspace-frame')?.classList.toggle('rail-collapsed');
+});
+document.getElementById('btn-cmd-search')?.addEventListener('click', () => {
   tick();
-  document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  window.__sorftimeRedrawFx?.();
-  const mapCanvas = document.getElementById('world-map-canvas');
-  if (mapCanvas) drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'JP', 'SG', 'MX', 'CN']});
+  switchTab('agent');
+  agent.focusInput();
 });
-document.getElementById('btn-motion').addEventListener('click', (e) => {
-  const next = document.documentElement.dataset.motion === 'reduced' ? 'full' : 'reduced';
-  document.documentElement.dataset.motion = next;
-  e.currentTarget.setAttribute('aria-pressed', String(next === 'reduced'));
-  window.__sorftimeRedrawFx?.();
-  toast(next === 'reduced' ? '已减弱动效' : '已开启完整动效');
-});
-document.getElementById('btn-audio').addEventListener('click', (e) => {
-  state.audio = !state.audio;
-  e.currentTarget.setAttribute('aria-pressed', String(state.audio));
-  document.getElementById('audio-wave').setAttribute('opacity', state.audio ? '1' : '0.3');
-  tick();
-  toast(state.audio ? '音效已开' : '音效已关');
-});
+document
+  .querySelectorAll('[data-agent-pick]')
+  .forEach((b) => b.addEventListener('click', () => actions.askAgent('', b.dataset.agentPick)));
+document.querySelectorAll('[data-hub-mode]').forEach((b) =>
+  b.addEventListener('click', () => {
+    state.hubMode = b.dataset.hubMode;
+    switchTab('reports');
+  }),
+);
 document.getElementById('btn-toggle-console').addEventListener('click', () => {
   const d = document.getElementById('console-drawer');
   d.hidden = !d.hidden;
@@ -737,14 +700,6 @@ window.addEventListener('keydown', (e) => {
     agent.focusInput();
   }
 });
-window.addEventListener(
-  'resize',
-  () => {
-    const mapCanvas = document.getElementById('world-map-canvas');
-    if (mapCanvas) drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'JP', 'SG', 'MX', 'CN']});
-  },
-  {passive: true},
-);
 
 async function boot() {
   initAuroraFx();
@@ -770,6 +725,9 @@ async function boot() {
     });
     updateTelemetry();
     updateProfileBadge();
+    updateNavCount();
+    document.body.dataset.view = state.tab;
+    syncSubNavActive();
     renderCurrent();
   } catch (err) {
     document.getElementById('view-root').innerHTML =

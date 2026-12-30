@@ -1,8 +1,8 @@
 // fx-canvas.js — 60fps 黑曜石极光丝绸画布 + 全球点阵站点地图 + 数字滚动 + 可选柔和音效
 
 const PULSE_RGB = {
-  mint: [83, 187, 219],
-  pass: [142, 187, 105],
+  mint: [79, 125, 243],
+  pass: [104, 201, 138],
   warn: [245, 183, 73],
   alert: [244, 93, 115],
 };
@@ -283,38 +283,67 @@ export function triggerFxPulse(kind = 'pass') {
 }
 
 function drawSilkRibbon(ctx, w, h, t, light, opts) {
-  const {yBase, amp, freq, strands, spread, alphaBase, phaseOffset, slope, rgb} = opts;
+  const {yBase, amp, freq, strands, spread, alphaBase, phaseOffset, slope, rgb, bandThickness = 0.14} = opts;
   ctx.save();
   ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
-  const steps = 46;
+  const steps = 54;
+  const samplePoint = (u, ratio = 0, yOffset = 0) => {
+    const x = -w * 0.06 + u * w * 1.12;
+    const diagonal = (0.5 - u) * slope * h;
+    const waveA = Math.sin(u * freq + t * opts.speed + phaseOffset + ratio * 1.7) * amp * h;
+    const waveB = Math.cos(u * freq * 0.58 - t * opts.speed * 0.48 + ratio * 2.2) * amp * 0.42 * h;
+    const twist = Math.sin(u * Math.PI * 1.55 + phaseOffset) * spread * ratio * h;
+    const focusPull = Math.exp(-Math.pow((u - fxState.focusX) / 0.28, 2)) * 0.045 * h * (0.5 - Math.abs(ratio));
+    return {x, y: yBase * h + diagonal + waveA + waveB + twist - focusPull + yOffset};
+  };
+
+  if (!light) {
+    const upper = [];
+    const lower = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const u = i / steps;
+      const pinch = 0.58 + 0.42 * Math.sin(u * Math.PI);
+      const half = bandThickness * h * pinch * 0.5;
+      upper.push(samplePoint(u, -0.35, -half));
+      lower.push(samplePoint(u, 0.35, half));
+    }
+    ctx.beginPath();
+    ctx.moveTo(upper[0].x, upper[0].y);
+    for (let i = 1; i <= steps; i += 1) ctx.lineTo(upper[i].x, upper[i].y);
+    for (let i = steps; i >= 0; i -= 1) ctx.lineTo(lower[i].x, lower[i].y);
+    ctx.closePath();
+    const fill = ctx.createLinearGradient(0, h * 0.72, w, h * 0.16);
+    const core = `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`;
+    fill.addColorStop(0, `rgba(${core}, 0)`);
+    fill.addColorStop(0.28, `rgba(${core}, ${alphaBase * 0.55})`);
+    fill.addColorStop(Math.max(0.32, Math.min(0.76, fxState.focusX)), `rgba(232, 242, 255, ${alphaBase * 0.88})`);
+    fill.addColorStop(0.84, `rgba(${core}, ${alphaBase * 0.42})`);
+    fill.addColorStop(1, `rgba(${core}, 0)`);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
   for (let s = 0; s < strands; s += 1) {
     const ratio = strands === 1 ? 0 : s / (strands - 1) - 0.5;
-    const strandAlpha = alphaBase * (1 - Math.abs(ratio) * 1.45);
+    const strandAlpha = alphaBase * (1 - Math.abs(ratio) * 1.4);
     if (strandAlpha <= 0.002) continue;
 
     ctx.beginPath();
     for (let i = 0; i <= steps; i += 1) {
-      const u = i / steps;
-      const x = -w * 0.06 + u * w * 1.12;
-      const diagonal = (0.5 - u) * slope * h;
-      const waveA = Math.sin(u * freq + t * opts.speed + phaseOffset + ratio * 1.8) * amp * h;
-      const waveB = Math.cos(u * freq * 0.62 - t * opts.speed * 0.55 + ratio * 2.4) * amp * 0.42 * h;
-      const twist = Math.sin(u * Math.PI * 1.6 + phaseOffset) * spread * ratio * h;
-      const focusPull = Math.exp(-Math.pow((u - fxState.focusX) / 0.24, 2)) * 0.04 * h * (0.5 - Math.abs(ratio));
-      const y = yBase * h + diagonal + waveA + waveB + twist - focusPull;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      const p = samplePoint(i / steps, ratio, 0);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
     }
-    const grad = ctx.createLinearGradient(0, h * 0.15, w, h * 0.85);
+    const grad = ctx.createLinearGradient(0, h * 0.74, w, h * 0.14);
     const core = `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`;
-    const soft = light ? '10, 75, 122' : '160, 220, 234';
+    const crest = light ? '33, 75, 194' : '232, 242, 255';
     grad.addColorStop(0, `rgba(${core}, 0)`);
-    grad.addColorStop(0.24, `rgba(${core}, ${strandAlpha * 0.65})`);
-    grad.addColorStop(Math.max(0.28, Math.min(0.78, fxState.focusX)), `rgba(${soft}, ${strandAlpha * 1.45})`);
-    grad.addColorStop(0.84, `rgba(${core}, ${strandAlpha * 0.55})`);
+    grad.addColorStop(0.24, `rgba(${core}, ${strandAlpha * 0.62})`);
+    grad.addColorStop(Math.max(0.28, Math.min(0.78, fxState.focusX)), `rgba(${crest}, ${strandAlpha * 1.55})`);
+    grad.addColorStop(0.84, `rgba(${core}, ${strandAlpha * 0.48})`);
     grad.addColorStop(1, `rgba(${core}, 0)`);
     ctx.strokeStyle = grad;
-    ctx.lineWidth = s % 3 === 0 ? 1.8 : 1.05;
+    ctx.lineWidth = s === 0 || s === strands - 1 ? 1.5 : s % 3 === 0 ? 1.15 : 0.8;
     ctx.stroke();
   }
   ctx.restore();
@@ -332,12 +361,12 @@ export function initAuroraFx() {
   let rafId = 0;
   let phase = 0;
 
-  const motes = Array.from({length: 44}, (_, i) => ({
+  const motes = Array.from({length: 24}, (_, i) => ({
     x: ((i * 67 + 13) % 100) / 100,
     y: ((i * 37 + 29) % 100) / 100,
-    r: 0.7 + (i % 4) * 0.42,
-    v: 0.008 + (i % 5) * 0.004,
-    drift: i * 0.9,
+    r: 0.55 + (i % 3) * 0.28,
+    v: 0.005 + (i % 4) * 0.003,
+    drift: i * 1.1,
   }));
 
   const resize = () => {
@@ -364,7 +393,7 @@ export function initAuroraFx() {
       else ripple = fxState.pulseStrength * Math.sin((elapsed / 920) * Math.PI);
     }
 
-    const baseMint = light ? [17, 131, 188] : [83, 187, 219];
+    const baseMint = light ? [59, 106, 232] : [79, 125, 243];
     const mixRGB = (base, pulse, k) => [
       Math.round(base[0] + (pulse[0] - base[0]) * k),
       Math.round(base[1] + (pulse[1] - base[1]) * k),
@@ -386,56 +415,59 @@ export function initAuroraFx() {
 
     // 右上斜升柔和极光柱
     const plume = ctx.createRadialGradient(width * 0.68, height * 0.14, 20, width * 0.66, height * 0.28, width * 0.44);
-    plume.addColorStop(0, `rgba(${light ? '83, 187, 219' : '160, 220, 234'}, ${light ? 0.11 : 0.09})`);
+    plume.addColorStop(0, `rgba(${light ? '59, 106, 232' : '122, 162, 255'}, ${light ? 0.09 : 0.11})`);
     plume.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = plume;
     ctx.fillRect(0, 0, width, height);
 
-    // 3 层多层丝绸光波
-    const speedScale = fxState.mode === 'running' ? 1.7 : fxState.mode === 'planning' ? 1.25 : 0.72;
+    // 3 层黑曜石体积丝绸极光帷幕（西南向东北斜升，冷钻钴蓝层次）
+    const speedScale = fxState.mode === 'running' ? 1.65 : fxState.mode === 'planning' ? 1.2 : 0.62;
     drawSilkRibbon(ctx, width, height, phase, light, {
-      yBase: 0.55,
-      slope: 0.28,
-      amp: 0.095,
-      freq: 4.1,
-      strands: 20,
-      spread: 0.19,
-      speed: 0.75 * speedScale,
-      alphaBase: (light ? 0.075 : 0.068) * runningBoost + ripple * 0.04,
-      phaseOffset: 0.4,
-      rgb: activeRGB,
-    });
-    drawSilkRibbon(ctx, width, height, phase, light, {
-      yBase: 0.52,
-      slope: 0.16,
-      amp: 0.075,
-      freq: 5.2,
-      strands: 16,
-      spread: 0.13,
-      speed: -0.58 * speedScale,
-      alphaBase: (light ? 0.06 : 0.056) * runningBoost + ripple * 0.035,
-      phaseOffset: 2.1,
-      rgb: light ? [83, 187, 219] : [17, 131, 188],
-    });
-    drawSilkRibbon(ctx, width, height, phase, light, {
-      yBase: 0.62,
+      yBase: 0.5,
       slope: 0.36,
-      amp: 0.11,
-      freq: 3.1,
-      strands: 12,
+      amp: 0.088,
+      freq: 3.7,
+      strands: 16,
       spread: 0.22,
-      speed: 0.45 * speedScale,
-      alphaBase: (light ? 0.05 : 0.045) * runningBoost,
-      phaseOffset: 4.0,
+      bandThickness: 0.24,
+      speed: 0.68 * speedScale,
+      alphaBase: (light ? 0.068 : 0.125) * runningBoost + ripple * 0.04,
+      phaseOffset: 0.35,
       rgb: activeRGB,
+    });
+    drawSilkRibbon(ctx, width, height, phase, light, {
+      yBase: 0.39,
+      slope: 0.56,
+      amp: 0.072,
+      freq: 4.6,
+      strands: 13,
+      spread: 0.17,
+      bandThickness: 0.18,
+      speed: -0.48 * speedScale,
+      alphaBase: (light ? 0.052 : 0.105) * runningBoost + ripple * 0.032,
+      phaseOffset: 1.95,
+      rgb: light ? [79, 125, 243] : [122, 162, 255],
+    });
+    drawSilkRibbon(ctx, width, height, phase, light, {
+      yBase: 0.63,
+      slope: 0.28,
+      amp: 0.085,
+      freq: 2.9,
+      strands: 10,
+      spread: 0.19,
+      bandThickness: 0.2,
+      speed: 0.4 * speedScale,
+      alphaBase: (light ? 0.045 : 0.088) * runningBoost,
+      phaseOffset: 4.1,
+      rgb: [37, 99, 235],
     });
 
-    // 漂浮光尘微粒
+    // 极克制微光浮尘（最多 24 颗，不抢丝绸层次）
     for (const m of motes) {
-      const mx = ((m.x + phase * m.v * (fxState.mode === 'running' ? 1.8 : 0.45)) % 1) * width;
-      const my = m.y * height + Math.sin(phase * 0.9 + m.drift) * 18;
-      const fade = 0.2 + 0.35 * Math.sin(phase * 1.2 + m.drift);
-      ctx.fillStyle = `rgba(${activeRGB[0]}, ${activeRGB[1]}, ${activeRGB[2]}, ${light ? fade * 0.5 : fade})`;
+      const mx = ((m.x + phase * m.v * (fxState.mode === 'running' ? 1.6 : 0.35)) % 1) * width;
+      const my = m.y * height + Math.sin(phase * 0.8 + m.drift) * 14;
+      const fade = 0.09 + 0.15 * Math.sin(phase * 1.1 + m.drift);
+      ctx.fillStyle = `rgba(${activeRGB[0]}, ${activeRGB[1]}, ${activeRGB[2]}, ${light ? fade * 0.4 : fade})`;
       ctx.beginPath();
       ctx.arc(mx, my, m.r, 0, Math.PI * 2);
       ctx.fill();
@@ -536,7 +568,7 @@ export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'],
   ctx.clearRect(0, 0, w, h);
 
   const light = isLight();
-  const dotColor = light ? 'rgba(10, 75, 122, 0.22)' : 'rgba(160, 220, 234, 0.32)';
+  const dotColor = light ? 'rgba(33, 75, 194, 0.22)' : 'rgba(166, 194, 255, 0.32)';
   ctx.fillStyle = dotColor;
   for (const [lon, lat] of WORLD_DOTS) {
     const p = projectLonLat(lon, lat, w, h);
@@ -546,7 +578,7 @@ export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'],
   }
 
   const byCode = new Map(SITE_BEACONS.map((b) => [b.code, {...b, ...projectLonLat(b.lon, b.lat, w, h)}]));
-  ctx.strokeStyle = light ? 'rgba(17, 131, 188, 0.28)' : 'rgba(83, 187, 219, 0.28)';
+  ctx.strokeStyle = light ? 'rgba(59, 106, 232, 0.28)' : 'rgba(79, 125, 243, 0.30)';
   ctx.lineWidth = 0.85;
   for (const [aCode, bCode] of SITE_LINKS) {
     const a = byCode.get(aCode);
@@ -566,11 +598,11 @@ export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'],
     const rOuter = hot ? 9.5 : b.hub ? 7 : 5;
     const g = ctx.createRadialGradient(b.x, b.y, 0.5, b.x, b.y, rOuter);
     if (light) {
-      g.addColorStop(0, active || hot ? 'rgba(17, 131, 188, 0.52)' : 'rgba(83, 187, 219, 0.36)');
-      g.addColorStop(1, 'rgba(17, 131, 188, 0)');
+      g.addColorStop(0, active || hot ? 'rgba(59, 106, 232, 0.52)' : 'rgba(122, 162, 255, 0.36)');
+      g.addColorStop(1, 'rgba(59, 106, 232, 0)');
     } else {
-      g.addColorStop(0, active ? 'rgba(160, 220, 234, 0.92)' : 'rgba(83, 187, 219, 0.65)');
-      g.addColorStop(1, 'rgba(83, 187, 219, 0)');
+      g.addColorStop(0, active ? 'rgba(147, 184, 255, 0.92)' : 'rgba(79, 125, 243, 0.65)');
+      g.addColorStop(1, 'rgba(79, 125, 243, 0)');
     }
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -578,15 +610,15 @@ export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'],
     ctx.fill();
     ctx.fillStyle = light
       ? hot
-        ? '#0a4b7a'
+        ? '#214bc2'
         : active
-          ? '#1183bc'
-          : '#53bbdb'
+          ? '#3b6ae8'
+          : '#7aa2ff'
       : hot
         ? '#ffffff'
         : active
-          ? '#a0dcea'
-          : '#53bbdb';
+          ? '#bfd8ff'
+          : '#7aa2ff';
     ctx.beginPath();
     ctx.arc(b.x, b.y, hot ? 2.8 : b.hub ? 2.1 : 1.6, 0, Math.PI * 2);
     ctx.fill();

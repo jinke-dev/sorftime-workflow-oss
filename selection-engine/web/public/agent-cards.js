@@ -152,9 +152,9 @@ export function renderBalanceCard(balance) {
         <span class="ag-card-title">Sorftime 账户余额</span>
         <span class="badge ${balance.ok ? 'badge-ok' : 'badge-warn'}">${balance.ok ? '0 积分实时' : '暂未获取'}</span>
       </div>
-      <div style="font-size:28px;font-weight:600;color:var(--accent-hi);line-height:1.15" class="mono">
+      <div class="ag-balance-num mono">
         ${balance.ok && balance.creditLeft != null ? Number(balance.creditLeft).toLocaleString('en-US') : '—'}
-        <span style="font-size:12.5px;font-weight:400;color:var(--text-muted)"> 积分</span>
+        <span>积分</span>
       </div>
       ${balance.error ? `<div class="ag-card-sub">${escHtml(balance.error)}</div>` : ''}
     </div>`;
@@ -231,7 +231,7 @@ export function renderMessageInner(m) {
   const bubbleContent = m.text
     ? `${formatAgentText(m.text)}${m.streaming ? '<span class="ag-cursor" aria-hidden="true"></span>' : ''}`
     : m.streaming
-      ? '<span class="ag-thinking"><i></i><i></i><i></i> 正在自主调用工具并编排结果…</span>'
+      ? '<span class="ag-thinking"><span class="ag-think-mark" aria-hidden="true">✳</span> 正在调用 MCP / CLI 工具并编排…</span>'
       : '';
   const cards = m.cards || {};
   return `
