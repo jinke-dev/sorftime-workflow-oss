@@ -25,6 +25,8 @@ export const CMD_LABELS = {
   market: '市场与原声体检',
   brief: '日报快照',
   heartbeat: '系统状态体检',
+  'ollama-pull': '下载本地模型',
+  'install-cli': '安装 Sorftime CLI',
 };
 
 const kv = (str) => Object.fromEntries(str.split(',').map((p) => p.split(':')));

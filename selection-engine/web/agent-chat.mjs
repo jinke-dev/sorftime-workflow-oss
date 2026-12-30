@@ -2,7 +2,8 @@
 // web/agent-chat.mjs — 5 位高壁垒专属 Agent 编排引擎（真 OpenAI Tool-Calling ReAct 循环 + 持久化记忆 + 结果回流解读）
 import {join} from 'node:path';
 import {repoRoot} from '../platforms/core/mcp.mjs';
-import {LOCAL_ENDPOINT, LOCAL_MODEL, probeLocal} from '../platforms/core/local.mjs';
+import {probeLocal} from '../platforms/core/local.mjs';
+import {readLocalConfig} from '../platforms/core/local-config.mjs';
 import {cloudAiConfig} from '../platforms/core/cloud-ai.mjs';
 import {aiConfigPath} from '../programs/setup.mjs';
 import {SENSITIVE_VAL_RE} from '../runtime/trace.mjs';
@@ -75,13 +76,17 @@ export function resolveAgent(rawId) {
 
 async function resolveLlmEndpoint({env, home, fetchImpl}) {
   if (env.SORFTIME_OFFLINE === '1' || env.SORFTIME_LOCAL_DISABLED === '1') return null;
-  const localInfo = await probeLocal(fetchImpl, 1200).catch(() => ({available: false, modelInstalled: false}));
+  const localCfg = readLocalConfig({env, home});
+  const localInfo = await probeLocal(fetchImpl, 1200, {env, home}).catch(() => ({
+    available: false,
+    modelInstalled: false,
+  }));
   if (localInfo.available && localInfo.modelInstalled) {
     return {
-      engine: `local:${LOCAL_MODEL}`,
-      url: `${LOCAL_ENDPOINT}/v1/chat/completions`,
+      engine: `local:${localCfg.model}`,
+      url: `${localCfg.endpoint}/v1/chat/completions`,
       apiKey: '',
-      model: LOCAL_MODEL,
+      model: localCfg.model,
     };
   }
   const cfg = cloudAiConfig({env, file: aiConfigPath({env, home: home ?? env.USERPROFILE ?? env.HOME ?? ''})});

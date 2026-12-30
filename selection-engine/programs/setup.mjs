@@ -10,6 +10,7 @@
 
 import {isMainModule} from '../platforms/core/is-main.mjs';
 import {mcpConfigPaths, readMcpAuth, repoRoot, writeMcpConfig} from '../platforms/core/mcp.mjs';
+import {readLocalConfig} from '../platforms/core/local-config.mjs';
 import {renderWorkbuddySetupSection} from './setup-workbuddy.mjs';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -95,10 +96,13 @@ export async function collectStatus({env = process.env, home, root = repoRoot, l
   } catch (e) {
     cli = {installed: false, profile: null, error: String(e?.message ?? e).slice(0, 120)};
   }
+  const localCfg = readLocalConfig({env, home});
   let local = {
     available: false,
     modelInstalled: false,
-    model: env.SORFTIME_LOCAL_MODEL ?? 'qwen4',
+    model: localCfg.model,
+    endpoint: localCfg.endpoint,
+    provider: localCfg.provider,
     reason: null,
   };
   if (env.SORFTIME_LOCAL_DISABLED === '1') {
@@ -112,11 +116,13 @@ export async function collectStatus({env = process.env, home, root = repoRoot, l
   } else {
     try {
       const localMod = await import('../platforms/core/local.mjs');
-      const r = await localMod.localAvailable({timeoutMs: 1200, refetch: true});
+      const r = await localMod.localAvailable({timeoutMs: 1200, refetch: true, env, home});
       local = {
         available: Boolean(r?.available),
         modelInstalled: Boolean(r?.modelInstalled),
         model: r?.model ?? local.model,
+        endpoint: r?.endpoint ?? local.endpoint,
+        provider: r?.provider ?? local.provider,
         reason: r?.reason ?? null,
       };
     } catch (e) {

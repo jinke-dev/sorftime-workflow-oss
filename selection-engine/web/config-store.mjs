@@ -3,7 +3,9 @@
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {collectStatus, aiConfigPath, writeAiConfig} from '../programs/setup.mjs';
-import {mcpConfigPaths, repoRoot, writeMcpConfig} from '../platforms/core/mcp.mjs';
+import {mcpConfigPaths, readMcpAuth, repoRoot, writeMcpConfig} from '../platforms/core/mcp.mjs';
+import {readLocalConfig, writeLocalConfig} from '../platforms/core/local-config.mjs';
+import {resetLocalStatusCache} from '../platforms/core/local.mjs';
 import {fetchCreditLeft} from '../platforms/core/usage.mjs';
 import {SENSITIVE_VAL_RE} from '../runtime/trace.mjs';
 
@@ -58,6 +60,19 @@ function readCodexHasMcp({env = process.env, home = undefined} = {}) {
   }
 }
 
+function readAiMetaRedacted({env = process.env, home = undefined} = {}) {
+  const file = aiConfigPath({env, home: resolveHome(env, home)});
+  if (!existsSync(file)) return {mode: null, harnessHost: null, file};
+  try {
+    const body = JSON.parse(readFileSync(file, 'utf8'));
+    const mode = typeof body?.mode === 'string' ? body.mode : null;
+    const harnessHost = typeof body?.harness_host === 'string' ? body.harness_host : null;
+    return {mode, harnessHost, file};
+  } catch {
+    return {mode: null, harnessHost: null, file};
+  }
+}
+
 /** 返回脱敏后的环境与凭证配置状态（绝不含任何 key/token/accountSK 原文） */
 export async function readRedactedConfigStatus({
   env = process.env,
@@ -69,7 +84,8 @@ export async function readRedactedConfigStatus({
   const mcpPaths = mcpConfigPaths({env, home: resolveHome(env, home)});
   const cliInfo = readCliProfilesRedacted({env, home});
   const codexInfo = readCodexHasMcp({env, home});
-  const aiFile = aiConfigPath({env, home: resolveHome(env, home)});
+  const aiMeta = readAiMetaRedacted({env, home});
+  const localCfg = readLocalConfig({env, home});
   return {
     node: base.node,
     deps: base.deps,
@@ -88,13 +104,22 @@ export async function readRedactedConfigStatus({
       file: cliInfo.file,
       error: base.cli.error,
     },
-    local: base.local,
+    local: {
+      ...base.local,
+      endpoint: base.local?.endpoint ?? localCfg.endpoint,
+      provider: base.local?.provider ?? localCfg.provider,
+    },
     cloud: {
       configured: base.cloud.configured,
       model: base.cloud.model,
       source: base.cloud.source,
       off: base.cloud.off,
-      file: aiFile,
+      file: aiMeta.file,
+    },
+    harness: {
+      configured: Boolean(aiMeta.mode === 'harness' && base.bridge?.enabled !== false),
+      host: aiMeta.harnessHost || (base.workbuddy ? 'WorkBuddy' : null),
+      bridgeEnabled: Boolean(base.bridge?.enabled),
     },
     bridge: base.bridge,
     pdfPython: base.pdfPython
@@ -201,6 +226,58 @@ export function saveCliKey({
 export function saveCloudAi({baseUrl, model, apiKey, env = process.env, home = undefined} = {}) {
   const file = writeAiConfig({baseUrl, model, apiKey, env, home: resolveHome(env, home)});
   return {ok: true, file, model: String(model ?? '').trim()};
+}
+
+/** 保存本地 AI（Ollama / llama-server）端点与模型到 ~/.sorftime/local.json */
+export function saveLocalAi({
+  endpoint = 'http://127.0.0.1:11434',
+  model,
+  provider = 'ollama',
+  env = process.env,
+  home = undefined,
+} = {}) {
+  const saved = writeLocalConfig({endpoint, model, provider, env, home});
+  resetLocalStatusCache();
+  return {ok: true, ...saved};
+}
+
+/** 启用或关闭「直连 Harness / Code AI」协作模式（保留原有 cloud key 字段，仅写非敏感标记） */
+export function saveHarnessMode({enabled = true, host = 'code-ai', env = process.env, home = undefined} = {}) {
+  const file = aiConfigPath({env, home: resolveHome(env, home)});
+  let prev = {};
+  if (existsSync(file)) {
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8'));
+      if (parsed && typeof parsed === 'object') prev = parsed;
+    } catch {
+      prev = {};
+    }
+  }
+  const cleanHost =
+    String(host ?? 'code-ai')
+      .replace(/[\r\n]/g, '')
+      .trim()
+      .slice(0, 40) || 'code-ai';
+  const next = {
+    ...prev,
+    mode: enabled ? 'harness' : 'cloud',
+    harness_host: cleanHost,
+    updatedAt: new Date().toISOString(),
+  };
+  mkdirSync(dirname(file), {recursive: true});
+  writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`, {encoding: 'utf8', mode: 0o600});
+  return {ok: true, file, enabled: Boolean(enabled), host: cleanHost};
+}
+
+/** 服务端安全同步已保存的 MCP Key 到 CLI profile（绝不经浏览器回传原始密钥） */
+export function syncMcpKeyToCli({profileName = 'myaccount', env = process.env, home = undefined} = {}) {
+  const found = readMcpAuth({env, home});
+  if (!found.auth) throw new Error('尚未保存 Sorftime MCP 密钥，无法同步给 CLI');
+  const raw = String(found.auth)
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+  if (!raw) throw new Error('已保存的 MCP 密钥为空，无法同步给 CLI');
+  return saveCliKey({profileName, accountSK: raw, setCurrent: true, env, home});
 }
 
 /** 0 积分测试 Sorftime MCP 连通性与当前余额 */

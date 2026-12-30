@@ -22,7 +22,18 @@ import {
   writeOutcomes,
 } from '../audit/scoreboard-outcomes.mjs';
 import {readJson, readJsonl, watchItemsOf} from '../audit/pick-scoreboard.mjs';
-import {readRedactedConfigStatus, saveCliKey, saveCloudAi, saveMcpKey, testMcpBalance} from './config-store.mjs';
+import {
+  readRedactedConfigStatus,
+  saveCliKey,
+  saveCloudAi,
+  saveHarnessMode,
+  saveLocalAi,
+  saveMcpKey,
+  syncMcpKeyToCli,
+  testMcpBalance,
+} from './config-store.mjs';
+import {probeHardware, recommendLocalModels} from './hardware-probe.mjs';
+import {handleSetupChat} from './setup-concierge.mjs';
 import {buildAsinImageMap, resolveSafeOutFile, scanProducts, scanReports} from './reports-index.mjs';
 import {loadProductDossier, loadReportDetail, renderDownloadableReport} from './report-detail.mjs';
 import {createJobRunner} from './job-runner.mjs';
@@ -66,6 +77,7 @@ const STATIC_FILES = new Set([
   '/styles-agent.css',
   '/styles-report.css',
   '/styles-workbench.css',
+  '/styles-setup.css',
   '/fx-canvas.js',
   '/home-charts.js',
   '/stage-stream.js',
@@ -79,6 +91,7 @@ const STATIC_FILES = new Set([
   '/report-interactive.js',
   '/views-report-viewer.js',
   '/views-data.js',
+  '/views-setup-chat.js',
   '/views-profile-modal.js',
   '/agent-cards.js',
   '/views-agent.js',
@@ -180,6 +193,7 @@ export function createCockpitServer({
   env = process.env,
   home = undefined,
   localProbe = null,
+  hardwareProbe = null,
   balanceCheck = testMcpBalance,
   jobRunner = null,
   agentLlm = null,
@@ -599,6 +613,50 @@ export function createCockpitServer({
           200,
           saveCloudAi({baseUrl: body?.baseUrl, model: body?.model, apiKey: body?.apiKey, env, home}),
         );
+      }
+      if (method === 'POST' && pathname === '/api/config/local') {
+        const body = await readJsonBody(req);
+        const result = saveLocalAi({
+          endpoint: body?.endpoint || 'http://127.0.0.1:11434',
+          model: body?.model,
+          provider: body?.provider || 'ollama',
+          env,
+          home,
+        });
+        const status = await readRedactedConfigStatus({env, home, root, localProbe});
+        return sendJson(res, 200, {ok: true, result, status});
+      }
+      if (method === 'POST' && pathname === '/api/config/harness') {
+        const body = await readJsonBody(req);
+        const result = saveHarnessMode({enabled: body?.enabled !== false, host: body?.host || 'code-ai', env, home});
+        const status = await readRedactedConfigStatus({env, home, root, localProbe});
+        return sendJson(res, 200, {ok: true, result, status});
+      }
+      if (method === 'POST' && pathname === '/api/config/sync-mcp-to-cli') {
+        const body = await readJsonBody(req);
+        const result = syncMcpKeyToCli({profileName: body?.profileName || 'myaccount', env, home});
+        const status = await readRedactedConfigStatus({env, home, root, localProbe});
+        return sendJson(res, 200, {ok: true, result, status});
+      }
+      if (method === 'GET' && pathname === '/api/setup/hardware') {
+        const hardware = hardwareProbe ? await hardwareProbe() : await probeHardware({env, home});
+        return sendJson(res, 200, {ok: true, hardware, recommendation: recommendLocalModels(hardware)});
+      }
+      if (method === 'POST' && pathname === '/api/setup/chat') {
+        const body = await readJsonBody(req);
+        const message = String(body?.message ?? '').trim();
+        if (!message) return sendJson(res, 400, {ok: false, error: '请输入内容或粘贴官网配置指令'});
+        const out = await handleSetupChat({
+          message,
+          pendingProvider: body?.pendingProvider || null,
+          env,
+          home,
+          root,
+          localProbe,
+          balanceCheck,
+          hwProbeImpl: hardwareProbe,
+        });
+        return sendJson(res, 200, out);
       }
       if (method === 'POST' && pathname === '/api/config/test-mcp') {
         return sendJson(res, 200, await balanceCheck());

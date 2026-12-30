@@ -1,15 +1,17 @@
 # Sorftime 全自动化工作流
 
-> **把跨境电商卖家的一句话问题，变成一条可追溯的命令行报告。**
-> 程序负责取数、算账、排雷、留痕和生成报告；数据只认 Sorftime 实时接口返回，缺什么直说“缺 / 待核”，不补 0、不编造、不凑数。
+> **把跨境电商卖家的一句话问题，变成可交互的本地指挥舱与可追溯报告。**
+> 数据只认 Sorftime 实时接口返回，程序负责取数、算账、排雷、留痕和生成报告；缺什么直说 `缺 / 待核`，不补 0、不编造、不凑数。
 
 ![Node.js](https://img.shields.io/badge/Node.js-25.8.1-339933)
 ![Runtime%20Deps](https://img.shields.io/badge/runtime%20deps-0-brightgreen)
+![Local-First](https://img.shields.io/badge/architecture-local--first-0f172a)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
+- **一行启动（0 积分，开箱即看 11 款实测严选样本与 7 份完整商业报告）**：`npm ci && npm run ui`
 - **规模与结构**（唯一真相源：[workflows.json](workflows.json)）：**14 个环节 + 57 个数据面 + 38 个选品预设**，收敛成 **6 个程序**，统一入口 `selection-engine/programs/run.mjs`。另附 **95 条**老编号别名、**1 条**内置环节链（`asin-triage`）和 **1 个**人工复核技能（[skills/amazon-ip-review](skills/amazon-ip-review)）。
-- **零运行时依赖**：纯 Node.js ESM（版本见 `.nvmrc`），无前端打包、无数据库、无后台常驻进程。
-- **读这份主页的 AI / 开发者请先看「能力边界总览」**：以下只列本仓库**实际存在且已接线**的能力，未列出的功能本仓库没有。
+- **零运行时依赖**：纯 Node.js ESM（版本见 `.nvmrc`），无前端打包构建、无数据库、无后台常驻进程。
+- **给读这份主页的 AI / 开发者**：本文只列本仓库**实际存在且已接线**的能力，未列出的功能本仓库没有。
 
 ---
 
@@ -17,18 +19,35 @@
 
 | 维度 | 真实具备的能力 | 明确没有 / 不做的事 |
 | --- | --- | --- |
-| 运行形态 | 本地命令行（CLI）工具集，附可选单机本地可视化指挥舱（`npm run ui`，仅绑 `127.0.0.1`、CSRF 保护） | **不是** 托管 SaaS / 公网 Web 服务、多用户后台、桌面安装包或浏览器插件；无数据库、无对外 HTTP API |
+| 运行形态 | 本地命令行（CLI）工具集 + 单机本地可视化指挥舱（`npm run ui`，仅绑 `127.0.0.1:3848`、CSRF + Origin 校验、无外网 CDN 依赖） | **不是** 托管 SaaS / 公网 Web 服务、多用户后台、桌面安装包或浏览器插件；无数据库、无对外 HTTP API |
 | 数据通道 | 只读调用 Sorftime MCP（主力）与 `sorftime-cli`（补充）；原始返回追加留痕，调用记账写入台账 | **不执行任何电商后台写操作**（不上架、不改 Listing、不调广告竞价、不下单、不绕登录/反爬） |
-| 报告产物 | 输出 Markdown、JSON 和静态单文件 `report.html`（双击浏览器打开） | 无在线多人协作后台、无实时监控推送大屏 |
+| 报告产物 | Markdown、JSON、工作台内嵌 6 页签交互报告与可下载的**单文件交互式 `report.html`** | 无在线多人协作后台、无实时监控推送大屏 |
 | 成本与算账 | 确定性程序算账、预算守卫、余额预检、跨轮复用、断点续跑 | **不承诺盈利**，也不保证每轮一定能选出合格品；花掉的积分照扣 |
 | 平台差异 | 按平台/站点真实接口能力开关功能（如仅 US 有广告转化率与 USITC 税表） | **不是**所有平台同口径算毛利；接口没给的维度写 `缺 / 待核`，不补 0 冒充 |
 | 自动化节奏 | `daily.mjs`、`heartbeat.mjs` 为单次 CLI 命令 | **不是**常驻守护进程；如需定时跑，需用户自配系统计划任务或 cron |
-| AI 辅助分工 | 可选本地模型（`qwen4` / `llama-server`）、云端 OpenAI 兼容 API 或 harness 文件桥做机械分类/排序/视觉初核 | AI **不算账、不改硬门槛**；无 AI 时机械辅助层如实跳过或降级，不假装做过 |
+| AI 辅助分工 | 可选本地模型（Ollama / `llama-server`）、云端 OpenAI 兼容 API 或直连宿主 Harness / Code AI 做机械分类、排序、视觉初核与对话编排 | AI **不算账、不改硬门槛**；无 AI 时机械辅助层如实跳过或降级，不假装做过 |
 | 合规与法律 | 关键词专利初筛、外观以图搜专利、强相关在权发明读权利要求、USPTO 商标初查、生成 FTO triage 底稿 | **不是法律意见，不保证没有漏检**；采购/开模前仍须按需做正式 FTO 或咨询律师 |
 
 ---
 
-## 二、平台与数据源真实能力矩阵
+## 二、本地可视化指挥舱（`npm run ui`，0 积分开箱可体验）
+
+克隆仓库后运行 `npm ci && npm run ui`，**不配任何密钥、不花 1 积分**即可浏览真实界面：内置经脱敏的 **11 款美国站 A/B/C 级官方实测样本**（`3 A / 2 B / 6 C`，其中 9 款含完整实测净利与回本数据、2 款缺广告费如实标注「待核（缺广告费）」、1 款含 `FTO RED` 高警示示例）以及 **7 份实测商业报告**（见 `selection-engine/web/verified-picks-seed.json`）。用户自己跑出的新品会自动合并置顶。
+
+> 注：为避免签名 URL 过期与密钥风险，内置种子样本剥离了第三方临时专利缩略图链接，专利画布默认展示纸质「官方专利证件卡」与一键跳转 `Google Patents ↗`；用户配好密钥跑完自己的本地新批次后，新检索到的专利线稿图会直接并排展示。
+
+| 板块 | 包含能力（全部已在本地指挥舱接线） |
+| --- | --- |
+| **指挥台** | 顶部 AI 对话入口 + **2×2 可交互联动分析图**（收益分布与象限 / 高潜力单品排行 / 专利与风控水位 / 首批资金与回本概览）+ 精选商品数据表（带主图、毛利条、专利状态徽章与 `Amazon ↗` 直达链接） |
+| **AI 选品工作流** | 统一收拢 **AI 总控对话**（5 位专属智能体：总控编排 / 全平台选品 / 核价寻源 / 专利排雷 / 原声诊断，支持 OpenAI Tool-Calling ReAct 循环、持久化记忆与结果回流）+ **亚马逊蓝海**（US/GB/DE）+ **全平台选品**（5 平台 / 33 站点 / 38 预设）+ **单品核价排雷**（链接智能解析 + 1688 寻源）；启动付费任务前强制弹中文积分预估确认窗 |
+| **选品库 · 精选商品** | 严格只收 **A / B / C 级**可做商品（排除 D 级与淘汰品），画廊/表格切换；点击任意商品滑出**全高 3 页签核验抽屉**：① **商品与货源**（主图 / 1688 参考报价 / `Amazon 详情页 ↗`）② **专利附图与 FTO**（50/50 对比画布 + AI 视觉判级 A/B/C + 命中清单 + 非法律意见声明）③ **回款周期预测**（DD+7 双周结算 J-Curve + 5 节点时间轴 + 4 滑块实时重算；缺广告费诚实显示待核态并可切假设模拟） |
+| **选品库 · 选品报告** | 展示出货批次（默认隐藏 0 款排查灰卡、界面无系统心跳噪声）；内置 **6 页签分栏商业报告**（`利润与资金 \| 回款周期 \| 市场趋势 \| 流量与广告 \| 专利与货源 \| 原始附录` + `展开全部 / 分栏查看`）并支持一键下载交互式离线 HTML |
+| **选品库 · 实盘追踪** | 记分牌框架，用于后续手工登记打样/上架/真实到岸价与月净利，沉淀自己的实盘 ROI |
+| **设置与连接** | **对话式 AI 配置助手**（无需提前配大模型即可工作，0 积分）：<br>· **Sorftime MCP / CLI**：直链官方一键配置页（[open.sorftime.com/mcp?apk=1](https://open.sorftime.com/mcp?apk=1) / [open.sorftime.com/api](https://open.sorftime.com/api) 及国际站），支持整段复制粘贴、拒绝带星号掩码文本、前后端双重脱敏、`0600` 本地存储、0 积分测连通查余额与服务端一键同步 CLI<br>· **本地 AI**：只读探测 CPU / 内存 / NVIDIA 显存或 Apple Silicon 统一内存 / Ollama 状态，分 4 档推荐模型（`qwen2.5:14b` / `7b` / `3b` / `qwen2.5vl:7b` 等），白名单内一键 `ollama pull` 并自动持久化到 `~/.sorftime/local.json`<br>· **云端 AI & Harness 直连**：5 个厂商预设（DeepSeek / 通义千问 / 智谱 GLM / Kimi / OpenAI）粘贴 API Key 即配，或一键启用「直连 Harness / Code AI（0 额外 API Key）」并复制宿主协作指令；右侧保留可折叠高级手动表单 |
+
+---
+
+## 三、平台与数据源真实能力矩阵
 
 > 只有 **Amazon US / GB / DE** 具备隐赚榜接口，能跑 `blueocean` 主线；其余站点和平台只能走通用选品 `select` 或对应取数/档案程序。
 
@@ -51,7 +70,7 @@
 
 ---
 
-## 三、功能全清单（不多不少）
+## 四、六大程序、14 环节、57 数据面与 38 预设全清单
 
 ### 1. 六个程序（统一入口 `run.mjs`）
 
@@ -89,7 +108,7 @@
 
 ### 3. 五十七个数据面、十七个 `market` 视角与三十八个预设
 
-- **57 个数据面**（定义在 [workflows.json](workflows.json)，完整清单见 [docs/工作流总表.md](docs/工作流总表.md) 或运行 `run.mjs --list`）：只取数、不给三档结论；覆盖以下 **17 个 `market` 视角**：
+- **57 个数据面**（定义在 [workflows.json](workflows.json)，完整清单见 [docs/工作流总表.md](docs/工作流总表.md) 或运行 `run.mjs --list`）：只取数、不给三档结论；覆盖 **17 个 `market` 视角**：
   `preference`（全球消费者偏好）、`category`、`structure`、`voice`、`discover`、`keywords`、`favorites`、`trend`、`keyword`、`creator`、`seller`、`social`、`compliance`、`history`、`tree`、`mercado`、`monitoring`。
 - **38 个选品预设**按平台分布：`Amazon` **25 个**、`TikTok Shop` **4 个**、`Temu` **4 个**、`Walmart` **3 个**、`Shopee` **2 个**。
 - **95 条老编号别名**：保留历史编号到预设或数据面的映射（以 `workflows.json` 为准）。
@@ -101,18 +120,18 @@
 | 脚本 | 作用 | 是否默认花积分 |
 | --- | --- | :---: |
 | `selection-engine/programs/setup.mjs` | 环境自检、秘钥配置路径说明、本地/云端 AI 指引 | 0 积分 |
-| `selection-engine/programs/ui.mjs` | 本地可视化指挥舱（`npm run ui`，仅 `127.0.0.1`）：一键配 MCP/CLI/AI 密钥、大白话出计划、启动与实时日志、报告预览、记分牌结果录入 | 启动 0 积分 |
+| `selection-engine/programs/ui.mjs` | 本地可视化指挥舱（`npm run ui`，仅 `127.0.0.1`）：对话式配密钥与本地模型、多智能体编排、启动与实时日志、交互报告、记分牌录入 | 启动 0 积分 |
 | `selection-engine/programs/daily.mjs` | 日常初筛轮次（加 `--dry` 只预估；拒绝重型算账参数 `--deep`） | `--dry` 为 0 积分 |
 | `selection-engine/programs/heartbeat.mjs` | 每日心跳：知识库保质期、快照新鲜度、记分牌到期提醒、出日报、本地备份 | 默认 0 积分（`--collect` 才采快照） |
 | `selection-engine/programs/html-report.mjs` | 给已有蓝海/选品结果目录补生成单文件 `report.html` | 0 积分 |
 | `selection-engine/programs/harness-bridge.mjs` | 无本地模型时，列出/查看待答云端任务、离线合并 AI 看图复核结果 | 0 积分 |
 | `selection-engine/audit/consolidate-picks.mjs` | 合并多轮选品结果并去重 | 0 积分 |
 | `selection-engine/audit/leads-pipeline.mjs` | 对初筛线索单独推进深挖算账（`--dive=N`） | 视参数 |
-| `selection-engine/audit/track-picks.mjs` | 观察名单基线登记（`--baseline`）、真实卖货结果登记（`--outcome`，满闭环样本才算胜率）与后续涨跌复查（`--check`） | `--baseline` / `--outcome` / `--report` 为 0 积分 |
+| `selection-engine/audit/track-picks.mjs` | 观察名单基线登记（`--baseline`）、真实卖货结果登记（`--outcome`）与后续涨跌复查（`--check`） | `--baseline` / `--outcome` / `--report` 为 0 积分 |
 
 ---
 
-## 四、蓝海选品主线与判定口径
+## 五、蓝海选品主线与判定口径
 
 ```mermaid
 flowchart LR
@@ -135,67 +154,53 @@ flowchart LR
 
 ---
 
-## 五、快速上手
+## 六、快速上手
 
-### 1. 环境与凭证准备
+### 方式 A：可视化指挥舱（推荐非技术卖家，2 分钟配好）
 
-1. **Node.js**（版本见 `.nvmrc`，当前 `25.8.1`），在仓库根目录执行 `npm ci`。
-2. **Sorftime 凭证**（程序只读发请求，绝不打印或写入日志）：
-   - **MCP（主力）**：从 `~/.codex/config.toml` 的 `[mcp_servers.sorftime.http_headers]` 读 `Authorization`；也可用 `SORFTIME_MCP_ENDPOINT` / `SORFTIME_MCP_AUTH` 覆盖；WorkBuddy 环境会自动识别（详见 [docs/WorkBuddy使用指南.md](docs/WorkBuddy使用指南.md)）。
-   - **sorftime-cli（补充）**：凭证在 `~/.sorftime/config.json`，可通过 `SORFTIME_CLI_PROFILE` / `SORFTIME_CLI_ENTRY` 覆盖。
-3. **可选 AI 通道**：
-   - 本地模型：`llama.cpp` `llama-server`（默认 `http://127.0.0.1:8081`，模型 `qwen4`）。
-   - 云端 OpenAI 兼容 API：`SORFTIME_AI_BASE_URL` / `SORFTIME_AI_KEY` / `SORFTIME_AI_MODEL` 或 `~/.sorftime/ai.json`。
-   - Harness 文件桥：在 AI harness 内配合 `harness-bridge.mjs` 完成待答任务与看图复核。
-   - 详见 [docs/本地模型与云端补做.md](docs/本地模型与云端补做.md) 和 [docs/视觉复核接入.md](docs/视觉复核接入.md)。
-4. **可选 `gitleaks`**：仅本地跑 `npm run secrets:history` 需要。
+1. 安装 Node.js（版本见 `.nvmrc`，当前 `25.8.1`），在仓库根目录执行：
 
-### 2. 先看菜单与预估（0 积分）
+   ```bash
+   npm ci && npm run ui
+   ```
+
+2. 浏览器打开 `http://127.0.0.1:3848/`（0 积分，直接看 11 款官方实测样本与 7 份报告）。
+3. 点击左侧「设置」，用**对话式 AI 配置助手**完成连接：
+   - 打开 [Sorftime MCP 配置页](https://open.sorftime.com/mcp?apk=1)（国际站：[open-intl.sorftime.com/mcp](https://open-intl.sorftime.com/mcp)）或 [CLI 配置页](https://open.sorftime.com/api)，点「让AI帮你配 / 复制配置指令」整段粘贴发给助手，自动脱敏写入本机 `0600` 文件并跑 0 积分连通测试；
+   - 按需点「检测电脑推荐本地 AI」一键配置 Ollama 模型，或选云端 API 厂商粘贴 Key，或一键直连当前电脑的 Harness / Code AI（0 额外 API Key）。
+
+### 方式 B：命令行常用命令
 
 ```bash
-npm run ui                                          # 打开本地可视化指挥舱（仅 127.0.0.1，0 积分启动）
+# 先看目录与预估（0 积分）
 node selection-engine/programs/setup.mjs            # 环境自检与配置指引
 node selection-engine/programs/run.mjs --menu       # 14 个环节菜单
 node selection-engine/programs/run.mjs --list       # 全部工作流（14 + 57 + 38）
-node selection-engine/programs/run.mjs --help       # 6 个程序说明
 node selection-engine/programs/daily.mjs --dry      # 看日常初筛预估
 node selection-engine/programs/heartbeat.mjs --dry  # 看每日心跳检查项
 node selection-engine/programs/blueocean.mjs --help # 蓝海主线全部参数
 node selection-engine/programs/route.mjs "帮我选品"  # 自然语言出计划（不加 --run 不花积分）
-```
 
-### 3. 常用实跑命令（花积分前先看预估）
-
-```bash
-# 蓝海主线（仅 Amazon US / GB / DE；显式控制预算与调用上限）
+# 实跑示例（花积分前先看预估；占位参数必须换成真实值）
 node selection-engine/programs/run.mjs blueocean --site=US --credit-budget=3500 --max=400
-
-# 通用选品 / 日常初筛（其余站点或平台只能走它）
 node selection-engine/programs/daily.mjs --platform=walmart
-
-# 单个运营环节（例：环节 2 Listing 诊断 / 环节 12 合规关键词）
 node selection-engine/programs/run.mjs 2 --id=<ASIN>
-node selection-engine/programs/run.mjs 12 --keyword="<产品词>" --max=10
-
-# 单品深挖档案（Temu 全托管加 --temu-supply-price）
 node selection-engine/programs/run.mjs dive --id=<ASIN> --keyword="<主词>" --budget=500
-
-# 市场体检：全球消费者偏好分析
 node selection-engine/programs/run.mjs global-preference --term="<产品词>" --definition="<定义>"
-
-# 每日心跳与跨平台快照
-node selection-engine/programs/heartbeat.mjs            # 默认 0 积分
-node selection-engine/programs/heartbeat.mjs --collect  # 另采当天快照（花积分）
-
-# 给已有运行目录补生成单文件 HTML 报告
+node selection-engine/programs/heartbeat.mjs --collect
 node selection-engine/programs/html-report.mjs <运行目录>
 ```
 
-> 占位参数（`<ASIN>`、`<产品词>` 等）必须换成真实值，否则程序直接报错不会悄悄执行。
+**凭证存放位置**（仅本机读取发请求，绝不打印或写入日志）：
+
+- Sorftime MCP：`~/.sorftime/mcp.json`、`~/.codex/config.toml`、`SORFTIME_MCP_AUTH` 或 WorkBuddy 直连 MCP（见 [docs/WorkBuddy使用指南.md](docs/WorkBuddy使用指南.md)）。
+- Sorftime CLI：`~/.sorftime/config.json`。
+- 本地 AI：`~/.sorftime/local.json`（环境变量 `SORFTIME_LOCAL_URL` / `SORFTIME_LOCAL_MODEL` 优先）。
+- 云端 AI / Harness 模式：`~/.sorftime/ai.json`（环境变量 `SORFTIME_AI_BASE_URL` / `SORFTIME_AI_KEY` / `SORFTIME_AI_MODEL` 优先）。
 
 ---
 
-## 六、数据落盘位置
+## 七、数据落盘位置
 
 | 内容 | 路径 | 说明 |
 | --- | --- | --- |
@@ -209,13 +214,13 @@ node selection-engine/programs/html-report.mjs <运行目录>
 
 ---
 
-## 七、离线检查与 CI
+## 八、离线检查与 CI
 
 ```bash
-npm test              # 全量离线测试（使用临时目录和假 MCP 端点，0 积分）
-npm run lint          # ESLint
-npm run format:check  # Prettier 格式检查
-npm run typecheck     # 核心模块 TypeScript JSDoc 类型检查
+npm test                 # 全量离线测试（使用临时目录和假 MCP 端点，0 积分）
+npm run lint             # ESLint
+npm run format:check     # Prettier 格式检查
+npm run typecheck        # 核心模块 TypeScript JSDoc 类型检查
 npm run secrets:history  # gitleaks 全仓与历史密钥扫描（需本机装 gitleaks）
 ```
 
@@ -223,7 +228,7 @@ GitHub Actions（`.github/workflows/ci.yml`）会在推送到 `master` 及 PR �
 
 ---
 
-## 八、文档地图
+## 九、文档地图
 
 | 我想做什么 | 去看 |
 | --- | --- |
@@ -243,7 +248,7 @@ GitHub Actions（`.github/workflows/ci.yml`）会在推送到 `master` 及 PR �
 
 ---
 
-## 九、边界声明与许可
+## 十、边界声明与许可
 
 - 所有报告只是基于当次接口返回的数据整理与初筛参考，**不构成盈利承诺、投资建议或法律意见**；选什么、做不做由使用者自己判断。
 - 专利 / FTO 输出只是检索底稿，**不保证没有漏检**；采购、开模前请按需做正式 FTO 或咨询专业律师。

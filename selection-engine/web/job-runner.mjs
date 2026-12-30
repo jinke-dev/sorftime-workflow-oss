@@ -3,10 +3,11 @@
 import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {existsSync} from 'node:fs';
-import {join, resolve} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {repoRoot} from '../platforms/core/mcp.mjs';
 import {SENSITIVE_VAL_RE} from '../runtime/trace.mjs';
 import {resolveSafeOutFile} from './reports-index.mjs';
+import {ALLOWED_OLLAMA_MODELS} from './hardware-probe.mjs';
 
 const SCRIPT_MAP = Object.freeze({
   blueocean: 'selection-engine/programs/blueocean.mjs',
@@ -27,11 +28,60 @@ const MAX_LINES = 400;
 
 const cleanVal = (v) => String(v ?? '').trim();
 
+function resolveNpmInstallExec(flags = {}) {
+  const mirror = Boolean(flags.mirror);
+  const tail = ['install', '-g', 'sorftime-cli', ...(mirror ? ['--registry=https://registry.npmmirror.com'] : [])];
+  const candidates = [
+    join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    join(dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+  ];
+  const npmCliJs = candidates.find((p) => existsSync(p));
+  if (npmCliJs) {
+    return {
+      execBin: process.execPath,
+      execArgs: [npmCliJs, ...tail],
+      cliPreview: `npm ${tail.join(' ')}`,
+    };
+  }
+  if (process.platform !== 'win32') {
+    return {execBin: 'npm', execArgs: tail, cliPreview: `npm ${tail.join(' ')}`};
+  }
+  throw new Error('未找到本机 npm-cli.js，请在终端手动运行：npm install -g sorftime-cli');
+}
+
 function buildArgv(command, params = {}, outRoot = join(repoRoot, 'out')) {
+  const p = params && typeof params === 'object' ? params : {};
+  const flags = p.flags && typeof p.flags === 'object' ? p.flags : {};
+  if (command === 'ollama-pull') {
+    const model = cleanVal(flags.model);
+    if (!ALLOWED_OLLAMA_MODELS.includes(model)) {
+      throw new Error(`不允许下载非白名单模型：${model || '空'}`);
+    }
+    return {
+      script: '',
+      argv: [`--model=${model}`],
+      execBin: 'ollama',
+      execArgs: ['pull', model],
+      cliPreview: `ollama pull ${model}`,
+      paid: false,
+      estNote: '0 Sorftime 积分（仅从 Ollama 官方源下载本地模型）',
+    };
+  }
+  if (command === 'install-cli') {
+    const spec = resolveNpmInstallExec(flags);
+    return {
+      script: '',
+      argv: flags.mirror ? ['--mirror'] : [],
+      execBin: spec.execBin,
+      execArgs: spec.execArgs,
+      cliPreview: spec.cliPreview,
+      paid: false,
+      estNote: '0 Sorftime 积分（全局安装官方 sorftime-cli）',
+    };
+  }
   if (!(command in SCRIPT_MAP)) {
     throw new Error(`不支持的工作流命令：${command}`);
   }
-  const p = params && typeof params === 'object' ? params : {};
   const argv = [];
   if (command === 'html-report') {
     const safe = resolveSafeOutFile(outRoot, cleanVal(p.dirRel));
@@ -56,8 +106,8 @@ function buildArgv(command, params = {}, outRoot = join(repoRoot, 'out')) {
     if (!/^[a-z][a-z0-9-]{0,30}$/.test(view)) throw new Error(`无效视角：${view}`);
     argv.push(view);
   }
-  const flags = p.flags && typeof p.flags === 'object' ? p.flags : {};
-  for (const [k, raw] of Object.entries(flags)) {
+  const nodeFlags = p.flags && typeof p.flags === 'object' ? p.flags : {};
+  for (const [k, raw] of Object.entries(nodeFlags)) {
     if (!SAFE_KEY_RE.test(k)) throw new Error(`非法参数名：${k}`);
     if (raw === false || raw === undefined || raw === null || raw === '') continue;
     if (k === 'resume-run') {
@@ -143,7 +193,7 @@ export function createJobRunner({root = repoRoot, outRoot = join(repoRoot, 'out'
       command,
       script: built.script,
       argv: built.argv,
-      cliPreview: `node ${built.script} ${built.argv.join(' ')}`,
+      cliPreview: built.cliPreview ?? `node ${built.script} ${built.argv.join(' ')}`,
       paid: built.paid,
       estNote: built.estNote,
       disclaimer: '结果仅供参考，不承诺盈利，专利/FTO 为初筛底稿不是法律意见。',
@@ -166,6 +216,7 @@ export function createJobRunner({root = repoRoot, outRoot = join(repoRoot, 'out'
       command,
       script: built.script,
       argv: built.argv,
+      cliPreview: built.cliPreview ?? `node ${built.script} ${built.argv.join(' ')}`,
       paid: built.paid,
       status: 'running',
       exitCode: null,
@@ -189,7 +240,9 @@ export function createJobRunner({root = repoRoot, outRoot = join(repoRoot, 'out'
       emit(job, 'line', entry);
     };
 
-    const child = spawnImpl(process.execPath, [resolve(root, built.script), ...built.argv], {
+    const spawnCmd = built.execBin ?? process.execPath;
+    const spawnArgs = built.execArgs ?? [resolve(root, built.script), ...built.argv];
+    const child = spawnImpl(spawnCmd, spawnArgs, {
       cwd: root,
       shell: false,
       env: {...process.env},

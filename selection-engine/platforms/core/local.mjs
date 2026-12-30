@@ -17,12 +17,12 @@ import {recordEvent} from '../../runtime/trace.mjs';
 import {WORKBUDDY_DEFAULT_CLOUD_WAIT_MS, isWorkBuddyEnv} from './workbuddy-env.mjs';
 import {askCloudApi, cloudAiConfig, cloudApiStats, parseModelJson} from './cloud-ai.mjs';
 import {runBoundedLoop} from '../../runtime/bounded-loop.mjs';
+import {LOCAL_DEFAULT_ENDPOINT, LOCAL_DEFAULT_MODEL, readLocalConfig} from './local-config.mjs';
 
-// 本地模型服务：llama.cpp 的 llama-server（OpenAI 兼容接口 /v1/models、/v1/chat/completions，默认 127.0.0.1:8081）
-export const LOCAL_DEFAULT_ENDPOINT = 'http://127.0.0.1:8081';
-export const LOCAL_DEFAULT_MODEL = 'qwen4';
+export {LOCAL_DEFAULT_ENDPOINT, LOCAL_DEFAULT_MODEL};
 export const LOCAL_ENDPOINT = (process.env.SORFTIME_LOCAL_URL ?? LOCAL_DEFAULT_ENDPOINT).replace(/\/+$/, '');
 export const LOCAL_MODEL = process.env.SORFTIME_LOCAL_MODEL ?? LOCAL_DEFAULT_MODEL;
+const activeLocalTarget = (opts = {}) => readLocalConfig(opts);
 export const localLedgerPath = () =>
   process.env.SORFTIME_LOCAL_LEDGER ?? join(repoRoot, 'out/audit/local-ledger.jsonl');
 export const localCacheDir = () => process.env.SORFTIME_LOCAL_CACHE_DIR ?? join(repoRoot, 'out/local-cache');
@@ -110,21 +110,26 @@ export async function requestJson(fetchImpl, url, init, timeoutMs) {
     clearTimeout(timer);
   }
 }
-export async function probeLocal(fetchImpl, timeoutMs) {
-  const base = {endpoint: LOCAL_ENDPOINT, model: LOCAL_MODEL};
+export async function probeLocal(fetchImpl, timeoutMs, opts = {}) {
+  const {endpoint, model, provider} = activeLocalTarget(opts);
+  const base = {endpoint, model, provider};
   try {
-    // llama-server 的 OpenAI 兼容模型列表：{object:'list', data:[{id:'qwen4', ...}]}
-    const body = await requestJson(fetchImpl, `${LOCAL_ENDPOINT}/v1/models`, {method: 'GET'}, timeoutMs);
+    // 兼容 llama-server / Ollama OpenAI 接口：{object:'list', data:[{id:'...', ...}]}
+    const body = await requestJson(fetchImpl, `${endpoint}/v1/models`, {method: 'GET'}, timeoutMs);
     const models = Array.isArray(body?.data) ? body.data.map((m) => String(m?.id ?? '')) : [];
-    return {...base, available: true, modelInstalled: models.includes(LOCAL_MODEL), models};
+    const matched = models.some((m) => m === model || m === `${model}:latest`);
+    return {...base, available: true, modelInstalled: matched, models};
   } catch (err) {
     return {...base, available: false, modelInstalled: false, models: [], reason: reasonOf(err, timeoutMs)};
   }
 }
 export let statusCache = null;
+export function resetLocalStatusCache() {
+  statusCache = null;
+}
 /** 本机本地模型能不能用：服务在不在、模型装没装。结果缓存，refetch=true 强制重查 */
-export async function localAvailable({timeoutMs = 2000, refetch = false} = {}) {
-  if (!statusCache || refetch) statusCache = await probeLocal(fetch, timeoutMs);
+export async function localAvailable({timeoutMs = 2000, refetch = false, env, home} = {}) {
+  if (!statusCache || refetch) statusCache = await probeLocal(fetch, timeoutMs, {env, home});
   return statusCache;
 }
 // 贪心解码偶尔会陷入重复循环。旧 Ollama 网关（0.34.1+ 重复守卫）会把这种循环变成 HTTP 500
@@ -139,9 +144,10 @@ export async function chat(fetchImpl, task, messages, timeoutMs) {
   // 要求 JSON 输出（response_format json_object），解析与校验仍由程序做。
   // 注意：上下文窗口是服务端 --ctx-size 决定的（要能覆盖最长任务，如 hts-pick 的 numCtx 24576）；
   // OpenAI 兼容请求里没有 Ollama 那种 per-request num_ctx 字段，task.numCtx 不随请求发送。
+  const {endpoint, model} = activeLocalTarget();
   const ask = (temperature) => {
     const body = {
-      model: LOCAL_MODEL,
+      model,
       messages,
       stream: false,
       temperature,
@@ -150,7 +156,7 @@ export async function chat(fetchImpl, task, messages, timeoutMs) {
     };
     return requestJson(
       fetchImpl,
-      `${LOCAL_ENDPOINT}/v1/chat/completions`,
+      `${endpoint}/v1/chat/completions`,
       {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)},
       timeoutMs,
     );

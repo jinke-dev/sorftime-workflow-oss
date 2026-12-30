@@ -54,6 +54,8 @@ const state = {
   lastDoneJob: null,
   scoreboard: null,
   balance: null,
+  setupMessages: [],
+  setupPendingProvider: null,
   askUtterance: '',
   pendingSpec: null,
   activeJobId: null,
@@ -94,7 +96,7 @@ function readinessInfo() {
     Boolean(st.deps),
     Boolean(st.mcp?.configured),
     Boolean(st.cli?.configured),
-    Boolean((st.local?.available && st.local?.modelInstalled) || st.cloud?.configured),
+    Boolean((st.local?.available && st.local?.modelInstalled) || st.cloud?.configured || st.harness?.configured),
   ];
   return {ready: checks.filter(Boolean).length, total: checks.length};
 }
@@ -172,7 +174,7 @@ function renderOverview(root) {
   });
 }
 
-function attachConsole(job) {
+function attachConsole(job, onComplete = null) {
   const body = byId('console-body');
   const cancelBtn = byId('btn-cancel-job');
   const outBtn = byId('btn-open-output');
@@ -267,6 +269,10 @@ function attachConsole(job) {
       activeNode: ok ? 5 : state.activeNode,
       title: state.streamTitle,
     });
+    if (typeof onComplete === 'function') {
+      await onComplete(ok, done);
+      return;
+    }
     if (ok && agent.hasLiveTarget?.()) agent.triggerReadback({job: done});
   });
 }
@@ -278,6 +284,88 @@ const profileModal = byId('profile-modal');
 const actions = {
   esc,
   tick,
+  toast,
+  async setupChat(message, pendingProvider = null) {
+    tick();
+    try {
+      const res = await api('/api/setup/chat', {
+        method: 'POST',
+        body: JSON.stringify({message, pendingProvider}),
+      });
+      if (res.status) {
+        state.status = res.status;
+        updateTelemetry();
+      }
+      if (res.balance != null) actions.setBalance(res.balance);
+      return res;
+    } catch (err) {
+      toast(err.message);
+      return null;
+    }
+  },
+  async probeHardware() {
+    try {
+      return await api('/api/setup/hardware');
+    } catch (err) {
+      toast(err.message);
+      return null;
+    }
+  },
+  async saveLocalAi(payload) {
+    tick();
+    try {
+      const res = await api('/api/config/local', {method: 'POST', body: JSON.stringify(payload)});
+      if (res.status) {
+        state.status = res.status;
+        updateTelemetry();
+      }
+      toast(`已连接本地模型 ${payload?.model || ''}`);
+      return res;
+    } catch (err) {
+      toast(err.message);
+      return null;
+    }
+  },
+  async saveHarnessMode(payload) {
+    tick();
+    try {
+      const res = await api('/api/config/harness', {method: 'POST', body: JSON.stringify(payload)});
+      if (res.status) {
+        state.status = res.status;
+        updateTelemetry();
+      }
+      toast('已启用直连 Harness / Code AI');
+      return res;
+    } catch (err) {
+      toast(err.message);
+      return null;
+    }
+  },
+  async syncMcpToCli() {
+    tick();
+    try {
+      const res = await api('/api/config/sync-mcp-to-cli', {method: 'POST', body: JSON.stringify({})});
+      if (res.status) {
+        state.status = res.status;
+        updateTelemetry();
+      }
+      toast('已同步 MCP 密钥到 CLI');
+      return res;
+    } catch (err) {
+      toast(err.message);
+      return null;
+    }
+  },
+  async startSetupJob(spec, onComplete = null) {
+    tick();
+    try {
+      const res = await api('/api/jobs/start', {method: 'POST', body: JSON.stringify(spec)});
+      byId('console-drawer').hidden = false;
+      attachConsole(res.job, onComplete);
+    } catch (err) {
+      toast(err.message);
+    }
+  },
   async refreshBalance() {
     tick();
     try {
