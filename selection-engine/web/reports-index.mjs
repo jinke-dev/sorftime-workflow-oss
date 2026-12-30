@@ -5,6 +5,19 @@ import {isAbsolute, join, relative, resolve, sep} from 'node:path';
 
 const toSlash = (p) => p.replace(/\\/g, '/');
 
+/** 仅允许 http/https 图片或商品链接，防止 javascript: 等协议注入 */
+function safeHttpUrl(raw) {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+  return /^https?:\/\/[^\s"'<>]+$/i.test(s) ? s : null;
+}
+
+const finiteOrNull = (v) => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
 function safeReadJson(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -176,4 +189,103 @@ export function scanReports({outRoot, limit = 120} = {}) {
     void mtime;
     return rest;
   });
+}
+
+function readBlueoceanRunDirs(outRoot) {
+  const dir = join(outRoot, 'blueocean');
+  if (!existsSync(dir)) return [];
+  const items = [];
+  for (const ent of safeReaddir(dir)) {
+    if (!ent.isDirectory()) continue;
+    const fullDir = join(dir, ent.name);
+    const jsonPath = join(fullDir, 'blueocean.json');
+    if (!existsSync(jsonPath)) continue;
+    items.push({name: ent.name, fullDir, jsonPath, mtime: mtimeOf(jsonPath)});
+  }
+  items.sort((a, b) => b.mtime - a.mtime || b.name.localeCompare(a.name));
+  return items;
+}
+
+/** 扫描 out/blueocean/ 下已筛选出的合格商品（含真实 Amazon Listing 原图与 1688 同款图，0 积分） */
+export function scanProducts({outRoot, limit = 120} = {}) {
+  if (!outRoot || !existsSync(outRoot)) return [];
+  const seen = new Set();
+  const products = [];
+  for (const run of readBlueoceanRunDirs(outRoot)) {
+    const j = safeReadJson(run.jsonPath);
+    if (!j || !Array.isArray(j.picks)) continue;
+    const site = String(
+      j.profile?.site ?? j.inputs?.site ?? run.name.match(/-(US|GB|DE)-/i)?.[1] ?? 'US',
+    ).toUpperCase();
+    const day =
+      typeof j.generatedAt === 'string' && j.generatedAt.length >= 10
+        ? j.generatedAt.slice(0, 10)
+        : (run.name.match(/^(\d{4}-\d{2}-\d{2})/)?.[1] ?? '');
+    const htmlPath = join(run.fullDir, 'report.html');
+    const htmlRel = existsSync(htmlPath) ? toSlash(relative(outRoot, htmlPath)) : null;
+    for (const p of j.picks) {
+      const asin = String(p?.asin ?? '').trim();
+      if (!asin || seen.has(asin)) continue;
+      seen.add(asin);
+      const price = finiteOrNull(p.price);
+      const sales = finiteOrNull(p.sales);
+      const q = p.account?.quote ?? {};
+      products.push({
+        asin,
+        site,
+        day,
+        runDir: run.name,
+        htmlRel,
+        title: String(p.title ?? asin),
+        market: p.market ? String(p.market) : null,
+        image: safeHttpUrl(p.image),
+        supplierPhoto: safeHttpUrl(q.photo),
+        supplierUrl: safeHttpUrl(q.url),
+        price,
+        sales,
+        revenue: price && price > 0 && sales && sales > 0 ? Math.round(price * sales) : null,
+        star: finiteOrNull(p.star),
+        reviews: finiteOrNull(p.reviews),
+        grade: p.grade?.letter ? String(p.grade.letter) : null,
+        grossMarginPct: finiteOrNull(p.account?.grossMarginPct),
+        netAfterAd: finiteOrNull(p.account?.netAfterAd),
+        quoteCny: finiteOrNull(q.cny ?? q.listedPriceCny),
+        moq: finiteOrNull(q.moq),
+        quoteGrade: q.grade ? String(q.grade) : null,
+        patentStatus: p.patentStatus ? String(p.patentStatus) : null,
+        ageMonths: finiteOrNull(p.ageMonths),
+      });
+      if (products.length >= limit) return products;
+    }
+  }
+  return products;
+}
+
+/** 从本地 blueocean.json 与 candidates.jsonl 汇总 ASIN → 真实商品原图映射表（给记分牌配图，0 积分） */
+export function buildAsinImageMap({outRoot} = {}) {
+  const map = new Map();
+  if (!outRoot || !existsSync(outRoot)) return map;
+  for (const run of readBlueoceanRunDirs(outRoot)) {
+    const j = safeReadJson(run.jsonPath);
+    for (const p of j?.picks ?? []) {
+      const asin = String(p?.asin ?? '').trim();
+      const img = safeHttpUrl(p?.image);
+      if (asin && img && !map.has(asin)) map.set(asin, img);
+    }
+    const candPath = join(run.fullDir, 'candidates.jsonl');
+    if (existsSync(candPath)) {
+      try {
+        for (const line of readFileSync(candPath, 'utf8').split(/\r?\n/)) {
+          if (!line.trim()) continue;
+          const c = JSON.parse(line);
+          const asin = String(c?.asin ?? '').trim();
+          const img = safeHttpUrl(c?.image);
+          if (asin && img && !map.has(asin)) map.set(asin, img);
+        }
+      } catch {
+        /* 单行损坏跳过 */
+      }
+    }
+  }
+  return map;
 }

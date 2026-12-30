@@ -11,6 +11,7 @@ import {SELECT_PRESETS} from '../programs/select/presets.mjs';
 import {VIEWS as MARKET_VIEWS} from '../programs/market.mjs';
 import {plan as routePlan, renderPlan} from '../programs/route.mjs';
 import {ensureFx} from '../economics/fx-live.mjs';
+import {estimateWantCredits} from '../programs/blueocean/credit-estimate.mjs';
 import {
   defaultOutcomesPath,
   OUTCOME_STAGE_LABELS,
@@ -22,7 +23,7 @@ import {
 } from '../audit/scoreboard-outcomes.mjs';
 import {readJson, readJsonl, watchItemsOf} from '../audit/pick-scoreboard.mjs';
 import {readRedactedConfigStatus, saveCliKey, saveCloudAi, saveMcpKey, testMcpBalance} from './config-store.mjs';
-import {resolveSafeOutFile, scanReports} from './reports-index.mjs';
+import {buildAsinImageMap, resolveSafeOutFile, scanProducts, scanReports} from './reports-index.mjs';
 import {createJobRunner} from './job-runner.mjs';
 
 const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
@@ -43,10 +44,15 @@ const MIME_TYPES = Object.freeze({
 
 const STATIC_FILES = new Set([
   '/styles-base.css',
+  '/styles-aurora.css',
   '/styles-components.css',
+  '/styles-studio.css',
+  '/styles-gallery.css',
   '/fx-canvas.js',
+  '/stage-stream.js',
   '/app.js',
   '/views-launcher.js',
+  '/views-products.js',
   '/views-data.js',
 ]);
 
@@ -202,6 +208,13 @@ export function createCockpitServer({
       if (method === 'GET' && pathname === '/api/catalog') {
         return sendJson(res, 200, buildCatalogPayload());
       }
+      if (method === 'GET' && pathname === '/api/blueocean-estimate') {
+        const rawSite = String(url.searchParams.get('site') ?? 'US').toUpperCase();
+        const site = ['US', 'GB', 'DE'].includes(rawSite) ? rawSite : 'US';
+        const want = Math.max(1, Math.min(50, Math.floor(Number(url.searchParams.get('want')) || 3)));
+        const estimate = estimateWantCredits({REPO: root, site, want});
+        return sendJson(res, 200, {ok: true, site, want, estimate});
+      }
       if (method === 'POST' && pathname === '/api/ask') {
         const body = await readJsonBody(req);
         const utterance = String(body?.utterance ?? '').trim();
@@ -216,6 +229,9 @@ export function createCockpitServer({
 
       if (method === 'GET' && pathname === '/api/reports') {
         return sendJson(res, 200, {ok: true, reports: scanReports({outRoot})});
+      }
+      if (method === 'GET' && pathname === '/api/products') {
+        return sendJson(res, 200, {ok: true, products: scanProducts({outRoot})});
       }
       if (method === 'GET' && pathname === '/api/reports/file') {
         const rel = url.searchParams.get('path') ?? '';
@@ -245,10 +261,16 @@ export function createCockpitServer({
       }
 
       if (method === 'GET' && pathname === '/api/scoreboard') {
-        const watchlist = watchItemsOf(readJson(watchFile)) ?? [];
+        const imgMap = buildAsinImageMap({outRoot});
+        const withImg = (item) => ({...item, image: imgMap.get(String(item?.asin ?? '').trim()) ?? null});
+        const watchlist = (watchItemsOf(readJson(watchFile)) ?? []).map(withImg);
         const snaps = readJsonl(snapFile);
         const outcomes = readOutcomes(outcomesFile);
-        const summary = summarizeOutcomes(watchlist, snaps, outcomes);
+        const rawSummary = summarizeOutcomes(watchlist, snaps, outcomes);
+        const summary = {
+          ...rawSummary,
+          records: (rawSummary.records ?? []).map(withImg),
+        };
         return sendJson(res, 200, {ok: true, summary, watchlist: watchlist.slice(0, 200)});
       }
       if (method === 'POST' && pathname === '/api/scoreboard/outcome') {

@@ -1,49 +1,294 @@
-// fx-canvas.js — 60fps 跨境航线星图 Canvas + 全局光斑追踪 + 数字滚动 + 可选微音效
+// fx-canvas.js — 60fps 黑曜石极光丝绸画布 + 全球点阵站点地图 + 数字滚动 + 可选柔和音效
 
-const NODES = [
-  {code: 'CN', x: 0.72, y: 0.36, hub: true},
-  {code: 'US', x: 0.18, y: 0.32, hub: true},
-  {code: 'GB', x: 0.45, y: 0.24, hub: false},
-  {code: 'DE', x: 0.51, y: 0.29, hub: true},
-  {code: 'SG', x: 0.71, y: 0.64, hub: false},
-  {code: 'JP', x: 0.84, y: 0.34, hub: false},
-  {code: 'MX', x: 0.21, y: 0.54, hub: false},
-  {code: 'VN', x: 0.69, y: 0.52, hub: false},
+const PULSE_RGB = {
+  mint: [44, 229, 181],
+  pass: [44, 229, 181],
+  warn: [245, 183, 73],
+  alert: [244, 93, 115],
+};
+
+const WORLD_POLYGONS = [
+  // North America
+  [
+    [-168, 66],
+    [-150, 70],
+    [-128, 70],
+    [-95, 68],
+    [-82, 62],
+    [-66, 60],
+    [-56, 52],
+    [-64, 44],
+    [-72, 41],
+    [-76, 35],
+    [-81, 25],
+    [-85, 29],
+    [-96, 26],
+    [-97, 19],
+    [-87, 21],
+    [-83, 10],
+    [-78, 8],
+    [-87, 13],
+    [-104, 19],
+    [-115, 31],
+    [-122, 37],
+    [-125, 48],
+    [-136, 58],
+    [-154, 59],
+    [-166, 60],
+  ],
+  // Greenland
+  [
+    [-52, 60],
+    [-42, 60],
+    [-22, 70],
+    [-18, 80],
+    [-44, 83],
+    [-62, 78],
+    [-55, 68],
+  ],
+  // South America
+  [
+    [-78, 9],
+    [-66, 10],
+    [-50, 0],
+    [-36, -6],
+    [-38, -16],
+    [-48, -26],
+    [-56, -34],
+    [-65, -45],
+    [-68, -54],
+    [-73, -50],
+    [-72, -32],
+    [-71, -18],
+    [-80, -4],
+    [-79, 3],
+  ],
+  // Europe
+  [
+    [-9, 37],
+    [-9, 43],
+    [-2, 48],
+    [6, 52],
+    [10, 56],
+    [5, 61],
+    [14, 68],
+    [28, 70],
+    [40, 66],
+    [42, 54],
+    [38, 46],
+    [28, 41],
+    [22, 37],
+    [15, 39],
+    [6, 43],
+    [-4, 36],
+  ],
+  // UK
+  [
+    [-6, 50],
+    [2, 51],
+    [1, 55],
+    [-3, 58],
+    [-6, 57],
+    [-5, 52],
+  ],
+  // Africa
+  [
+    [-16, 15],
+    [-16, 26],
+    [-6, 35],
+    [10, 36],
+    [24, 32],
+    [33, 31],
+    [42, 12],
+    [51, 11],
+    [41, -4],
+    [40, -18],
+    [32, -30],
+    [20, -34],
+    [14, -22],
+    [12, -6],
+    [8, 4],
+    [-6, 5],
+    [-14, 10],
+  ],
+  // Asia
+  [
+    [34, 42],
+    [44, 40],
+    [50, 32],
+    [58, 22],
+    [68, 24],
+    [74, 14],
+    [78, 8],
+    [86, 20],
+    [94, 16],
+    [102, 2],
+    [106, 10],
+    [109, 20],
+    [119, 24],
+    [122, 32],
+    [129, 36],
+    [138, 44],
+    [142, 54],
+    [160, 60],
+    [174, 66],
+    [150, 72],
+    [110, 74],
+    [72, 72],
+    [46, 68],
+    [40, 54],
+  ],
+  // Japan
+  [
+    [130, 31],
+    [136, 34],
+    [141, 38],
+    [145, 44],
+    [141, 44],
+    [139, 37],
+    [132, 33],
+  ],
+  // SE Asia Islands
+  [
+    [108, 2],
+    [116, 6],
+    [119, 1],
+    [112, -4],
+    [105, -6],
+    [96, 4],
+  ],
+  // Australia
+  [
+    [114, -22],
+    [122, -16],
+    [134, -12],
+    [144, -14],
+    [153, -26],
+    [150, -37],
+    [138, -36],
+    [128, -32],
+    [115, -34],
+  ],
 ];
 
-const ROUTES = [
-  [0, 1],
-  [0, 3],
-  [0, 2],
-  [0, 4],
-  [0, 5],
-  [0, 6],
-  [4, 7],
-  [3, 1],
+export const SITE_BEACONS = [
+  {code: 'US', label: '美国 US', desc: '蓝海全能', lon: -98, lat: 39, hub: true},
+  {code: 'MX', label: '墨西哥 MX', desc: '通用选品', lon: -102, lat: 23, hub: false},
+  {code: 'GB', label: '英国 GB', desc: '蓝海 · 无广告率', lon: -2, lat: 53, hub: true},
+  {code: 'DE', label: '德国 DE', desc: '欧洲枢纽', lon: 10, lat: 51, hub: true},
+  {code: 'CN', label: '中国 1688', desc: '同款核价', lon: 118, lat: 30, hub: true},
+  {code: 'SG', label: '新加坡 SG', desc: '东南亚支点', lon: 104, lat: 2, hub: false},
+  {code: 'JP', label: '日本 JP', desc: '通用选品', lon: 138, lat: 36, hub: false},
+];
+
+const SITE_LINKS = [
+  ['CN', 'US'],
+  ['CN', 'DE'],
+  ['CN', 'GB'],
+  ['CN', 'JP'],
+  ['CN', 'SG'],
+  ['US', 'MX'],
 ];
 
 const reducedMotion = () =>
   document.documentElement.dataset.motion === 'reduced' ||
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function initOrbitalFx() {
-  const canvas = document.getElementById('orbital-canvas');
-  if (!canvas) return;
+const isLight = () => document.documentElement.dataset.theme === 'light';
+
+const fxState = {
+  mode: 'idle',
+  focusX: 0.58,
+  focusY: 0.56,
+  targetFocusX: 0.58,
+  targetFocusY: 0.56,
+  pulseRGB: PULSE_RGB.mint,
+  pulseStrength: 0,
+  pulseStart: 0,
+  pointerX: 0.5,
+  pointerY: 0.45,
+};
+
+let redrawHook = null;
+
+/** 更新全局极光画布状态与焦点坐标（平滑过渡） */
+export function setFxState({mode, focusX, focusY, pulseColor} = {}) {
+  if (mode) fxState.mode = mode;
+  if (Number.isFinite(focusX)) fxState.targetFocusX = Math.max(0.08, Math.min(0.92, focusX));
+  if (Number.isFinite(focusY)) fxState.targetFocusY = Math.max(0.16, Math.min(0.84, focusY));
+  if (pulseColor && PULSE_RGB[pulseColor]) fxState.pulseRGB = PULSE_RGB[pulseColor];
+  if (reducedMotion()) {
+    fxState.focusX = fxState.targetFocusX;
+    fxState.focusY = fxState.targetFocusY;
+    redrawHook?.();
+  }
+}
+
+/** 触发柔和的一次性语义能量涟漪（pass / warn / alert），900ms 内平滑衰减 */
+export function triggerFxPulse(kind = 'pass') {
+  const rgb = PULSE_RGB[kind] || PULSE_RGB.mint;
+  fxState.pulseRGB = rgb;
+  fxState.pulseStrength = kind === 'alert' ? 0.92 : kind === 'warn' ? 0.72 : 0.58;
+  fxState.pulseStart = performance.now();
+  if (reducedMotion()) redrawHook?.();
+}
+
+function drawSilkRibbon(ctx, w, h, t, light, opts) {
+  const {yBase, amp, freq, strands, spread, alphaBase, phaseOffset, slope, rgb} = opts;
+  ctx.save();
+  ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+  const steps = 46;
+  for (let s = 0; s < strands; s += 1) {
+    const ratio = strands === 1 ? 0 : s / (strands - 1) - 0.5;
+    const strandAlpha = alphaBase * (1 - Math.abs(ratio) * 1.45);
+    if (strandAlpha <= 0.002) continue;
+
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i += 1) {
+      const u = i / steps;
+      const x = -w * 0.06 + u * w * 1.12;
+      const diagonal = (0.5 - u) * slope * h;
+      const waveA = Math.sin(u * freq + t * opts.speed + phaseOffset + ratio * 1.8) * amp * h;
+      const waveB = Math.cos(u * freq * 0.62 - t * opts.speed * 0.55 + ratio * 2.4) * amp * 0.42 * h;
+      const twist = Math.sin(u * Math.PI * 1.6 + phaseOffset) * spread * ratio * h;
+      const focusPull = Math.exp(-Math.pow((u - fxState.focusX) / 0.24, 2)) * 0.04 * h * (0.5 - Math.abs(ratio));
+      const y = yBase * h + diagonal + waveA + waveB + twist - focusPull;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    const grad = ctx.createLinearGradient(0, h * 0.15, w, h * 0.85);
+    const core = `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`;
+    const soft = light ? '6, 148, 120' : '125, 249, 217';
+    grad.addColorStop(0, `rgba(${core}, 0)`);
+    grad.addColorStop(0.24, `rgba(${core}, ${strandAlpha * 0.65})`);
+    grad.addColorStop(Math.max(0.28, Math.min(0.78, fxState.focusX)), `rgba(${soft}, ${strandAlpha * 1.45})`);
+    grad.addColorStop(0.84, `rgba(${core}, ${strandAlpha * 0.55})`);
+    grad.addColorStop(1, `rgba(${core}, 0)`);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = s % 3 === 0 ? 1.8 : 1.05;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function initAuroraFx() {
+  const canvas = document.getElementById('aurora-canvas');
+  if (!canvas) return () => {};
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return () => {};
 
   let width = 0;
   let height = 0;
   let dpr = 1;
   let rafId = 0;
-  let pointerX = 0.5;
-  let pointerY = 0.4;
   let phase = 0;
-  const ambient = Array.from({length: 54}, (_, i) => ({
-    x: ((i * 73) % 100) / 100,
-    y: ((i * 41) % 100) / 100,
-    r: 0.9 + (i % 3) * 0.55,
-    s: 0.15 + (i % 5) * 0.08,
+
+  const motes = Array.from({length: 44}, (_, i) => ({
+    x: ((i * 67 + 13) % 100) / 100,
+    y: ((i * 37 + 29) % 100) / 100,
+    r: 0.7 + (i % 4) * 0.42,
+    v: 0.008 + (i % 5) * 0.004,
+    drift: i * 0.9,
   }));
 
   const resize = () => {
@@ -57,79 +302,112 @@ export function initOrbitalFx() {
   resize();
   window.addEventListener('resize', resize, {passive: true});
 
-  const isLight = () => document.documentElement.dataset.theme === 'light';
-
-  const drawFrame = () => {
+  const drawFrame = (now = performance.now()) => {
     ctx.clearRect(0, 0, width, height);
     const light = isLight();
-    const accent = light ? '2, 132, 199' : '34, 211, 238';
-    const emerald = light ? '5, 150, 105' : '16, 185, 129';
-    const px = (pointerX - 0.5) * 26;
-    const py = (pointerY - 0.5) * 18;
+    fxState.focusX += (fxState.targetFocusX - fxState.focusX) * (reducedMotion() ? 1 : 0.08);
+    fxState.focusY += (fxState.targetFocusY - fxState.focusY) * (reducedMotion() ? 1 : 0.08);
 
-    for (const star of ambient) {
-      const sy = ((star.y + phase * star.s * 0.008) % 1) * height;
-      const sx = star.x * width + px * star.s;
-      ctx.fillStyle = `rgba(${accent}, ${light ? 0.18 : 0.22})`;
+    let ripple = 0;
+    if (fxState.pulseStrength > 0.005) {
+      const elapsed = now - fxState.pulseStart;
+      if (elapsed >= 920) fxState.pulseStrength = 0;
+      else ripple = fxState.pulseStrength * Math.sin((elapsed / 920) * Math.PI);
+    }
+
+    const baseMint = light ? [10, 155, 126] : [44, 229, 181];
+    const mixRGB = (base, pulse, k) => [
+      Math.round(base[0] + (pulse[0] - base[0]) * k),
+      Math.round(base[1] + (pulse[1] - base[1]) * k),
+      Math.round(base[2] + (pulse[2] - base[2]) * k),
+    ];
+    const activeRGB = mixRGB(baseMint, fxState.pulseRGB, ripple * 0.72);
+    const runningBoost = fxState.mode === 'running' ? 1.38 : fxState.mode === 'planning' ? 1.18 : 1;
+
+    // 焦点体积光晕
+    const fx = fxState.focusX * width + (fxState.pointerX - 0.5) * 18;
+    const fy = fxState.focusY * height + (fxState.pointerY - 0.5) * 14;
+    const halo = ctx.createRadialGradient(fx, fy, 10, fx, fy, Math.max(width, height) * 0.36);
+    const hAlpha = (light ? 0.14 : 0.2) * runningBoost + ripple * 0.14;
+    halo.addColorStop(0, `rgba(${activeRGB[0]}, ${activeRGB[1]}, ${activeRGB[2]}, ${hAlpha})`);
+    halo.addColorStop(0.45, `rgba(${activeRGB[0]}, ${activeRGB[1]}, ${activeRGB[2]}, ${hAlpha * 0.26})`);
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, width, height);
+
+    // 右上斜升柔和极光柱
+    const plume = ctx.createRadialGradient(width * 0.68, height * 0.14, 20, width * 0.66, height * 0.28, width * 0.44);
+    plume.addColorStop(0, `rgba(${light ? '16, 185, 129' : '164, 210, 205'}, ${light ? 0.08 : 0.09})`);
+    plume.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = plume;
+    ctx.fillRect(0, 0, width, height);
+
+    // 3 层多层丝绸光波
+    const speedScale = fxState.mode === 'running' ? 1.7 : fxState.mode === 'planning' ? 1.25 : 0.72;
+    drawSilkRibbon(ctx, width, height, phase, light, {
+      yBase: 0.55,
+      slope: 0.28,
+      amp: 0.095,
+      freq: 4.1,
+      strands: 20,
+      spread: 0.19,
+      speed: 0.75 * speedScale,
+      alphaBase: (light ? 0.075 : 0.068) * runningBoost + ripple * 0.04,
+      phaseOffset: 0.4,
+      rgb: activeRGB,
+    });
+    drawSilkRibbon(ctx, width, height, phase, light, {
+      yBase: 0.52,
+      slope: 0.16,
+      amp: 0.075,
+      freq: 5.2,
+      strands: 16,
+      spread: 0.13,
+      speed: -0.58 * speedScale,
+      alphaBase: (light ? 0.06 : 0.056) * runningBoost + ripple * 0.035,
+      phaseOffset: 2.1,
+      rgb: light ? [6, 148, 120] : [180, 240, 232],
+    });
+    drawSilkRibbon(ctx, width, height, phase, light, {
+      yBase: 0.62,
+      slope: 0.36,
+      amp: 0.11,
+      freq: 3.1,
+      strands: 12,
+      spread: 0.22,
+      speed: 0.45 * speedScale,
+      alphaBase: (light ? 0.05 : 0.045) * runningBoost,
+      phaseOffset: 4.0,
+      rgb: activeRGB,
+    });
+
+    // 漂浮光尘微粒
+    for (const m of motes) {
+      const mx = ((m.x + phase * m.v * (fxState.mode === 'running' ? 1.8 : 0.45)) % 1) * width;
+      const my = m.y * height + Math.sin(phase * 0.9 + m.drift) * 18;
+      const fade = 0.2 + 0.35 * Math.sin(phase * 1.2 + m.drift);
+      ctx.fillStyle = `rgba(${activeRGB[0]}, ${activeRGB[1]}, ${activeRGB[2]}, ${light ? fade * 0.5 : fade})`;
       ctx.beginPath();
-      ctx.arc(sx, sy, star.r, 0, Math.PI * 2);
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const pts = NODES.map((n) => ({
-      ...n,
-      x: n.x * width + px * (n.hub ? 0.85 : 0.45),
-      y: n.y * height + py * (n.hub ? 0.85 : 0.45),
-    }));
-
-    for (let i = 0; i < ROUTES.length; i += 1) {
-      const a = pts[ROUTES[i][0]];
-      const b = pts[ROUTES[i][1]];
-      const mx = (a.x + b.x) / 2;
-      const my = (a.y + b.y) / 2 - Math.abs(a.x - b.x) * 0.18;
-
-      ctx.strokeStyle = `rgba(${accent}, ${light ? 0.16 : 0.13})`;
-      ctx.lineWidth = 1;
+    // 脉冲能量环（事件触发时柔和扩开）
+    if (ripple > 0.02) {
+      const elapsed = now - fxState.pulseStart;
+      const ringR = 26 + (elapsed / 920) * Math.min(width, height) * 0.34;
+      ctx.strokeStyle = `rgba(${fxState.pulseRGB[0]}, ${fxState.pulseRGB[1]}, ${fxState.pulseRGB[2]}, ${ripple * 0.52})`;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.quadraticCurveTo(mx, my, b.x, b.y);
+      ctx.arc(fx, fy, ringR, 0, Math.PI * 2);
       ctx.stroke();
-
-      if (!reducedMotion()) {
-        const t = (phase * 0.12 + i * 0.17) % 1;
-        const inv = 1 - t;
-        const tx = inv * inv * a.x + 2 * inv * t * mx + t * t * b.x;
-        const ty = inv * inv * a.y + 2 * inv * t * my + t * t * b.y;
-        ctx.fillStyle = `rgba(${i % 2 === 0 ? accent : emerald}, 0.88)`;
-        ctx.beginPath();
-        ctx.arc(tx, ty, 2.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    for (const p of pts) {
-      const pulse = reducedMotion() ? 0 : Math.sin(phase * 1.4 + p.x * 0.01) * 2.5;
-      ctx.fillStyle = `rgba(${p.hub ? accent : emerald}, ${p.hub ? 0.9 : 0.65})`;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.hub ? 3.5 : 2.3, 0, Math.PI * 2);
-      ctx.fill();
-      if (p.hub) {
-        ctx.strokeStyle = `rgba(${accent}, 0.25)`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 10 + pulse, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.font = '10px Cascadia Code, Consolas, monospace';
-      ctx.fillStyle = `rgba(${light ? '15, 23, 42' : '148, 163, 184'}, ${light ? 0.55 : 0.45})`;
-      ctx.fillText(p.code, p.x + 9, p.y + 3);
     }
   };
 
-  const loop = () => {
+  const loop = (now) => {
     if (!document.hidden && !reducedMotion()) {
-      phase += 0.016;
-      drawFrame();
+      phase += 0.014;
+      drawFrame(now);
     }
     rafId = window.requestAnimationFrame(loop);
   };
@@ -140,13 +418,13 @@ export function initOrbitalFx() {
   window.addEventListener(
     'pointermove',
     (e) => {
-      pointerX = e.clientX / Math.max(1, width);
-      pointerY = e.clientY / Math.max(1, height);
-      const target = e.target instanceof Element ? e.target.closest('.spotlight-card') : null;
-      if (target) {
-        const rect = target.getBoundingClientRect();
-        target.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-        target.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      fxState.pointerX = e.clientX / Math.max(1, width);
+      fxState.pointerY = e.clientY / Math.max(1, height);
+      const card = e.target instanceof Element ? e.target.closest('.spotlight-card') : null;
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
       }
     },
     {passive: true},
@@ -156,8 +434,146 @@ export function initOrbitalFx() {
     if (!document.hidden) drawFrame();
   });
 
-  window.__sorftimeRedrawFx = drawFrame;
-  return () => window.cancelAnimationFrame(rafId);
+  redrawHook = () => drawFrame();
+  window.__sorftimeRedrawFx = redrawHook;
+  return () => {
+    window.cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', resize);
+  };
+}
+
+function pointInPoly(lon, lat, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i, i += 1) {
+    const xi = poly[i][0];
+    const yi = poly[i][1];
+    const xj = poly[j][0];
+    const yj = poly[j][1];
+    const intersect = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+const projectLonLat = (lon, lat, w, h) => ({
+  x: ((lon + 178) / 356) * w,
+  y: ((84 - lat) / 146) * h,
+});
+
+const WORLD_DOTS = (() => {
+  const dots = [];
+  for (let lat = -54; lat <= 78; lat += 6.2) {
+    for (let lon = -168; lon <= 174; lon += 6.6) {
+      if (WORLD_POLYGONS.some((poly) => pointInPoly(lon, lat, poly))) {
+        dots.push([lon, lat]);
+      }
+    }
+  }
+  return dots;
+})();
+
+/** 在右下底座 Canvas 上渲染零外部图片的全球点阵地图与覆盖站点信标 */
+export function drawWorldDotMap(canvas, {activeSites = ['US', 'GB', 'DE', 'CN'], hoveredSite = null} = {}) {
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(200, Math.round(rect.width || 280));
+  const h = Math.max(84, Math.round(rect.height || 104));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const light = isLight();
+  const dotColor = light ? 'rgba(15, 23, 42, 0.22)' : 'rgba(148, 179, 176, 0.34)';
+  ctx.fillStyle = dotColor;
+  for (const [lon, lat] of WORLD_DOTS) {
+    const p = projectLonLat(lon, lat, w, h);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 1.05, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const byCode = new Map(SITE_BEACONS.map((b) => [b.code, {...b, ...projectLonLat(b.lon, b.lat, w, h)}]));
+  ctx.strokeStyle = light ? 'rgba(10, 155, 126, 0.24)' : 'rgba(44, 229, 181, 0.24)';
+  ctx.lineWidth = 0.85;
+  for (const [aCode, bCode] of SITE_LINKS) {
+    const a = byCode.get(aCode);
+    const b = byCode.get(bCode);
+    if (!a || !b) continue;
+    const mx = (a.x + b.x) / 2;
+    const my = Math.min(a.y, b.y) - 10;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.quadraticCurveTo(mx, my, b.x, b.y);
+    ctx.stroke();
+  }
+
+  for (const b of byCode.values()) {
+    const active = activeSites.includes(b.code);
+    const hot = hoveredSite === b.code;
+    const rOuter = hot ? 9.5 : b.hub ? 7 : 5;
+    const g = ctx.createRadialGradient(b.x, b.y, 0.5, b.x, b.y, rOuter);
+    if (light) {
+      g.addColorStop(0, active || hot ? 'rgba(10, 155, 126, 0.52)' : 'rgba(20, 184, 166, 0.34)');
+      g.addColorStop(1, 'rgba(10, 155, 126, 0)');
+    } else {
+      g.addColorStop(0, active ? 'rgba(125, 249, 217, 0.92)' : 'rgba(44, 229, 181, 0.65)');
+      g.addColorStop(1, 'rgba(44, 229, 181, 0)');
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, rOuter, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = light
+      ? hot
+        ? '#064e3b'
+        : active
+          ? '#0a9b7e'
+          : '#14b8a6'
+      : hot
+        ? '#ffffff'
+        : active
+          ? '#7df9d9'
+          : '#2ce5b5';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, hot ? 2.8 : b.hub ? 2.1 : 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function bindWorldMapHover(canvas, tooltipEl, activeSites = ['US', 'GB', 'DE', 'CN']) {
+  if (!canvas || !tooltipEl) return;
+  const onMove = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let nearest = null;
+    let best = 18;
+    for (const b of SITE_BEACONS) {
+      const p = projectLonLat(b.lon, b.lat, rect.width, rect.height);
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < best) {
+        best = d;
+        nearest = b;
+      }
+    }
+    if (nearest) {
+      tooltipEl.hidden = false;
+      tooltipEl.textContent = `${nearest.label} · ${nearest.desc}`;
+      drawWorldDotMap(canvas, {activeSites, hoveredSite: nearest.code});
+    } else {
+      tooltipEl.hidden = true;
+      drawWorldDotMap(canvas, {activeSites, hoveredSite: null});
+    }
+  };
+  canvas.addEventListener('pointermove', onMove, {passive: true});
+  canvas.addEventListener('pointerleave', () => {
+    tooltipEl.hidden = true;
+    drawWorldDotMap(canvas, {activeSites, hoveredSite: null});
+  });
 }
 
 export function animateNumber(el, target, {duration = 560, suffix = ''} = {}) {
@@ -182,7 +598,7 @@ export function animateNumber(el, target, {duration = 560, suffix = ''} = {}) {
 }
 
 let audioCtx = null;
-export function playTick(enabled) {
+function playTone(enabled, freq, duration = 0.04, gainVal = 0.016) {
   if (!enabled) return;
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -191,15 +607,22 @@ export function playTick(enabled) {
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sine';
-    osc.frequency.value = 680;
-    gain.gain.value = 0.018;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start();
-    osc.stop(audioCtx.currentTime + 0.035);
+    osc.stop(audioCtx.currentTime + duration + 0.01);
   } catch {
     /* 浏览器拦截自动播放时安静忽略 */
   }
 }
 
-initOrbitalFx();
+export const playTick = (enabled) => playTone(enabled, 660, 0.032, 0.014);
+
+export function playPhaseChime(enabled, kind = 'pass') {
+  if (kind === 'alert') playTone(enabled, 220, 0.14, 0.022);
+  else if (kind === 'warn') playTone(enabled, 440, 0.09, 0.016);
+  else playTone(enabled, 740, 0.075, 0.014);
+}

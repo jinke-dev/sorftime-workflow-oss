@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import './_offline.mjs';
 
 const {readRedactedConfigStatus, saveMcpKey, saveCliKey, saveCloudAi} = await import('../web/config-store.mjs');
-const {resolveSafeOutFile, scanReports} = await import('../web/reports-index.mjs');
+const {resolveSafeOutFile, scanProducts, scanReports} = await import('../web/reports-index.mjs');
 const {createCockpitServer} = await import('../web/server.mjs');
 
 const withTmp = async (fn) => {
@@ -76,6 +76,30 @@ test('resolveSafeOutFile 阻断路径穿越，scanReports 正常索引蓝海与�
     assert.equal(list.length, 1);
     assert.equal(list[0].resumable, true);
     assert.equal(list[0].hasHtml, true);
+
+    writeFileSync(
+      join(outRoot, 'blueocean', '2026-12-30-US-1', 'blueocean.json'),
+      JSON.stringify({
+        generatedAt: '2026-12-30T00:00:00Z',
+        profile: {site: 'US'},
+        picks: [
+          {
+            asin: 'B0TEST0001',
+            title: 'Test Product',
+            image: 'https://m.media-amazon.com/images/I/test.jpg',
+            price: 29.99,
+            sales: 300,
+            grade: {letter: 'A'},
+            account: {grossMarginPct: 45, quote: {photo: 'javascript:alert(1)'}},
+          },
+        ],
+      }),
+    );
+    const prods = scanProducts({outRoot});
+    assert.equal(prods.length, 1);
+    assert.equal(prods[0].image, 'https://m.media-amazon.com/images/I/test.jpg');
+    assert.equal(prods[0].supplierPhoto, null);
+    assert.equal(prods[0].revenue, 8997);
   });
 });
 
@@ -100,6 +124,41 @@ test('cockpit server: 强制 127.0.0.1 + CSRF/Origin 校验 + /api/ask + /api/sc
       assert.equal(homeRes.status, 200);
       const html = await homeRes.text();
       assert.ok(html.includes(sessionToken));
+      assert.equal(html.includes('__SORFTIME_TOKEN__'), false);
+      assert.equal(/<(?:script|link)\b[^>]+(?:src|href)=["']https?:\/\//i.test(html), false);
+
+      const streamMod = await fetch(`${base}/stage-stream.js`);
+      assert.equal(streamMod.status, 200);
+      assert.match(String(streamMod.headers.get('content-type') || ''), /text\/javascript/i);
+
+      const auroraCss = await fetch(`${base}/styles-aurora.css`);
+      assert.equal(auroraCss.status, 200);
+      assert.match(String(auroraCss.headers.get('content-type') || ''), /text\/css/i);
+
+      const studioCss = await fetch(`${base}/styles-studio.css`);
+      assert.equal(studioCss.status, 200);
+      assert.match(String(studioCss.headers.get('content-type') || ''), /text\/css/i);
+
+      const galleryCss = await fetch(`${base}/styles-gallery.css`);
+      assert.equal(galleryCss.status, 200);
+      assert.match(String(galleryCss.headers.get('content-type') || ''), /text\/css/i);
+
+      const productsJs = await fetch(`${base}/views-products.js`);
+      assert.equal(productsJs.status, 200);
+      assert.match(String(productsJs.headers.get('content-type') || ''), /text\/javascript/i);
+
+      const prodRes = await fetch(`${base}/api/products`);
+      assert.equal(prodRes.status, 200);
+      const prodJson = await prodRes.json();
+      assert.equal(prodJson.ok, true);
+      assert.ok(Array.isArray(prodJson.products));
+
+      const estRes = await fetch(`${base}/api/blueocean-estimate?site=US&want=3`);
+      assert.equal(estRes.status, 200);
+      const estJson = await estRes.json();
+      assert.equal(estJson.ok, true);
+      assert.equal(estJson.site, 'US');
+      assert.equal(estJson.want, 3);
 
       // Missing CSRF token → 403
       const noToken = await fetch(`${base}/api/ask`, {
