@@ -36,9 +36,8 @@
 
 .hero-display span {
   display: block;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--accent);
-  text-shadow: 0 0 26px rgba(83, 187, 219, 0.28);
 }
 
 [data-theme='light'] .hero-display span {
@@ -63,54 +62,48 @@
 .btn-aurora {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 20px;
-  border-radius: 999px;
-  border: 1px solid rgba(83, 187, 219, 0.58);
-  background: rgba(10, 40, 62, 0.55);
-  color: var(--text);
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: #1183bc;
+  color: #ffffff;
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow:
-    0 0 22px rgba(83, 187, 219, 0.14),
-    inset 0 1px 0 rgba(160, 220, 234, 0.18);
   transition:
-    transform 160ms var(--ease-spring),
-    border-color 180ms ease,
-    background 180ms ease;
+    background 150ms ease,
+    transform 120ms ease;
 }
 
 .btn-aurora:hover {
-  border-color: var(--accent-hi);
-  background: rgba(83, 187, 219, 0.16);
-  transform: translateY(-1px);
+  background: #0a4b7a;
 }
 
 .btn-aurora .cta-chev {
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  border: 1px solid rgba(160, 220, 234, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   font-size: 12px;
   line-height: 1;
-  color: var(--accent-hi);
+  color: #ffffff;
 }
 
 [data-theme='light'] .btn-aurora {
-  background: rgba(17, 131, 188, 0.14);
-  border-color: rgba(17, 131, 188, 0.65);
-  color: #0a4b7a;
+  background: #1183bc;
+  border-color: transparent;
+  color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 4px 16px rgba(17, 131, 188, 0.12);
+  box-shadow: none;
 }
 
 [data-theme='light'] .btn-aurora .cta-chev {
-  color: #0a4b7a;
-  border-color: rgba(10, 75, 122, 0.36);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .ask-compact {
@@ -118,10 +111,9 @@
   gap: 8px;
   max-width: 540px;
   padding: 5px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--glass);
   border: 1px solid var(--border);
-  backdrop-filter: blur(16px);
 }
 
 .ask-compact input {
@@ -152,14 +144,13 @@
 .trend-float {
   padding: 16px 18px;
   border-radius: var(--radius-md);
-  background: rgba(11, 34, 52, 0.62);
+  background: var(--glass);
   border: 1px solid var(--border);
-  backdrop-filter: blur(18px);
-  box-shadow: var(--rim), var(--shadow-glass);
+  box-shadow: var(--shadow-glass);
 }
 
 [data-theme='light'] .trend-float {
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--glass);
 }
 
 .trend-float-title {
@@ -189,9 +180,8 @@
 .spark-svg path.spark-line {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 1.8;
+  stroke-width: 1.75;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 6px rgba(83, 187, 219, 0.5));
 }
 
 .spark-svg path.spark-area {
@@ -239,19 +229,18 @@
 
 .rail-base {
   fill: none;
-  stroke: rgba(168, 224, 214, 0.22);
-  stroke-width: 1.3;
+  stroke: rgba(148, 163, 184, 0.24);
+  stroke-width: 1.25;
 }
 
 [data-theme='light'] .rail-base {
-  stroke: rgba(10, 75, 122, 0.18);
+  stroke: rgba(15, 23, 42, 0.14);
 }
 
 .rail-charge {
   fill: none;
   stroke: url(#rail-glow-grad);
-  stroke-width: 2.1;
-  filter: drop-shadow(0 0 8px rgba(83, 187, 219, 0.65));
+  stroke-width: 1.9;
   transition: stroke-dasharray 480ms var(--ease-spring);
 }
 
@@ -402,7 +391,7 @@
   padding: 10px 18px;
   min-height: 52px;
   border-radius: 999px;
-  background: rgba(11, 34, 52, 0.56);
+  background: var(--glass);
   border: 1px solid var(--border);
   backdrop-filter: blur(20px);
   min-width: 0;
@@ -626,7 +615,7 @@
   min-height: 102px;
   padding: 12px 15px;
   border-radius: var(--radius-md);
-  background: rgba(7, 23, 36, 0.62);
+  background: var(--glass);
   border: 1px solid var(--border);
   backdrop-filter: blur(18px);
   box-shadow: var(--rim);
@@ -699,7 +688,6 @@
   transform: rotate(-90deg);
   transform-origin: 50% 50%;
   transition: stroke-dashoffset 680ms var(--ease-spring);
-  filter: drop-shadow(0 0 6px rgba(83, 187, 219, 0.45));
 }
 
 .dock-map-card {

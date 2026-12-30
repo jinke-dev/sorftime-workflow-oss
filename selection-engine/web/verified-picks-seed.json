@@ -442,8 +442,215 @@
             "store": "义乌市兴泰磁业有限公司",
             "title": "磁铁厂家现货批发磁铁片圆形磁铁方形磁铁强力磁铁吸铁石磁铁片",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": {
+              "min": 0.02,
+              "mid": 0.03,
+              "max": 0.17,
+              "samples": 19
+            },
+            "caveats": [
+              "1688 报价为 B 级（相似商品挂牌价参考）：19 条过筛同类挂牌价中位 ¥0.03（最低 ¥0.02 / 最高 ¥0.17，已剔除 1 条疑似单件/配件的 C 级低价）；按口径直接当采购报价算账，未验证同款和规格，下单前要拿样/问厂核实。",
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Rare Earth Magnets",
+            "monthlySales": 271293,
+            "monthlyAmount": 3166786.82,
+            "avgPrice": 12.73,
+            "top3BrandShare": 32.21,
+            "top3SellerShare": 26.85,
+            "headroomPct": 23.8,
+            "returnRate": 3.09,
+            "amazonOwnedShare": 0,
+            "newProduct3mShare": 0.3,
+            "chinaSellerShare": 92.5,
+            "avgReviewCount": 2569,
+            "yoy": 9.5,
+            "qoq": -4.9,
+            "seasonal": {
+              "peak": 232299,
+              "offSeasonMedian": 201211,
+              "ratio": 1.2,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 182500
+              },
+              {
+                "period": "202501",
+                "value": 188868
+              },
+              {
+                "period": "202502",
+                "value": 179135
+              },
+              {
+                "period": "202503",
+                "value": 197854
+              },
+              {
+                "period": "202504",
+                "value": 181349
+              },
+              {
+                "period": "202505",
+                "value": 192706
+              },
+              {
+                "period": "202506",
+                "value": 191841
+              },
+              {
+                "period": "202507",
+                "value": 196117
+              },
+              {
+                "period": "202508",
+                "value": 206031
+              },
+              {
+                "period": "202509",
+                "value": 193964
+              },
+              {
+                "period": "202510",
+                "value": 196220
+              },
+              {
+                "period": "202511",
+                "value": 212122
+              },
+              {
+                "period": "202512",
+                "value": 207832
+              },
+              {
+                "period": "202601",
+                "value": 219765
+              },
+              {
+                "period": "202602",
+                "value": 205429
+              },
+              {
+                "period": "202603",
+                "value": 229970
+              },
+              {
+                "period": "202604",
+                "value": 212395
+              },
+              {
+                "period": "202605",
+                "value": 201619
+              },
+              {
+                "period": "202606",
+                "value": 227355
+              },
+              {
+                "period": "202607",
+                "value": 201211
+              },
+              {
+                "period": "202608",
+                "value": 206103
+              },
+              {
+                "period": "202609",
+                "value": 189211
+              },
+              {
+                "period": "202610",
+                "value": 182186
+              },
+              {
+                "period": "202611",
+                "value": 232299
+              }
+            ],
+            "marketRisks": ["近 3 个月新品只占 0.3%（线 5%）：新人挤不进去"]
+          },
+          "capitalPlan": {
+            "budgetCny": 5000,
+            "firstOrderCny": 783,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 2783,
+            "headroomCny": 2217,
+            "testUnits": 50,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 5.58,
+            "adWordSharePct": 0.08,
+            "allAdSharePct": 15.51,
+            "tacosPct": 0.01,
+            "breakEvenAcosPct": 65.3
+          },
+          "adKeywords": [
+            {
+              "keyword": "n52 magnets",
+              "monthlySearchVolume": 14283,
+              "organicRatioPct": 99,
+              "adRatioPct": 1,
+              "cpc": null,
+              "cvrPct": 10.15923566878981,
+              "costPerOrder": null,
+              "acosDerived": null,
+              "clickSharePct": 21.34
+            },
+            {
+              "keyword": "assorted magnets for 3d printing",
+              "monthlySearchVolume": 115,
+              "organicRatioPct": 82,
+              "adRatioPct": 18,
+              "cpc": 0.93,
+              "cvrPct": 18.058455114822547,
+              "costPerOrder": 5.15,
+              "acosDerived": 35.15,
+              "clickSharePct": 48.61
+            },
+            {
+              "keyword": "assorted magnets",
+              "monthlySearchVolume": 83,
+              "organicRatioPct": 54,
+              "adRatioPct": 46,
+              "cpc": 0.89,
+              "cvrPct": 15.94048884165781,
+              "costPerOrder": 5.58,
+              "acosDerived": 44.35,
+              "clickSharePct": 36.26
+            },
+            {
+              "keyword": "magnet assortment",
+              "monthlySearchVolume": 62,
+              "organicRatioPct": 66,
+              "adRatioPct": 34,
+              "cpc": 0.98,
+              "cvrPct": 16.323529411764707,
+              "costPerOrder": 6,
+              "acosDerived": null,
+              "clickSharePct": 50
+            }
+          ],
+          "mainKeyword": {
+            "keyword": "6x3mm neodymium magnets",
+            "top3ClickSharePct": 66.29,
+            "top3ConversionSharePct": 54.17
+          },
+          "ipSummary": {
+            "patentStatus": "cleared",
+            "keywordSummary": "检索命中 23 条；已核法律状态 2 件；专利检索命中 23 条，核了 2 件；AI 读标题复核 23 条：同品 0 / 相关 2 / 无关 21",
+            "designSummary": "图搜命中 100 件，在权 1 件，已核状态 3 件；看图复核 C",
+            "dutySummary": "关税 39.6% 分层相加（基础税率（HTS 8505.11.00，2026-12-29 联网核实） 2.1% + 301 关税（9903.91.06，2026-12-29 联网核实） 25% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Rare Earth Magnets 月销额约 $3,166,787（同比 +9.5%），参考毛利率 65.3%，扣广单件预估净利 $17.93，首批测款预估需准备 ¥2,783。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -1101,8 +1308,170 @@
             "store": "东莞市左汇科技有限公司",
             "title": "亚马逊猫砂垫101*71硅胶宠物垫防滑硅胶猫砂垫室内宠物防水地板垫",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": {
+              "min": 4.8,
+              "mid": 22,
+              "max": 33,
+              "samples": 7
+            },
+            "caveats": [
+              "1688 报价为 B 级（相似商品挂牌价参考）：7 条过筛同类挂牌价中位 ¥22（最低 ¥4.8 / 最高 ¥33）；按口径直接当采购报价算账，未验证同款和规格，下单前要拿样/问厂核实。",
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Cat Litter Mats",
+            "monthlySales": 187869,
+            "monthlyAmount": 3278399.36,
+            "avgPrice": 20.87,
+            "top3BrandShare": 30.31,
+            "top3SellerShare": 33.52,
+            "headroomPct": 22.9,
+            "returnRate": 3.02,
+            "amazonOwnedShare": 9.54,
+            "newProduct3mShare": 1.64,
+            "chinaSellerShare": 72.941176,
+            "avgReviewCount": 3369,
+            "yoy": 16.5,
+            "qoq": 4.3,
+            "seasonal": {
+              "peak": 247655,
+              "offSeasonMedian": 186206,
+              "ratio": 1.3,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 203382
+              },
+              {
+                "period": "202501",
+                "value": 224704
+              },
+              {
+                "period": "202502",
+                "value": 203660
+              },
+              {
+                "period": "202503",
+                "value": 207068
+              },
+              {
+                "period": "202504",
+                "value": 212614
+              },
+              {
+                "period": "202505",
+                "value": 230544
+              },
+              {
+                "period": "202506",
+                "value": 226351
+              },
+              {
+                "period": "202507",
+                "value": 247655
+              },
+              {
+                "period": "202508",
+                "value": 211966
+              },
+              {
+                "period": "202509",
+                "value": 185346
+              },
+              {
+                "period": "202510",
+                "value": 199348
+              },
+              {
+                "period": "202511",
+                "value": 186206
+              },
+              {
+                "period": "202512",
+                "value": 167285
+              },
+              {
+                "period": "202601",
+                "value": 165958
+              },
+              {
+                "period": "202602",
+                "value": 149017
+              },
+              {
+                "period": "202603",
+                "value": 165901
+              },
+              {
+                "period": "202604",
+                "value": 158277
+              },
+              {
+                "period": "202605",
+                "value": 163056
+              },
+              {
+                "period": "202606",
+                "value": 180537
+              },
+              {
+                "period": "202607",
+                "value": 173686
+              },
+              {
+                "period": "202608",
+                "value": 181508
+              },
+              {
+                "period": "202609",
+                "value": 173840
+              },
+              {
+                "period": "202610",
+                "value": 168203
+              },
+              {
+                "period": "202611",
+                "value": 216975
+              }
+            ],
+            "marketRisks": ["近 3 个月新品只占 1.64%（线 5%）：新人挤不进去"]
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 5246,
+            "adTestBudgetCny": 15000,
+            "cashRequiredCny": 20246,
+            "headroomCny": 79754,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 0,
+            "adWordSharePct": 0,
+            "allAdSharePct": 0,
+            "tacosPct": 0,
+            "breakEvenAcosPct": 28.4
+          },
+          "adKeywords": [],
+          "mainKeyword": {
+            "keyword": "giant litter mat",
+            "top3ClickSharePct": 48.14,
+            "top3ConversionSharePct": 40.92
+          },
+          "ipSummary": {
+            "patentStatus": "cleared",
+            "keywordSummary": "检索命中 2 条；已核法律状态 0 件；专利检索命中 2 条，核了 0 件；AI 读标题复核 2 条：同品 0 / 相关 0 / 无关 2；没有相关命中，状态核实一分没花",
+            "designSummary": "图搜命中 100 件，在权 3 件，已核状态 3 件；看图复核 C",
+            "dutySummary": "关税 15.8% 分层相加（基础税率（HTS 3924.90.10，2026-12-29 联网核实） 3.3% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Cat Litter Mats 月销额约 $3,278,399（同比 +16.5%），参考毛利率 28.4%，扣广单件预估净利 $8.53，首批测款预估需准备 ¥20,246。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -1643,8 +2012,237 @@
             "store": "广州唐雅酒店用品有限公司",
             "title": "现货沥水垫咖啡吧台垫酒吧垫桌面滤水隔热厨房防霉软胶垫防滑杯垫",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": {
+              "min": 4,
+              "mid": 8.4,
+              "max": 31,
+              "samples": 8
+            },
+            "caveats": [
+              "1688 报价为 B 级（相似商品挂牌价参考）：8 条过筛同类挂牌价中位 ¥8.4（最低 ¥4 / 最高 ¥31，已剔除 1 条疑似单件/配件的 C 级低价）；按口径直接当采购报价算账，未验证同款和规格，下单前要拿样/问厂核实。",
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Dish Drying Mats",
+            "monthlySales": 221931,
+            "monthlyAmount": 4000389.73,
+            "avgPrice": 17.95,
+            "top3BrandShare": 20.59,
+            "top3SellerShare": 22.05,
+            "headroomPct": 22.4,
+            "returnRate": 5.32,
+            "amazonOwnedShare": 9.18,
+            "newProduct3mShare": 0.07,
+            "chinaSellerShare": 83.13253,
+            "avgReviewCount": 1980,
+            "yoy": 9.7,
+            "qoq": -3,
+            "seasonal": {
+              "peak": 324130,
+              "offSeasonMedian": 242297,
+              "ratio": 1.3,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 191099
+              },
+              {
+                "period": "202501",
+                "value": 212986
+              },
+              {
+                "period": "202502",
+                "value": 188114
+              },
+              {
+                "period": "202503",
+                "value": 207637
+              },
+              {
+                "period": "202504",
+                "value": 198957
+              },
+              {
+                "period": "202505",
+                "value": 199489
+              },
+              {
+                "period": "202506",
+                "value": 195072
+              },
+              {
+                "period": "202507",
+                "value": 228746
+              },
+              {
+                "period": "202508",
+                "value": 238137
+              },
+              {
+                "period": "202509",
+                "value": 256112
+              },
+              {
+                "period": "202510",
+                "value": 251539
+              },
+              {
+                "period": "202511",
+                "value": 243616
+              },
+              {
+                "period": "202512",
+                "value": 193162
+              },
+              {
+                "period": "202601",
+                "value": 263949
+              },
+              {
+                "period": "202602",
+                "value": 228690
+              },
+              {
+                "period": "202603",
+                "value": 254926
+              },
+              {
+                "period": "202604",
+                "value": 241851
+              },
+              {
+                "period": "202605",
+                "value": 242297
+              },
+              {
+                "period": "202606",
+                "value": 269596
+              },
+              {
+                "period": "202607",
+                "value": 299313
+              },
+              {
+                "period": "202608",
+                "value": 324130
+              },
+              {
+                "period": "202609",
+                "value": 309268
+              },
+              {
+                "period": "202610",
+                "value": 289379
+              },
+              {
+                "period": "202611",
+                "value": 267336
+              }
+            ],
+            "marketRisks": ["近 3 个月新品只占 0.07%（线 5%）：新人挤不进去"]
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 2127,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 4127,
+            "headroomCny": 95873,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 10.09,
+            "adWordSharePct": 13.76,
+            "allAdSharePct": 37.43,
+            "tacosPct": 5.15,
+            "breakEvenAcosPct": 44.4
+          },
+          "adKeywords": [
+            {
+              "keyword": "bar mat",
+              "monthlySearchVolume": 86111,
+              "organicRatioPct": 82,
+              "adRatioPct": 18,
+              "cpc": 0.82,
+              "cvrPct": 16.03728773304833,
+              "costPerOrder": 5.11,
+              "acosDerived": 20.35,
+              "clickSharePct": 23.71
+            },
+            {
+              "keyword": "bar mats",
+              "monthlySearchVolume": 19797,
+              "organicRatioPct": 67,
+              "adRatioPct": 33,
+              "cpc": 0.82,
+              "cvrPct": 18.185550082101805,
+              "costPerOrder": 4.51,
+              "acosDerived": 15,
+              "clickSharePct": 18.11
+            },
+            {
+              "keyword": "personalized bar mat",
+              "monthlySearchVolume": 19554,
+              "organicRatioPct": 84,
+              "adRatioPct": 16,
+              "cpc": 0.95,
+              "cvrPct": 4.5291672638669915,
+              "costPerOrder": 20.98,
+              "acosDerived": 93.1,
+              "clickSharePct": 36.1
+            },
+            {
+              "keyword": "bar mats for bartending",
+              "monthlySearchVolume": 12287,
+              "organicRatioPct": 83,
+              "adRatioPct": 17,
+              "cpc": 1.4,
+              "cvrPct": 14.48735019973369,
+              "costPerOrder": 9.66,
+              "acosDerived": 42.78,
+              "clickSharePct": 19.17
+            },
+            {
+              "keyword": "custom bar mat",
+              "monthlySearchVolume": 11051,
+              "organicRatioPct": 84,
+              "adRatioPct": 16,
+              "cpc": 1.31,
+              "cvrPct": 4.8,
+              "costPerOrder": 27.29,
+              "acosDerived": 118.2,
+              "clickSharePct": 37.92
+            },
+            {
+              "keyword": "bar mat for home bar",
+              "monthlySearchVolume": 7806,
+              "organicRatioPct": 90,
+              "adRatioPct": 10,
+              "cpc": 1.18,
+              "cvrPct": 10.141903171953254,
+              "costPerOrder": 11.63,
+              "acosDerived": 51.05,
+              "clickSharePct": 23.68
+            }
+          ],
+          "mainKeyword": {
+            "keyword": "bar garnish tray",
+            "top3ClickSharePct": 36.37,
+            "top3ConversionSharePct": 27.58
+          },
+          "ipSummary": {
+            "patentStatus": "cleared",
+            "keywordSummary": "检索命中 30 条；已核法律状态 0 件；专利检索命中 30 条，核了 0 件；AI 读标题复核 30 条：同品 0 / 相关 0 / 无关 30；没有相关命中，状态核实一分没花",
+            "designSummary": "图搜命中 100 件，在权 5 件，已核状态 5 件；看图复核 C",
+            "dutySummary": "关税 null% 分层相加（对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Dish Drying Mats 月销额约 $4,000,390（同比 +9.7%），参考毛利率 44.4%，扣广单件预估净利 $1.87，首批测款预估需准备 ¥4,127。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -1730,8 +2328,233 @@
             "store": "中山市天扬灯饰有限公司",
             "title": "亚马逊爆款34寸腊肠狗音乐风铃6管金属家居户外装饰创意礼品礼物",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": {
+              "min": 6.9,
+              "mid": 29,
+              "max": 36,
+              "samples": 11
+            },
+            "caveats": [
+              "1688 报价为 B 级（相似商品挂牌价参考）：11 条过筛同类挂牌价中位 ¥29（最低 ¥6.9 / 最高 ¥36）；按口径直接当采购报价算账，未验证同款和规格，下单前要拿样/问厂核实。",
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Wind Chimes",
+            "monthlySales": 245698,
+            "monthlyAmount": 5755257.07,
+            "avgPrice": 24.76,
+            "top3BrandShare": 16.72,
+            "top3SellerShare": 16.28,
+            "headroomPct": 32.8,
+            "returnRate": 2.17,
+            "amazonOwnedShare": 1.62,
+            "newProduct3mShare": 0.58,
+            "chinaSellerShare": 81.012658,
+            "avgReviewCount": 1742,
+            "yoy": -5.5,
+            "qoq": -7.8,
+            "seasonal": {
+              "peak": 243323,
+              "offSeasonMedian": 110462,
+              "ratio": 2.2,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 237507
+              },
+              {
+                "period": "202501",
+                "value": 109077
+              },
+              {
+                "period": "202502",
+                "value": 80385
+              },
+              {
+                "period": "202503",
+                "value": 80539
+              },
+              {
+                "period": "202504",
+                "value": 96999
+              },
+              {
+                "period": "202505",
+                "value": 206910
+              },
+              {
+                "period": "202506",
+                "value": 125940
+              },
+              {
+                "period": "202507",
+                "value": 140215
+              },
+              {
+                "period": "202508",
+                "value": 127968
+              },
+              {
+                "period": "202509",
+                "value": 99882
+              },
+              {
+                "period": "202510",
+                "value": 86047
+              },
+              {
+                "period": "202511",
+                "value": 126218
+              },
+              {
+                "period": "202512",
+                "value": 243323
+              },
+              {
+                "period": "202601",
+                "value": 106888
+              },
+              {
+                "period": "202602",
+                "value": 94350
+              },
+              {
+                "period": "202603",
+                "value": 97142
+              },
+              {
+                "period": "202604",
+                "value": 110035
+              },
+              {
+                "period": "202605",
+                "value": 181560
+              },
+              {
+                "period": "202606",
+                "value": 129977
+              },
+              {
+                "period": "202607",
+                "value": 110462
+              },
+              {
+                "period": "202608",
+                "value": 119345
+              },
+              {
+                "period": "202609",
+                "value": 109041
+              },
+              {
+                "period": "202610",
+                "value": 103419
+              },
+              {
+                "period": "202611",
+                "value": 119272
+              }
+            ],
+            "marketRisks": ["近 3 个月新品只占 0.58%（线 5%）：新人挤不进去"]
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 3806,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 5806,
+            "headroomCny": 94194,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": null,
+            "adWordSharePct": 15.95,
+            "allAdSharePct": null,
+            "tacosPct": null,
+            "breakEvenAcosPct": 39.2
+          },
+          "adKeywords": [
+            {
+              "keyword": "dachshund gifts for men",
+              "monthlySearchVolume": 12253,
+              "organicRatioPct": 29,
+              "adRatioPct": 71,
+              "cpc": null,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 13.62
+            },
+            {
+              "keyword": "dachshunds gifts for women",
+              "monthlySearchVolume": 6914,
+              "organicRatioPct": 57,
+              "adRatioPct": 43,
+              "cpc": 0.87,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 13.3
+            },
+            {
+              "keyword": "long haired dachshund gifts",
+              "monthlySearchVolume": 5649,
+              "organicRatioPct": 71,
+              "adRatioPct": 29,
+              "cpc": 1.12,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 13.24
+            },
+            {
+              "keyword": "dachshund home decor gifts",
+              "monthlySearchVolume": 5218,
+              "organicRatioPct": 62,
+              "adRatioPct": 38,
+              "cpc": 0.94,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 10.95
+            },
+            {
+              "keyword": "dachshund memorial gifts",
+              "monthlySearchVolume": 61,
+              "organicRatioPct": 55,
+              "adRatioPct": 45,
+              "cpc": 0.71,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 45.9
+            },
+            {
+              "keyword": "gift for dachshund lover",
+              "monthlySearchVolume": 34,
+              "organicRatioPct": 31,
+              "adRatioPct": 69,
+              "cpc": null,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 15.87
+            }
+          ],
+          "mainKeyword": null,
+          "ipSummary": {
+            "patentStatus": "graded",
+            "keywordSummary": "检索命中 30 条；已核法律状态 0 件；专利检索命中 30 条，核了 0 件；AI 读标题复核 30 条：同品 0 / 相关 0 / 无关 30；没有相关命中，状态核实一分没花",
+            "designSummary": "图搜命中 100 件，在权 2 件，已核状态 2 件；看图复核 C",
+            "dutySummary": "关税 null% 分层相加（对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Wind Chimes 月销额约 $5,755,257（同比 -5.5%），参考毛利率 39.2%，扣广单件预估净利 待核，首批测款预估需准备 ¥5,806。部分专利证据待进一步核实；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -2446,8 +3269,237 @@
             "store": "金华市匠作工艺品有限公司",
             "title": "实木首饰珠宝展示盘饰品收纳盒手串手链托盘收纳盘36124格看货盘",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": {
+              "min": 3.86,
+              "mid": 8.3,
+              "max": 12,
+              "samples": 12
+            },
+            "caveats": [
+              "1688 报价为 B 级（相似商品挂牌价参考）：12 条过筛同类挂牌价中位 ¥8.3（最低 ¥3.86 / 最高 ¥12，已剔除 14 条疑似单件/配件的 C 级低价）；按口径直接当采购报价算账，未验证同款和规格，下单前要拿样/问厂核实。",
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Craft & Sewing Supplies Storage",
+            "monthlySales": 311821,
+            "monthlyAmount": 8338892.87,
+            "avgPrice": 24.11,
+            "top3BrandShare": 20.3,
+            "top3SellerShare": 24.33,
+            "headroomPct": 28.9,
+            "returnRate": 4.83,
+            "amazonOwnedShare": 9.74,
+            "newProduct3mShare": null,
+            "chinaSellerShare": null,
+            "avgReviewCount": null,
+            "yoy": 72.3,
+            "qoq": 15.7,
+            "seasonal": {
+              "peak": 211689,
+              "offSeasonMedian": 126712,
+              "ratio": 1.7,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 207438
+              },
+              {
+                "period": "202501",
+                "value": 152745
+              },
+              {
+                "period": "202502",
+                "value": 116899
+              },
+              {
+                "period": "202503",
+                "value": 124531
+              },
+              {
+                "period": "202504",
+                "value": 111297
+              },
+              {
+                "period": "202505",
+                "value": 116854
+              },
+              {
+                "period": "202506",
+                "value": 119776
+              },
+              {
+                "period": "202507",
+                "value": 142391
+              },
+              {
+                "period": "202508",
+                "value": 111419
+              },
+              {
+                "period": "202509",
+                "value": 109724
+              },
+              {
+                "period": "202510",
+                "value": 105226
+              },
+              {
+                "period": "202511",
+                "value": 122850
+              },
+              {
+                "period": "202512",
+                "value": 186748
+              },
+              {
+                "period": "202601",
+                "value": 157676
+              },
+              {
+                "period": "202602",
+                "value": 121797
+              },
+              {
+                "period": "202603",
+                "value": 126712
+              },
+              {
+                "period": "202604",
+                "value": 118967
+              },
+              {
+                "period": "202605",
+                "value": 118721
+              },
+              {
+                "period": "202606",
+                "value": 139173
+              },
+              {
+                "period": "202607",
+                "value": 130906
+              },
+              {
+                "period": "202608",
+                "value": 138647
+              },
+              {
+                "period": "202609",
+                "value": 132734
+              },
+              {
+                "period": "202610",
+                "value": 128316
+              },
+              {
+                "period": "202611",
+                "value": 211689
+              }
+            ],
+            "marketRisks": []
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 2772,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 4772,
+            "headroomCny": 95228,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 7.43,
+            "adWordSharePct": 16.31,
+            "allAdSharePct": 27.53,
+            "tacosPct": 4.49,
+            "breakEvenAcosPct": 39.4
+          },
+          "adKeywords": [
+            {
+              "keyword": "jewelry making supplies",
+              "monthlySearchVolume": 127846,
+              "organicRatioPct": 63,
+              "adRatioPct": 37,
+              "cpc": null,
+              "cvrPct": 3.9185416324519626,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 14.17
+            },
+            {
+              "keyword": "jewelry making supplies for adults",
+              "monthlySearchVolume": 13358,
+              "organicRatioPct": 85,
+              "adRatioPct": 15,
+              "cpc": 0.49,
+              "cvrPct": 4.05,
+              "costPerOrder": 12.1,
+              "acosDerived": 0,
+              "clickSharePct": 20.5
+            },
+            {
+              "keyword": "bead boards for jewelry making",
+              "monthlySearchVolume": 9515,
+              "organicRatioPct": 55,
+              "adRatioPct": 45,
+              "cpc": null,
+              "cvrPct": 9.87450462351387,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 33.24
+            },
+            {
+              "keyword": "bead tray",
+              "monthlySearchVolume": 6592,
+              "organicRatioPct": 50,
+              "adRatioPct": 50,
+              "cpc": 0.4,
+              "cvrPct": 9.833795013850416,
+              "costPerOrder": 4.07,
+              "acosDerived": 28.11,
+              "clickSharePct": 20.43
+            },
+            {
+              "keyword": "beading mat",
+              "monthlySearchVolume": 5940,
+              "organicRatioPct": 24,
+              "adRatioPct": 76,
+              "cpc": null,
+              "cvrPct": 13.336847654190828,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 39.3
+            },
+            {
+              "keyword": "bead board",
+              "monthlySearchVolume": 4413,
+              "organicRatioPct": 51,
+              "adRatioPct": 49,
+              "cpc": null,
+              "cvrPct": 9.272626318711827,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 25.95
+            }
+          ],
+          "mainKeyword": {
+            "keyword": "bead design board",
+            "top3ClickSharePct": 41.25,
+            "top3ConversionSharePct": 18.75
+          },
+          "ipSummary": {
+            "patentStatus": "cleared",
+            "keywordSummary": "检索命中 14 条；已核法律状态 0 件；专利检索命中 14 条，核了 0 件；AI 读标题复核 14 条：同品 0 / 相关 0 / 无关 14；没有相关命中，状态核实一分没花",
+            "designSummary": "图搜命中 100 件，在权 2 件，已核状态 5 件；看图复核 C",
+            "dutySummary": "关税 25.3% 分层相加（基础税率（HTS 3926.90.99，2026-12-24 联网核实） 5.3% + 301 关税（9903.88.15，2026-12-24 联网核实） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Craft & Sewing Supplies Storage 月销额约 $8,338,893（同比 +72.3%），参考毛利率 39.4%，扣广单件预估净利 $3.20，首批测款预估需准备 ¥4,772。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -3013,8 +4065,228 @@
             "store": "曹县秋甫工艺品有限公司",
             "title": "日式相思木托盘ins风实木盘烤盘长方形托板寿司盘木质调味罐",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": null,
+            "caveats": [
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。",
+              "头程单价与汇率来自 config 假设（海运普船，未核实，区间见 freight.rangeUsd），非平台实测。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Serving Trays",
+            "monthlySales": 174098,
+            "monthlyAmount": 4223599.28,
+            "avgPrice": 23.16,
+            "top3BrandShare": 27.81,
+            "top3SellerShare": 39.83,
+            "headroomPct": 45.9,
+            "returnRate": 8.68,
+            "amazonOwnedShare": 27.17,
+            "newProduct3mShare": 0,
+            "chinaSellerShare": 78.481013,
+            "avgReviewCount": 1146,
+            "yoy": 7,
+            "qoq": -10.1,
+            "seasonal": {
+              "peak": 211130,
+              "offSeasonMedian": 151436,
+              "ratio": 1.4,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 211130
+              },
+              {
+                "period": "202501",
+                "value": 106331
+              },
+              {
+                "period": "202502",
+                "value": 117880
+              },
+              {
+                "period": "202503",
+                "value": 125117
+              },
+              {
+                "period": "202504",
+                "value": 123859
+              },
+              {
+                "period": "202505",
+                "value": 148607
+              },
+              {
+                "period": "202506",
+                "value": 186043
+              },
+              {
+                "period": "202507",
+                "value": 193252
+              },
+              {
+                "period": "202508",
+                "value": 137451
+              },
+              {
+                "period": "202509",
+                "value": 142028
+              },
+              {
+                "period": "202510",
+                "value": 142891
+              },
+              {
+                "period": "202511",
+                "value": 151436
+              },
+              {
+                "period": "202512",
+                "value": 153974
+              },
+              {
+                "period": "202601",
+                "value": 131043
+              },
+              {
+                "period": "202602",
+                "value": 143477
+              },
+              {
+                "period": "202603",
+                "value": 147323
+              },
+              {
+                "period": "202604",
+                "value": 148009
+              },
+              {
+                "period": "202605",
+                "value": 158370
+              },
+              {
+                "period": "202606",
+                "value": 192195
+              },
+              {
+                "period": "202607",
+                "value": 182877
+              },
+              {
+                "period": "202608",
+                "value": 167567
+              },
+              {
+                "period": "202609",
+                "value": 163094
+              },
+              {
+                "period": "202610",
+                "value": 162675
+              },
+              {
+                "period": "202611",
+                "value": 161996
+              }
+            ],
+            "marketRisks": ["近 3 个月新品只占 0%（线 5%）：新人挤不进去"]
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 2571,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 4571,
+            "headroomCny": 95429,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 6.67,
+            "adWordSharePct": 16.26,
+            "allAdSharePct": 24.71,
+            "tacosPct": 4.02,
+            "breakEvenAcosPct": 35.1
+          },
+          "adKeywords": [
+            {
+              "keyword": "round tray",
+              "monthlySearchVolume": 27962,
+              "organicRatioPct": 80,
+              "adRatioPct": 20,
+              "cpc": null,
+              "cvrPct": 4.203258027753569,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 14.29
+            },
+            {
+              "keyword": "round wooden trays for decor",
+              "monthlySearchVolume": 24622,
+              "organicRatioPct": 83,
+              "adRatioPct": 17,
+              "cpc": 0.35,
+              "cvrPct": 5.737624249581734,
+              "costPerOrder": 6.1,
+              "acosDerived": 21.51,
+              "clickSharePct": 22.81
+            },
+            {
+              "keyword": "round trays home decor",
+              "monthlySearchVolume": 18248,
+              "organicRatioPct": 74,
+              "adRatioPct": 26,
+              "cpc": null,
+              "cvrPct": 3.6037560274088483,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 16.12
+            },
+            {
+              "keyword": "round wooden tray",
+              "monthlySearchVolume": 8362,
+              "organicRatioPct": 65,
+              "adRatioPct": 35,
+              "cpc": 0.43,
+              "cvrPct": 5.656775984730175,
+              "costPerOrder": 7.6,
+              "acosDerived": 26.39,
+              "clickSharePct": 20
+            },
+            {
+              "keyword": "wooden tray round",
+              "monthlySearchVolume": 2823,
+              "organicRatioPct": 85,
+              "adRatioPct": 15,
+              "cpc": null,
+              "cvrPct": 6.553079947575361,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 28.56
+            },
+            {
+              "keyword": "wooden round tray",
+              "monthlySearchVolume": 1395,
+              "organicRatioPct": 93,
+              "adRatioPct": 7,
+              "cpc": null,
+              "cvrPct": 5.234327449786975,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 25.42
+            }
+          ],
+          "mainKeyword": null,
+          "ipSummary": {
+            "patentStatus": "cleared",
+            "keywordSummary": "检索命中 30 条；已核法律状态 2 件；专利检索命中 30 条，核了 2 件；AI 读标题复核 30 条：同品 0 / 相关 2 / 无关 28",
+            "designSummary": "图搜命中 100 件，在权 1 件，已核状态 5 件；看图复核 C",
+            "dutySummary": "关税 23.2% 分层相加（基础税率（HTS 4419.20.90.00，2026-12-23 联网核实） 3.2% + 301 关税（9903.88.15，2026-12-23 联网核实） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Serving Trays 月销额约 $4,223,599（同比 +7.0%），参考毛利率 35.1%，扣广单件预估净利 $2.80，首批测款预估需准备 ¥4,571。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -3099,8 +4371,166 @@
             "store": "庆元造作家居用品有限公司",
             "title": "向日葵餐垫隔热垫实木质厨房饭桌餐桌台砂锅防烫垫菜盘子碗垫杯垫",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": {
+              "min": 12.5,
+              "mid": 19.9,
+              "max": 30.6,
+              "samples": 12
+            },
+            "caveats": [
+              "1688 报价为 B 级（相似商品挂牌价参考）：12 条过筛同类挂牌价中位 ¥19.9（最低 ¥12.5 / 最高 ¥30.6）；按口径直接当采购报价算账，未验证同款和规格，下单前要拿样/问厂核实。",
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Trivets",
+            "monthlySales": 164483,
+            "monthlyAmount": 2928814.08,
+            "avgPrice": 16.3,
+            "top3BrandShare": 19.45,
+            "top3SellerShare": 19.45,
+            "headroomPct": 36.1,
+            "returnRate": 2.18,
+            "amazonOwnedShare": 2.73,
+            "newProduct3mShare": 2.26,
+            "chinaSellerShare": 89.156627,
+            "avgReviewCount": 1051,
+            "yoy": -6.3,
+            "qoq": 16.1,
+            "seasonal": {
+              "peak": 197519,
+              "offSeasonMedian": 87162,
+              "ratio": 2.3,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 197519
+              },
+              {
+                "period": "202501",
+                "value": 119216
+              },
+              {
+                "period": "202502",
+                "value": 90377
+              },
+              {
+                "period": "202503",
+                "value": 95257
+              },
+              {
+                "period": "202504",
+                "value": 87162
+              },
+              {
+                "period": "202505",
+                "value": 81419
+              },
+              {
+                "period": "202506",
+                "value": 75453
+              },
+              {
+                "period": "202507",
+                "value": 79152
+              },
+              {
+                "period": "202508",
+                "value": 75092
+              },
+              {
+                "period": "202509",
+                "value": 82863
+              },
+              {
+                "period": "202510",
+                "value": 98228
+              },
+              {
+                "period": "202511",
+                "value": 124339
+              },
+              {
+                "period": "202512",
+                "value": 141777
+              },
+              {
+                "period": "202601",
+                "value": 100568
+              },
+              {
+                "period": "202602",
+                "value": 74665
+              },
+              {
+                "period": "202603",
+                "value": 81027
+              },
+              {
+                "period": "202604",
+                "value": 73706
+              },
+              {
+                "period": "202605",
+                "value": 71412
+              },
+              {
+                "period": "202606",
+                "value": 76580
+              },
+              {
+                "period": "202607",
+                "value": 89972
+              },
+              {
+                "period": "202608",
+                "value": 87153
+              },
+              {
+                "period": "202609",
+                "value": 92090
+              },
+              {
+                "period": "202610",
+                "value": 85889
+              },
+              {
+                "period": "202611",
+                "value": 116497
+              }
+            ],
+            "marketRisks": ["近 3 个月新品只占 2.26%（线 5%）：新人挤不进去"]
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 3329,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 5329,
+            "headroomCny": 94671,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 0,
+            "adWordSharePct": 0,
+            "allAdSharePct": 0,
+            "tacosPct": 0,
+            "breakEvenAcosPct": 46.5
+          },
+          "adKeywords": [],
+          "mainKeyword": null,
+          "ipSummary": {
+            "patentStatus": "graded",
+            "keywordSummary": "检索命中 30 条；已核法律状态 0 件；专利检索命中 30 条，核了 0 件；AI 读标题复核 30 条：同品 0 / 相关 0 / 无关 30；没有相关命中，状态核实一分没花",
+            "designSummary": "图搜命中 100 件，在权 5 件，已核状态 5 件；命中 5 件有效/审中的专利（USD713285S、USD978982S、USD719059S）；本次共命中 100 条（外观设计 100 件）。上架即暴露在投诉/TRO 风险下，除非拿到授权或改设计，否则不要上",
+            "dutySummary": "关税 23.2% 分层相加（基础税率（HTS 4419.90.91.00，2026-12-23 联网核实） 3.2% + 301 关税（9903.88.15，2026-12-23 联网核实） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Trivets 月销额约 $2,928,814（同比 -6.3%），参考毛利率 46.5%，扣广单件预估净利 $13.96，首批测款预估需准备 ¥5,329。部分专利证据待进一步核实；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -3722,8 +5152,195 @@
             "store": "乐清市古梵皮具经营部",
             "title": "皮革工具手工DIY真牛骨折纸刀骨质修边器切割抛光打磨器",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": null,
+            "caveats": [
+              "1688 报价为 B 级（相似商品挂牌价参考）：1 条过筛同类挂牌价中位 ¥9；按口径直接当采购报价算账，未验证同款和规格，下单前要拿样/问厂核实。",
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Paper Craft Tools",
+            "monthlySales": 32820,
+            "monthlyAmount": 1390791.23,
+            "avgPrice": 47.04,
+            "top3BrandShare": 49.98,
+            "top3SellerShare": null,
+            "headroomPct": 51.5,
+            "returnRate": 2.81,
+            "amazonOwnedShare": 0.52,
+            "newProduct3mShare": null,
+            "chinaSellerShare": null,
+            "avgReviewCount": null,
+            "yoy": 69.7,
+            "qoq": 19.6,
+            "seasonal": {
+              "peak": 20817,
+              "offSeasonMedian": 11244,
+              "ratio": 1.9,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 6336
+              },
+              {
+                "period": "202501",
+                "value": 7353
+              },
+              {
+                "period": "202502",
+                "value": 6681
+              },
+              {
+                "period": "202503",
+                "value": 8922
+              },
+              {
+                "period": "202504",
+                "value": 8570
+              },
+              {
+                "period": "202505",
+                "value": 7892
+              },
+              {
+                "period": "202506",
+                "value": 6967
+              },
+              {
+                "period": "202507",
+                "value": 8676
+              },
+              {
+                "period": "202508",
+                "value": 7937
+              },
+              {
+                "period": "202509",
+                "value": 8436
+              },
+              {
+                "period": "202510",
+                "value": 9715
+              },
+              {
+                "period": "202511",
+                "value": 12270
+              },
+              {
+                "period": "202512",
+                "value": 14163
+              },
+              {
+                "period": "202601",
+                "value": 11336
+              },
+              {
+                "period": "202602",
+                "value": 10542
+              },
+              {
+                "period": "202603",
+                "value": 12616
+              },
+              {
+                "period": "202604",
+                "value": 11453
+              },
+              {
+                "period": "202605",
+                "value": 11244
+              },
+              {
+                "period": "202606",
+                "value": 13002
+              },
+              {
+                "period": "202607",
+                "value": 13603
+              },
+              {
+                "period": "202608",
+                "value": 12861
+              },
+              {
+                "period": "202609",
+                "value": 11600
+              },
+              {
+                "period": "202610",
+                "value": 14791
+              },
+              {
+                "period": "202611",
+                "value": 20817
+              }
+            ],
+            "marketRisks": []
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 1584,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 3584,
+            "headroomCny": 96416,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 3.65,
+            "adWordSharePct": 11.34,
+            "allAdSharePct": 10.15,
+            "tacosPct": 1.15,
+            "breakEvenAcosPct": 63.6
+          },
+          "adKeywords": [
+            {
+              "keyword": "bone folder",
+              "monthlySearchVolume": 33930,
+              "organicRatioPct": 77,
+              "adRatioPct": 23,
+              "cpc": null,
+              "cvrPct": 21.99673735725938,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 40.42
+            },
+            {
+              "keyword": "bone folder tool",
+              "monthlySearchVolume": 11156,
+              "organicRatioPct": 56,
+              "adRatioPct": 44,
+              "cpc": 0.88,
+              "cvrPct": 24.122913138156303,
+              "costPerOrder": 3.65,
+              "acosDerived": 34.64,
+              "clickSharePct": 39.88
+            },
+            {
+              "keyword": "bone folders",
+              "monthlySearchVolume": 14,
+              "organicRatioPct": 83,
+              "adRatioPct": 17,
+              "cpc": 0.74,
+              "cvrPct": 5.72,
+              "costPerOrder": 12.94,
+              "acosDerived": 0,
+              "clickSharePct": 34.68
+            }
+          ],
+          "mainKeyword": null,
+          "ipSummary": {
+            "patentStatus": "graded",
+            "keywordSummary": "检索命中 9 条；已核法律状态 0 件；专利检索命中 9 条，核了 0 件；AI 读标题复核 9 条：同品 0 / 相关 0 / 无关 9；没有相关命中，状态核实一分没花",
+            "designSummary": "图搜命中 100 件，在权 3 件，已核状态 5 件；命中 3 件有效/审中的专利（USD1027597S、USD1046586S、USD1091900S）；本次共命中 100 条（外观设计 100 件）。上架即暴露在投诉/TRO 风险下，除非拿到授权或改设计，否则不要上",
+            "dutySummary": "关税 41.2% 分层相加（基础税率（HTS 8205.59.80.00，2026-12-23 联网核实） 3.7% + 301 关税（9903.88.03，2026-12-23 联网核实） 25% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Paper Craft Tools 月销额约 $1,390,791（同比 +69.7%），参考毛利率 63.6%，扣广单件预估净利 $19.21，首批测款预估需准备 ¥3,584。部分专利证据待进一步核实；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -4229,8 +5846,228 @@
             "store": "广西平南县百顺工艺品有限公司",
             "title": "外贸600D牛津布汽车挂袋座椅后背多功能杂物袋MOLLE附件收纳包",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": null,
+            "caveats": [
+              "1688 报价为 B 级（相似商品挂牌价参考）：25 条过筛同类挂牌价中位 ¥35；按口径直接当采购报价算账，未验证同款和规格，下单前要拿样/问厂核实。",
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Automotive Seat Back Organizers",
+            "monthlySales": 226295,
+            "monthlyAmount": 3376538.41,
+            "avgPrice": 17.86,
+            "top3BrandShare": 25.75,
+            "top3SellerShare": null,
+            "headroomPct": 27.5,
+            "returnRate": 6.25,
+            "amazonOwnedShare": 1.87,
+            "newProduct3mShare": 1.98,
+            "chinaSellerShare": 91.111111,
+            "avgReviewCount": 2479,
+            "yoy": 28.8,
+            "qoq": 7.9,
+            "seasonal": {
+              "peak": 171944,
+              "offSeasonMedian": 140125,
+              "ratio": 1.2,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 166095
+              },
+              {
+                "period": "202501",
+                "value": 141240
+              },
+              {
+                "period": "202502",
+                "value": 117739
+              },
+              {
+                "period": "202503",
+                "value": 127798
+              },
+              {
+                "period": "202504",
+                "value": 128306
+              },
+              {
+                "period": "202505",
+                "value": 140921
+              },
+              {
+                "period": "202506",
+                "value": 137467
+              },
+              {
+                "period": "202507",
+                "value": 145512
+              },
+              {
+                "period": "202508",
+                "value": 131296
+              },
+              {
+                "period": "202509",
+                "value": 118895
+              },
+              {
+                "period": "202510",
+                "value": 126347
+              },
+              {
+                "period": "202511",
+                "value": 133522
+              },
+              {
+                "period": "202512",
+                "value": 162956
+              },
+              {
+                "period": "202601",
+                "value": 151175
+              },
+              {
+                "period": "202602",
+                "value": 141997
+              },
+              {
+                "period": "202603",
+                "value": 165218
+              },
+              {
+                "period": "202604",
+                "value": 140125
+              },
+              {
+                "period": "202605",
+                "value": 142501
+              },
+              {
+                "period": "202606",
+                "value": 150364
+              },
+              {
+                "period": "202607",
+                "value": 132285
+              },
+              {
+                "period": "202608",
+                "value": 131884
+              },
+              {
+                "period": "202609",
+                "value": 136025
+              },
+              {
+                "period": "202610",
+                "value": 139514
+              },
+              {
+                "period": "202611",
+                "value": 171944
+              }
+            ],
+            "marketRisks": ["近 3 个月新品只占 1.98%（线 5%）：新人挤不进去"]
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 5561,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 7561,
+            "headroomCny": 92439,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 8.99,
+            "adWordSharePct": 24.61,
+            "allAdSharePct": 25.69,
+            "tacosPct": 6.32,
+            "breakEvenAcosPct": 34.2
+          },
+          "adKeywords": [
+            {
+              "keyword": "seat back organizer",
+              "monthlySearchVolume": 18220,
+              "organicRatioPct": 65,
+              "adRatioPct": 35,
+              "cpc": 0.53,
+              "cvrPct": 5.8805790108564535,
+              "costPerOrder": 9.01,
+              "acosDerived": 29.16,
+              "clickSharePct": 19.41
+            },
+            {
+              "keyword": "backseat organizer for truck",
+              "monthlySearchVolume": 277,
+              "organicRatioPct": 60,
+              "adRatioPct": 40,
+              "cpc": 0.76,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 25.32
+            },
+            {
+              "keyword": "seat back organizer for truck",
+              "monthlySearchVolume": 166,
+              "organicRatioPct": 50,
+              "adRatioPct": 50,
+              "cpc": 0.51,
+              "cvrPct": 6.563039723661486,
+              "costPerOrder": 7.77,
+              "acosDerived": 23.02,
+              "clickSharePct": 26.36
+            },
+            {
+              "keyword": "tactical back seat organizer for truck",
+              "monthlySearchVolume": 114,
+              "organicRatioPct": 86,
+              "adRatioPct": 14,
+              "cpc": null,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 38.98
+            },
+            {
+              "keyword": "back seat storage organizer",
+              "monthlySearchVolume": 103,
+              "organicRatioPct": 56,
+              "adRatioPct": 44,
+              "cpc": 0.65,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 20.99
+            },
+            {
+              "keyword": "car seat organizers",
+              "monthlySearchVolume": 28,
+              "organicRatioPct": 45,
+              "adRatioPct": 55,
+              "cpc": 0.68,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 24.4
+            }
+          ],
+          "mainKeyword": null,
+          "ipSummary": {
+            "patentStatus": "cleared",
+            "keywordSummary": "检索命中 30 条；已核法律状态 3 件；旧规则曾抽核 AI 判无关的命中 3 件（审计记录，不扣等级）；其中法律状态在权 3 件，但标题判无关，不等于本品风险；关键词命中 30 条，AI 读标题复核后无相关命中；本轮数据未发现相关专利（旧规则曾抽核无关命中 3 件，其中法律在权 3 件，按现行规则不采信、不扣级，费用已发生）。不保证没有漏检（检索或标题复核仍可能漏），不是法律意见",
+            "designSummary": "图搜命中 100 件，在权 4 件，已核状态 5 件；看图复核 C",
+            "dutySummary": "关税 27% 分层相加（基础税率（HTS 6307.90.98，2026-12-21 联网核实） 7% + 301 关税（List 4A） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Automotive Seat Back Organizers 月销额约 $3,376,538（同比 +28.8%），参考毛利率 34.2%，扣广单件预估净利 $2.30，首批测款预估需准备 ¥7,561。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -4315,8 +6152,228 @@
             "store": "义乌市卓禾家居用品有限公司",
             "title": "纯色钢架收纳箱衣物折叠整理箱柜子搬家换季百纳箱玩具透明收纳盒",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": null,
+            "caveats": [
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。",
+              "头程单价与汇率来自 config 假设（海运普船，未核实，区间见 freight.rangeUsd），非平台实测。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Storage Boxes",
+            "monthlySales": 240770,
+            "monthlyAmount": 9304538.39,
+            "avgPrice": 31.18,
+            "top3BrandShare": 40.16,
+            "top3SellerShare": null,
+            "headroomPct": 24.6,
+            "returnRate": 3.35,
+            "amazonOwnedShare": 16.25,
+            "newProduct3mShare": null,
+            "chinaSellerShare": null,
+            "avgReviewCount": null,
+            "yoy": 21.9,
+            "qoq": 9.9,
+            "seasonal": {
+              "peak": 247448,
+              "offSeasonMedian": 203058,
+              "ratio": 1.2,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 123906
+              },
+              {
+                "period": "202501",
+                "value": 148527
+              },
+              {
+                "period": "202502",
+                "value": 165314
+              },
+              {
+                "period": "202503",
+                "value": 212392
+              },
+              {
+                "period": "202504",
+                "value": 182489
+              },
+              {
+                "period": "202505",
+                "value": 194455
+              },
+              {
+                "period": "202506",
+                "value": 204634
+              },
+              {
+                "period": "202507",
+                "value": 197441
+              },
+              {
+                "period": "202508",
+                "value": 207091
+              },
+              {
+                "period": "202509",
+                "value": 184793
+              },
+              {
+                "period": "202510",
+                "value": 177670
+              },
+              {
+                "period": "202511",
+                "value": 203058
+              },
+              {
+                "period": "202512",
+                "value": 179928
+              },
+              {
+                "period": "202601",
+                "value": 247448
+              },
+              {
+                "period": "202602",
+                "value": 187246
+              },
+              {
+                "period": "202603",
+                "value": 208404
+              },
+              {
+                "period": "202604",
+                "value": 192206
+              },
+              {
+                "period": "202605",
+                "value": 202366
+              },
+              {
+                "period": "202606",
+                "value": 214603
+              },
+              {
+                "period": "202607",
+                "value": 204575
+              },
+              {
+                "period": "202608",
+                "value": 233236
+              },
+              {
+                "period": "202609",
+                "value": 234685
+              },
+              {
+                "period": "202610",
+                "value": 234954
+              },
+              {
+                "period": "202611",
+                "value": 247429
+              }
+            ],
+            "marketRisks": []
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 4045,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 6045,
+            "headroomCny": 93955,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": 9.65,
+            "adWordSharePct": 52.22,
+            "allAdSharePct": 24.13,
+            "tacosPct": 12.6,
+            "breakEvenAcosPct": 57.3
+          },
+          "adKeywords": [
+            {
+              "keyword": "cube storage organizer",
+              "monthlySearchVolume": 199045,
+              "organicRatioPct": 0,
+              "adRatioPct": 100,
+              "cpc": null,
+              "cvrPct": 2.5032372338926647,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 20.22
+            },
+            {
+              "keyword": "storage cubes",
+              "monthlySearchVolume": 102581,
+              "organicRatioPct": 0,
+              "adRatioPct": 100,
+              "cpc": null,
+              "cvrPct": 4.793126836988469,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 26.76
+            },
+            {
+              "keyword": "cube storage bin",
+              "monthlySearchVolume": 99732,
+              "organicRatioPct": 0,
+              "adRatioPct": 100,
+              "cpc": null,
+              "cvrPct": 4.798267426004652,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 28.17
+            },
+            {
+              "keyword": "cube storage",
+              "monthlySearchVolume": 90416,
+              "organicRatioPct": 0,
+              "adRatioPct": 100,
+              "cpc": null,
+              "cvrPct": 2.4223757595937734,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 17.16
+            },
+            {
+              "keyword": "organization bins",
+              "monthlySearchVolume": 35224,
+              "organicRatioPct": 0,
+              "adRatioPct": 100,
+              "cpc": null,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 12.58
+            },
+            {
+              "keyword": "fabric storage cubes",
+              "monthlySearchVolume": 20559,
+              "organicRatioPct": 0,
+              "adRatioPct": 100,
+              "cpc": null,
+              "cvrPct": 4.389791183294664,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 31.28
+            }
+          ],
+          "mainKeyword": null,
+          "ipSummary": {
+            "patentStatus": "cleared",
+            "keywordSummary": "检索命中 30 条；已核法律状态 3 件；旧规则曾抽核 AI 判无关的命中 3 件（审计记录，不扣等级）；其中法律状态在权 2 件，但标题判无关，不等于本品风险；关键词命中 30 条，AI 读标题复核后无相关命中；本轮数据未发现相关专利（旧规则曾抽核无关命中 3 件，其中法律在权 2 件，按现行规则不采信、不扣级，费用已发生）。不保证没有漏检（检索或标题复核仍可能漏），不是法律意见",
+            "designSummary": "图搜命中 100 件，在权 4 件，已核状态 5 件；看图复核 B",
+            "dutySummary": "关税 27% 分层相加（基础税率（HTS 6307.90.98，2026-12-21 联网核实） 7% + 301 关税（List 4A） 7.5% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Storage Boxes 月销额约 $9,304,538（同比 +21.9%），参考毛利率 57.3%，扣广单件预估净利 $13.25，首批测款预估需准备 ¥6,045。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",
@@ -4401,8 +6458,217 @@
             "store": "揭阳市宜品品塑科技有限公司",
             "title": "塑料收纳箱特大号被子收纳盒玩具储物盒衣服家用整理箱子批发",
             "url": "http[local-run]",
-            "photo": "http[local-run]"
+            "photo": "http[local-run]",
+            "priceRangeCny": null,
+            "caveats": [
+              "1688 报价是\"相似品挂牌/该 offer 自身报价\"，不等于与目标 ASIN 同款，需拿样比对后才可当确定成本。",
+              "头程单价与汇率来自 config 假设（海运普船，未核实，区间见 freight.rangeUsd），非平台实测。"
+            ]
           },
+          "marketMetrics": {
+            "name": "Lidded Home Storage Bins",
+            "monthlySales": 293185,
+            "monthlyAmount": 12303541.74,
+            "avgPrice": 41.66,
+            "top3BrandShare": 32.24,
+            "top3SellerShare": null,
+            "headroomPct": 22.2,
+            "returnRate": 3.64,
+            "amazonOwnedShare": 25.22,
+            "newProduct3mShare": 2.88,
+            "chinaSellerShare": 66.101695,
+            "avgReviewCount": 2714,
+            "yoy": 15.1,
+            "qoq": -1.9,
+            "seasonal": {
+              "peak": 371489,
+              "offSeasonMedian": 281990,
+              "ratio": 1.3,
+              "strong": false,
+              "dormantMonths": 0
+            },
+            "trendSeries": [
+              {
+                "period": "202412",
+                "value": 268992
+              },
+              {
+                "period": "202501",
+                "value": 333610
+              },
+              {
+                "period": "202502",
+                "value": 262316
+              },
+              {
+                "period": "202503",
+                "value": 296491
+              },
+              {
+                "period": "202504",
+                "value": 275995
+              },
+              {
+                "period": "202505",
+                "value": 291439
+              },
+              {
+                "period": "202506",
+                "value": 277079
+              },
+              {
+                "period": "202507",
+                "value": 294046
+              },
+              {
+                "period": "202508",
+                "value": 276392
+              },
+              {
+                "period": "202509",
+                "value": 233516
+              },
+              {
+                "period": "202510",
+                "value": 255424
+              },
+              {
+                "period": "202511",
+                "value": 273630
+              },
+              {
+                "period": "202512",
+                "value": 232328
+              },
+              {
+                "period": "202601",
+                "value": 321862
+              },
+              {
+                "period": "202602",
+                "value": 268069
+              },
+              {
+                "period": "202603",
+                "value": 302817
+              },
+              {
+                "period": "202604",
+                "value": 294862
+              },
+              {
+                "period": "202605",
+                "value": 371489
+              },
+              {
+                "period": "202606",
+                "value": 362457
+              },
+              {
+                "period": "202607",
+                "value": 253479
+              },
+              {
+                "period": "202608",
+                "value": 281990
+              },
+              {
+                "period": "202609",
+                "value": 297811
+              },
+              {
+                "period": "202610",
+                "value": 267861
+              },
+              {
+                "period": "202611",
+                "value": 314820
+              }
+            ],
+            "marketRisks": ["近 3 个月新品只占 2.88%（线 5%）：新人挤不进去"]
+          },
+          "capitalPlan": {
+            "budgetCny": 100000,
+            "firstOrderCny": 7795,
+            "adTestBudgetCny": 2000,
+            "cashRequiredCny": 9795,
+            "headroomCny": 90205,
+            "testUnits": 100,
+            "testDays": 21,
+            "status": "passed"
+          },
+          "adSummary": {
+            "blendedCostPerAdOrder": null,
+            "adWordSharePct": 27.05,
+            "allAdSharePct": null,
+            "tacosPct": null,
+            "breakEvenAcosPct": 35
+          },
+          "adKeywords": [
+            {
+              "keyword": "large storage bins with lids",
+              "monthlySearchVolume": 41044,
+              "organicRatioPct": 44,
+              "adRatioPct": 56,
+              "cpc": null,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 18.93
+            },
+            {
+              "keyword": "storage tote",
+              "monthlySearchVolume": 30424,
+              "organicRatioPct": 66,
+              "adRatioPct": 34,
+              "cpc": null,
+              "cvrPct": 6.506952841596131,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 14.91
+            },
+            {
+              "keyword": "big storage bins with lids",
+              "monthlySearchVolume": 4565,
+              "organicRatioPct": 75,
+              "adRatioPct": 25,
+              "cpc": null,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 21.14
+            },
+            {
+              "keyword": "18 gallon totes with lids",
+              "monthlySearchVolume": 182,
+              "organicRatioPct": 68,
+              "adRatioPct": 32,
+              "cpc": null,
+              "cvrPct": 7.526881720430108,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 25
+            },
+            {
+              "keyword": "tote bins for storage with lid",
+              "monthlySearchVolume": 116,
+              "organicRatioPct": 45,
+              "adRatioPct": 55,
+              "cpc": 1.84,
+              "cvrPct": null,
+              "costPerOrder": null,
+              "acosDerived": 0,
+              "clickSharePct": 22.23
+            }
+          ],
+          "mainKeyword": null,
+          "ipSummary": {
+            "patentStatus": "cleared",
+            "keywordSummary": "检索命中 30 条；已核法律状态 6 件；专利检索命中 30 条，核了 6 件；其中在权 1 件；强相关在权 1 件（US20250108966A1）；AI 读标题复核 30 条：同品 2 / 相关 4 / 无关 24；权利要求自动第二遍 US20250108966A1：no_corresponding_features（置信度 1），商品为卡扣式储物箱，不具备螺纹环及对齐标记特征。",
+            "designSummary": "图搜命中 100 件，在权 4 件，已核状态 5 件；看图复核 B",
+            "dutySummary": "关税 40.5% 分层相加（基础税率（HTS 3923.10.90.00，2026-12-21 联网核实） 3% + 301 关税（9903.88.03，2026-12-21 联网核实） 25% + 对华附加（2026-07-24 起） 12.5%）"
+          },
+          "executiveSummary": "Lidded Home Storage Bins 月销额约 $12,303,542（同比 +15.1%），参考毛利率 35%，扣广单件预估净利 待核，首批测款预估需准备 ¥9,795。关键词与外观初筛未见高风险阻断；采购报价与正式 FTO 仍需下单前人工复核。",
           "stages": [
             {
               "stage": "算账与货源",

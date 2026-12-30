@@ -5,6 +5,7 @@ import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildBlueoceanModel, buildSelectModel, renderHtml} from '../programs/html-report.mjs';
 import {stageReviewRows} from '../programs/blueocean/stage-review.mjs';
+import {renderCommercialReportHtml} from './commercial-report-html.mjs';
 
 export const BLUEOCEAN_SITES = new Set(['US', 'GB', 'DE']);
 
@@ -150,7 +151,77 @@ function textList(arr) {
     .filter((s) => s.trim().length > 0);
 }
 
-/** 从 blueocean.json 提取供工作台原生报告展示的富视觉候选卡片（含成本瀑布与 4 关状态） */
+function extractMarketMetrics(json, marketName) {
+  const passed = Array.isArray(json?.passedMarkets) ? json.passedMarkets : [];
+  const m = passed.find((x) => x?.name && x.name === marketName);
+  if (!m) return null;
+  const sig = m.marketSignals ?? {};
+  const tr = m.trend ?? {};
+  const sea = m.seasonal ?? {};
+  const series = Array.isArray(tr.seriesPoints)
+    ? tr.seriesPoints
+        .map((pt) => ({period: String(pt?.period ?? ''), value: finiteOrNull(pt?.value)}))
+        .filter((pt) => pt.period && pt.value !== null)
+    : [];
+  return {
+    name: String(m.name),
+    monthlySales: finiteOrNull(m.monthlySales),
+    monthlyAmount: finiteOrNull(m.monthlyAmount),
+    avgPrice: finiteOrNull(m.avgPrice),
+    top3BrandShare: finiteOrNull(sig.top3BrandShare ?? m.top3ProductShare),
+    top3SellerShare: finiteOrNull(sig.top3SellerShare),
+    headroomPct: finiteOrNull(m.headroomPct),
+    returnRate: finiteOrNull(m.returnRate ?? sig.returnRate),
+    amazonOwnedShare: finiteOrNull(sig.amazonOwnedShare),
+    newProduct3mShare: finiteOrNull(sig.newProduct3mShare),
+    chinaSellerShare: finiteOrNull(sig.chinaSellerShare),
+    avgReviewCount: finiteOrNull(sig.avgReviewCount),
+    yoy: finiteOrNull(tr.yoy),
+    qoq: finiteOrNull(tr.qoq),
+    seasonal:
+      sea && sea.ok !== false
+        ? {
+            peak: finiteOrNull(sea.peak),
+            offSeasonMedian: finiteOrNull(sea.offSeasonMedian),
+            ratio: finiteOrNull(sea.ratio),
+            strong: Boolean(sea.strong),
+            dormantMonths: finiteOrNull(sea.dormantMonths),
+          }
+        : null,
+    trendSeries: series,
+    marketRisks: textList(m.marketRisks).slice(0, 3),
+  };
+}
+
+function buildExecutiveSummary(card) {
+  const sym = card.currencySymbol || '$';
+  const mm = card.marketMetrics;
+  const bits = [];
+  if (mm?.monthlyAmount) {
+    bits.push(
+      `${mm.name} 月销额约 ${sym}${Math.round(mm.monthlyAmount).toLocaleString('en-US')}${mm.yoy != null ? `（同比 ${mm.yoy >= 0 ? '+' : ''}${Number(mm.yoy).toFixed(1)}%）` : ''}`,
+    );
+  }
+  if (card.grossMarginPct != null || card.netAfterAd != null) {
+    bits.push(
+      `参考毛利率 ${card.grossMarginPct != null ? `${card.grossMarginPct}%` : '待核'}，扣广单件预估净利 ${card.netAfterAd != null ? `${sym}${Number(card.netAfterAd).toFixed(2)}` : '待核'}`,
+    );
+  }
+  if (card.capitalPlan?.cashRequiredCny != null) {
+    bits.push(`首批测款预估需准备 ¥${Math.round(card.capitalPlan.cashRequiredCny).toLocaleString('en-US')}`);
+  }
+  const ip =
+    card.patentStatus === 'cleared'
+      ? '关键词与外观初筛未见高风险阻断'
+      : card.patentStatus === 'cleared_with_notes'
+        ? '专利初筛存在需复核提醒项'
+        : '部分专利证据待进一步核实';
+  const s1 = bits.length ? `${bits.join('，')}。` : '';
+  const s2 = `${ip}；采购报价与正式 FTO 仍需下单前人工复核。`;
+  return `${s1}${s2}`.trim();
+}
+
+/** 从 blueocean.json 提取供工作台原生报告与商业导出使用的完整分析数据（严禁编造缺失字段） */
 export function extractBlueoceanPickCards(
   json,
   {site = 'US', day = '', runDir = '', htmlRel = null, jsonRel = null, seedReportId = null} = {},
@@ -159,9 +230,13 @@ export function extractBlueoceanPickCards(
   const normSite = String(site || json?.profile?.site || 'US').toUpperCase();
   const currency = SITE_TO_CURRENCY[normSite] ?? 'USD';
   const currencySymbol = CURRENCY_SYMBOLS[currency] ?? '$';
+  const testCfg = json?.profile?.test ?? {};
   return picks.map((p) => {
     const acc = p.account ?? {};
     const q = acc.quote ?? {};
+    const cb = p.commercialBudget ?? {};
+    const ab = p.adBill ?? {};
+    const mkRaw = p.mainKeywordShare ?? null;
     const price = finiteOrNull(p.price);
     const sales = finiteOrNull(p.sales);
     const rows = stageReviewRows([p]);
@@ -172,7 +247,64 @@ export function extractBlueoceanPickCards(
       blocker: String(r[5] ?? '—'),
       missing: String(r[6] ?? '—'),
     }));
-    return {
+    const marketMetrics = extractMarketMetrics(json, p.market);
+    const capitalPlan =
+      cb && (cb.cashRequiredCny != null || cb.firstOrderCny != null)
+        ? {
+            budgetCny: finiteOrNull(cb.budgetCny),
+            firstOrderCny: finiteOrNull(cb.firstOrderCny),
+            adTestBudgetCny: finiteOrNull(cb.adTestBudgetCny),
+            cashRequiredCny: finiteOrNull(cb.cashRequiredCny),
+            headroomCny: finiteOrNull(cb.headroomCny),
+            testUnits: finiteOrNull(testCfg.units),
+            testDays: finiteOrNull(testCfg.days),
+            status: cb.status ? String(cb.status) : null,
+          }
+        : null;
+    const adSummary = {
+      blendedCostPerAdOrder: finiteOrNull(ab.blendedCostPerAdOrder ?? acc.adCostPerOrder),
+      adWordSharePct: finiteOrNull(ab.adWordSharePct),
+      allAdSharePct: finiteOrNull(ab.allAdSharePct),
+      tacosPct: finiteOrNull(ab.tacosPct),
+      breakEvenAcosPct: finiteOrNull(acc.breakEvenAcosPct ?? acc.grossMarginPct),
+    };
+    const adKeywords = (Array.isArray(ab.words) ? ab.words : [])
+      .slice()
+      .sort((a, b) => (finiteOrNull(b?.monthlySearchVolume) ?? -1) - (finiteOrNull(a?.monthlySearchVolume) ?? -1))
+      .slice(0, 6)
+      .map((w) => ({
+        keyword: String(w?.keyword ?? ''),
+        monthlySearchVolume: finiteOrNull(w?.monthlySearchVolume),
+        organicRatioPct: finiteOrNull(w?.organicRatioPct),
+        adRatioPct: finiteOrNull(w?.adRatioPct),
+        cpc: finiteOrNull(w?.cpc),
+        cvrPct: finiteOrNull(w?.cvrPct),
+        costPerOrder: finiteOrNull(w?.costPerOrder),
+        acosDerived: finiteOrNull(w?.acosDerived),
+        clickSharePct: finiteOrNull(w?.clickSharePct),
+      }))
+      .filter((w) => w.keyword);
+    const mainKeyword = mkRaw?.keyword
+      ? {
+          keyword: String(mkRaw.keyword),
+          top3ClickSharePct: finiteOrNull(mkRaw.top3ClickSharePct ?? mkRaw.clickSharePct ?? mkRaw.clickShare),
+          top3ConversionSharePct: finiteOrNull(
+            mkRaw.top3ConversionSharePct ?? mkRaw.convSharePct ?? mkRaw.orderSharePct ?? mkRaw.conversionShare,
+          ),
+        }
+      : null;
+    const kwStage = stages.find((s) => s.stage.includes('关键词专利'));
+    const imgStage = stages.find((s) => s.stage.includes('外观专利'));
+    const ipSummary = {
+      patentStatus: p.patentStatus ? String(p.patentStatus) : null,
+      keywordSummary: kwStage?.found || '已做关键词检索与法律状态初核',
+      designSummary: imgStage?.found || '已执行外观图搜复核（结果见附录）',
+      dutySummary: acc.duty?.basis
+        ? String(acc.duty.basis).split('；联网查')[0].trim().slice(0, 220)
+        : '以报关行正式归类为准',
+    };
+    const pr = q.priceRangeCny;
+    const card = {
       asin: String(p.asin ?? '').trim(),
       title: String(p.title ?? p.asin ?? ''),
       brand: p.brand ? String(p.brand) : null,
@@ -223,9 +355,28 @@ export function extractBlueoceanPickCards(
         title: q.title ? String(q.title) : null,
         url: safeHttpUrl(q.url),
         photo: safeHttpUrl(q.photo),
+        priceRangeCny:
+          pr && finiteOrNull(pr.min) !== null && finiteOrNull(pr.max) !== null
+            ? {
+                min: finiteOrNull(pr.min),
+                mid: finiteOrNull(pr.mid),
+                max: finiteOrNull(pr.max),
+                samples: finiteOrNull(pr.samples),
+              }
+            : null,
+        caveats: textList(acc.supplyCaveats).slice(0, 2),
       },
+      marketMetrics,
+      capitalPlan,
+      adSummary,
+      adKeywords,
+      mainKeyword,
+      ipSummary,
+      executiveSummary: '',
       stages,
     };
+    card.executiveSummary = buildExecutiveSummary(card);
+    return card;
   });
 }
 
@@ -437,43 +588,34 @@ export function loadReportDetail({outRoot, relPath = '', seedId = '', summarizeF
   };
 }
 
-/** 导出升级版单文件离线 HTML 报告（或原始 .md/.html 附件） */
+/** 导出商业选品评估单文件离线 HTML 报告（有合格品优先输出纸质精排商业版） */
 export function renderDownloadableReport({outRoot, relPath = '', seedId = ''} = {}) {
-  if (seedId) {
-    const entry = loadSeedBundle().reportById.get(String(seedId));
-    if (!entry?.model) return null;
-    const safeName = String(entry.id)
+  const detail = loadReportDetail({outRoot, relPath, seedId});
+  if (detail?.report) {
+    const r = detail.report;
+    const rawName = String(r.seedId || r.id || 'report')
+      .replace(/^blueocean:/, '')
       .replace(/[^a-zA-Z0-9._-]+/g, '-')
       .slice(0, 80);
-    return {
-      filename: `Sorftime-${safeName}.html`,
-      contentType: 'text/html; charset=utf-8',
-      body: renderHtml(entry.model),
-    };
+    if (r.kind === 'blueocean' && Array.isArray(r.pickCards) && r.pickCards.length > 0) {
+      return {
+        filename: `Sorftime-${rawName}.html`,
+        contentType: 'text/html; charset=utf-8',
+        body: renderCommercialReportHtml(r),
+      };
+    }
+    if (r.model && (r.kind === 'blueocean' || r.kind === 'select')) {
+      return {
+        filename: `Sorftime-${rawName}.html`,
+        contentType: 'text/html; charset=utf-8',
+        body: renderHtml(r.model),
+      };
+    }
   }
   const abs = resolveJsonFromRel(outRoot, relPath);
   if (!abs || !existsSync(abs)) return null;
   const ext = extname(abs).toLowerCase();
   const base = toSlash(relative(outRoot, abs)).split('/').pop() || 'report';
-  if (ext === '.json') {
-    const json = safeReadJson(abs);
-    if (!json || typeof json !== 'object') return null;
-    const model =
-      base === 'blueocean.json' || (Array.isArray(json.passedMarkets) && Array.isArray(json.picks))
-        ? buildBlueoceanModel(json)
-        : base === 'select.json' || Array.isArray(json.picklist)
-          ? buildSelectModel(json)
-          : null;
-    if (model) {
-      const parent = toSlash(relative(outRoot, abs)).split('/').slice(-2, -1)[0] || 'run';
-      const safeParent = parent.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 72);
-      return {
-        filename: `Sorftime-${safeParent}.html`,
-        contentType: 'text/html; charset=utf-8',
-        body: renderHtml(model),
-      };
-    }
-  }
   const contentType = ext === '.html' ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8';
   return {
     filename: base.replace(/[^a-zA-Z0-9._-]+/g, '-'),

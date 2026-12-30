@@ -46,13 +46,12 @@
 
 .wf-tab-card.active {
   color: var(--text);
-  background: linear-gradient(135deg, rgba(83, 187, 219, 0.16), rgba(10, 34, 52, 0.72));
-  border-color: rgba(83, 187, 219, 0.56);
-  box-shadow: 0 0 24px rgba(83, 187, 219, 0.14);
+  background: var(--accent-soft);
+  border-color: var(--accent);
 }
 
 [data-theme='light'] .wf-tab-card.active {
-  background: linear-gradient(135deg, rgba(17, 131, 188, 0.14), rgba(255, 255, 255, 0.92));
+  background: rgba(17, 131, 188, 0.08);
   color: #0a4b7a;
 }
 
@@ -99,19 +98,10 @@
 /* ---- 可视化节点画布 ---- */
 .node-canvas {
   position: relative;
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 20% 20%, rgba(83, 187, 219, 0.07), transparent 45%),
-    radial-gradient(circle at 82% 76%, rgba(83, 187, 219, 0.05), transparent 46%),
-    radial-gradient(rgba(160, 220, 234, 0.09) 1px, transparent 1px), rgba(7, 23, 36, 0.62);
-  background-size:
-    auto,
-    auto,
-    24px 24px,
-    auto;
+  border-radius: var(--radius-md);
+  background: var(--glass);
   border: 1px solid var(--border);
-  backdrop-filter: blur(22px);
-  box-shadow: var(--rim), var(--shadow-glass);
+  box-shadow: var(--shadow-glass);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -119,13 +109,7 @@
 }
 
 [data-theme='light'] .node-canvas {
-  background:
-    radial-gradient(circle at 20% 20%, rgba(17, 131, 188, 0.08), transparent 45%),
-    radial-gradient(rgba(10, 75, 122, 0.07) 1px, transparent 1px), rgba(255, 255, 255, 0.84);
-  background-size:
-    auto,
-    24px 24px,
-    auto;
+  background: #ffffff;
 }
 
 .node-chain {
@@ -182,7 +166,7 @@
   gap: 16px;
   padding: 20px;
   border-radius: var(--radius-md);
-  background: rgba(11, 34, 52, 0.68);
+  background: var(--glass-subtle);
   border: 1px solid var(--border);
   box-shadow: var(--rim);
   min-width: 0;
@@ -541,7 +525,7 @@
   flex-wrap: wrap;
   padding: 14px 18px;
   border-radius: var(--radius-md);
-  background: rgba(5, 19, 30, 0.56);
+  background: var(--glass-subtle);
   border: 1px solid rgba(83, 187, 219, 0.24);
 }
 

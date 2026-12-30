@@ -734,7 +734,7 @@ test('严格准入过滤、已验证种子合并与工作台原生报告详情/�
       assert.equal(dlLocal.status, 200);
       assert.match(String(dlLocal.headers.get('content-disposition') || ''), /attachment; filename="Sorftime-/);
       const dlHtml = await dlLocal.text();
-      assert.match(dlHtml, /data-theme="dark"/);
+      assert.match(dlHtml, /data-theme="light"/);
       assert.match(dlHtml, /Sorftime/);
 
       const firstSeedId = seedReports[0].seedId;
@@ -744,10 +744,25 @@ test('严格准入过滤、已验证种子合并与工作台原生报告详情/�
       assert.equal(detSeed.ok, true);
       assert.equal(detSeed.report.origin, 'seed');
       assert.ok(detSeed.report.pickCards.length >= 1);
+      const seedCard = detSeed.report.pickCards[0];
+      assert.equal(seedCard.marketMetrics?.trendSeries?.length, 24);
+      assert.ok(seedCard.capitalPlan?.cashRequiredCny > 0);
+      assert.ok(seedCard.adKeywords?.length >= 1);
+      assert.equal(seedCard.mainKeyword?.top3ConversionSharePct, 54.17);
+      assert.ok(seedCard.ipSummary?.keywordSummary);
+      assert.equal(/--credit-budget|run_\d{8}/.test(seedCard.executiveSummary || ''), false);
 
       const dlSeed = await fetch(`${base}/api/reports/download?seedId=${encodeURIComponent(firstSeedId)}`);
       assert.equal(dlSeed.status, 200);
       assert.match(String(dlSeed.headers.get('content-disposition') || ''), /attachment;/);
+      const dlSeedHtml = await dlSeed.text();
+      assert.match(dlSeedHtml, /trend-svg/);
+      assert.match(dlSeedHtml, /donut-wrap/);
+      assert.match(dlSeedHtml, /data-theme="light"/);
+      assert.equal(/(?:src|href)\s*=\s*["']https:\/\/fonts\./i.test(dlSeedHtml), false);
+
+      const agentSrc = readFileSync(join(process.cwd(), 'selection-engine/web/public/views-agent.js'), 'utf8');
+      assert.equal(/\p{Extended_Pictographic}/u.test(agentSrc), false, 'views-agent.js 禁止残留表情符');
 
       const badDet = await fetch(`${base}/api/reports/detail?path=..%2Fpackage.json`);
       assert.equal(badDet.status, 404);

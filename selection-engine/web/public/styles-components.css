@@ -127,19 +127,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 8px 16px;
-  border-radius: 999px;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 7px;
   border: 1px solid var(--border);
   font: inherit;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
   transition:
-    transform 150ms var(--ease-spring),
-    border-color 180ms ease,
-    background 180ms ease,
-    color 180ms ease;
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .btn:active {
@@ -152,9 +151,9 @@
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: #1183bc;
   border-color: transparent;
-  color: #05131e;
+  color: #ffffff;
   font-weight: 600;
 }
 
@@ -163,7 +162,7 @@
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-hi);
+  background: #0a4b7a;
 }
 
 .btn-ghost {
@@ -191,18 +190,18 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 6px;
   border: 1px solid var(--border);
-  background: var(--glass-subtle);
+  background: var(--glass);
   color: var(--text-muted);
   font-size: 12px;
   cursor: pointer;
   transition:
-    border-color 160ms ease,
-    color 160ms ease,
-    background 160ms ease;
+    border-color 140ms ease,
+    color 140ms ease,
+    background 140ms ease;
 }
 
 .chip.active,
@@ -219,10 +218,10 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 5px;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   border: 1px solid transparent;
 }
 
