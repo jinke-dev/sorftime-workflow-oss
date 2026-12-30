@@ -10,7 +10,7 @@
   min-width: 0;
 }
 
-/* ---- 左侧 7 位专属 Agent 花名册 ---- */
+/* ---- 左侧 8 位专属 Agent 花名册 ---- */
 .ag-roster {
   display: flex;
   flex-direction: column;
@@ -41,7 +41,7 @@
 .ag-roster-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .ag-roster-item {
@@ -50,8 +50,8 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 9px 10px;
-  border-radius: 14px;
+  padding: 7px 10px;
+  border-radius: 13px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);

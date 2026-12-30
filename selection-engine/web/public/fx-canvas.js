@@ -172,13 +172,62 @@ const WORLD_POLYGONS = [
 ];
 
 export const SITE_BEACONS = [
-  {code: 'US', label: '美国 US', desc: '蓝海全能', lon: -98, lat: 39, hub: true},
-  {code: 'MX', label: '墨西哥 MX', desc: '通用选品', lon: -102, lat: 23, hub: false},
-  {code: 'GB', label: '英国 GB', desc: '蓝海 · 无广告率', lon: -2, lat: 53, hub: true},
-  {code: 'DE', label: '德国 DE', desc: '欧洲枢纽', lon: 10, lat: 51, hub: true},
-  {code: 'CN', label: '中国 1688', desc: '同款核价', lon: 118, lat: 30, hub: true},
-  {code: 'SG', label: '新加坡 SG', desc: '东南亚支点', lon: 104, lat: 2, hub: false},
-  {code: 'JP', label: '日本 JP', desc: '通用选品', lon: 138, lat: 36, hub: false},
+  {
+    code: 'US',
+    label: '美国 US',
+    desc: '全平台主力站',
+    lon: -98,
+    lat: 39,
+    hub: true,
+  },
+  {
+    code: 'MX',
+    label: '墨西哥 MX',
+    desc: 'Amazon 拉美站',
+    lon: -102,
+    lat: 23,
+    hub: false,
+  },
+  {
+    code: 'GB',
+    label: '英国 GB',
+    desc: 'Amazon · TikTok',
+    lon: -2,
+    lat: 53,
+    hub: true,
+  },
+  {
+    code: 'DE',
+    label: '德国 DE',
+    desc: '欧洲枢纽',
+    lon: 10,
+    lat: 51,
+    hub: true,
+  },
+  {
+    code: 'CN',
+    label: '中国 1688',
+    desc: '同款核价',
+    lon: 118,
+    lat: 30,
+    hub: true,
+  },
+  {
+    code: 'SG',
+    label: '新加坡 SG',
+    desc: 'Shopee 东南亚枢纽',
+    lon: 104,
+    lat: 2,
+    hub: false,
+  },
+  {
+    code: 'JP',
+    label: '日本 JP',
+    desc: 'Amazon · TikTok',
+    lon: 138,
+    lat: 36,
+    hub: false,
+  },
 ];
 
 const SITE_LINKS = [

@@ -7,6 +7,7 @@ import {cloudAiConfig} from '../platforms/core/cloud-ai.mjs';
 import {aiConfigPath} from '../programs/setup.mjs';
 import {plan as routePlan} from '../programs/route.mjs';
 import {SELECT_PRESETS} from '../programs/select/presets.mjs';
+import {PLATFORMS, resolveSite} from '../programs/select/sites.mjs';
 import {estimateWantCredits} from '../programs/blueocean/credit-estimate.mjs';
 import {ensureFx} from '../economics/fx-live.mjs';
 import {SENSITIVE_VAL_RE} from '../runtime/trace.mjs';
@@ -20,7 +21,32 @@ const SITE_MAP = Object.freeze({
   GB: '英国站',
   DE: '德国站',
   JP: '日本站',
+  CA: '加拿大站',
+  FR: '法国站',
+  IT: '意大利站',
+  ES: '西班牙站',
+  MX: '墨西哥站',
+  AU: '澳洲站',
+  IN: '印度站',
+  BR: '巴西站',
+  AE: '阿联酋站',
+  SA: '沙特站',
   SG: '新加坡站',
+  MY: '马来站',
+  TH: '泰国站',
+  VN: '越南站',
+  PH: '菲律宾站',
+  ID: '印尼站',
+  TW: '台湾站',
+  EU: '欧洲站',
+});
+
+const PLATFORM_LABELS = Object.freeze({
+  amazon: 'Amazon',
+  tiktok: 'TikTok Shop',
+  temu: 'Temu',
+  shopee: 'Shopee',
+  walmart: 'Walmart',
 });
 
 const MARKET_VIEW_LABELS = Object.freeze({
@@ -38,13 +64,19 @@ export const AGENT_PROFILES = Object.freeze({
     id: 'orchestrator',
     name: '总控选品 Agent',
     roleFocus:
-      '你是 Sorftime 多智能体选品总控官，负责听懂卖家意图、联动本地选品库与积分精算，并把专项任务编排派发给蓝海掘金、单品深挖、类目体检、关键词掘词、专利排雷或买家洞察 Agent。',
+      '你是 Sorftime 多智能体选品总控官，负责听懂卖家意图、联动本地选品库与积分精算，并把专项任务编排派发给蓝海掘金、跨平台选品、单品深挖、类目体检、关键词掘词、专利排雷或买家洞察 Agent。',
   },
   blueocean: {
     id: 'blueocean',
     name: '蓝海掘金 Agent',
     roleFocus:
       '你是 Sorftime 全自动蓝海掘金 Agent，专攻传统专业版做不到的 6 关全自动蓝海流水线（资金/能力画像→隐赚榜反推类目→1688 核价→专利初筛→实图商品库），帮卖家定好站点、目标数量与历史积分护栏。',
+  },
+  crossplatform: {
+    id: 'crossplatform',
+    name: '跨平台选品 Agent',
+    roleFocus:
+      '你是 Sorftime 跨平台选品 Agent，负责 TikTok Shop（8 站）、Temu（2 站）、Shopee（8 站）、Walmart（美国站）以及 Amazon 其余 11 站（日本/加拿大/法国/意大利/西班牙/墨西哥/澳洲/印度/巴西/阿联酋/沙特）的畅销榜自动化选品；需如实说明隐赚指数仅覆盖 Amazon 美/英/德三站。',
   },
   dive: {
     id: 'dive',
@@ -95,12 +127,31 @@ function resolveAgent(rawId) {
   return AGENT_PROFILES[key] ?? AGENT_PROFILES.orchestrator;
 }
 
-function parseSite(text, fallback = 'US') {
-  if (/英国|\bGB\b|\bUK\b/i.test(text)) return 'GB';
-  if (/德国|\bDE\b/i.test(text)) return 'DE';
-  if (/日本|\bJP\b/i.test(text)) return 'JP';
-  if (/新加坡|\bSG\b/i.test(text)) return 'SG';
-  if (/美国|\bUS\b/i.test(text)) return 'US';
+/** 按中文国名或严格全大写独立代码匹配站点，严禁大小写不敏感误判 in/it/id/my 等英文词 */
+function parseSite(text, fallback = null) {
+  const s = String(text ?? '');
+  if (/英国|(?<![A-Za-z])(?:GB|UK)(?![A-Za-z])/.test(s)) return 'GB';
+  if (/德国|(?<![A-Za-z])DE(?![A-Za-z])/.test(s)) return 'DE';
+  if (/日本|(?<![A-Za-z])JP(?![A-Za-z])/.test(s)) return 'JP';
+  if (/加拿大|(?<![A-Za-z])CA(?![A-Za-z])/.test(s)) return 'CA';
+  if (/法国|(?<![A-Za-z])FR(?![A-Za-z])/.test(s)) return 'FR';
+  if (/意大利|(?<![A-Za-z])IT(?![A-Za-z])/.test(s)) return 'IT';
+  if (/西班牙|(?<![A-Za-z])ES(?![A-Za-z])/.test(s)) return 'ES';
+  if (/墨西哥|(?<![A-Za-z])MX(?![A-Za-z])/.test(s)) return 'MX';
+  if (/澳洲|澳大利亚|(?<![A-Za-z])AU(?![A-Za-z])/.test(s)) return 'AU';
+  if (/印度|(?<![A-Za-z])IN(?![A-Za-z])/.test(s)) return 'IN';
+  if (/巴西|(?<![A-Za-z])BR(?![A-Za-z])/.test(s)) return 'BR';
+  if (/阿联酋|(?<![A-Za-z])AE(?![A-Za-z])/.test(s)) return 'AE';
+  if (/沙特|(?<![A-Za-z])SA(?![A-Za-z])/.test(s)) return 'SA';
+  if (/新加坡|(?<![A-Za-z])SG(?![A-Za-z])/.test(s)) return 'SG';
+  if (/马来|(?<![A-Za-z])MY(?![A-Za-z])/.test(s)) return 'MY';
+  if (/泰国|(?<![A-Za-z])TH(?![A-Za-z])/.test(s)) return 'TH';
+  if (/越南|(?<![A-Za-z])VN(?![A-Za-z])/.test(s)) return 'VN';
+  if (/菲律宾|(?<![A-Za-z])PH(?![A-Za-z])/.test(s)) return 'PH';
+  if (/印尼|印度尼西亚|(?<![A-Za-z])ID(?![A-Za-z])/.test(s)) return 'ID';
+  if (/台湾|(?<![A-Za-z])TW(?![A-Za-z])/.test(s)) return 'TW';
+  if (/欧洲|(?<![A-Za-z])EU(?![A-Za-z])/.test(s)) return 'EU';
+  if (/美国|(?<![A-Za-z])US(?![A-Za-z])/.test(s)) return 'US';
   return fallback;
 }
 
@@ -155,7 +206,7 @@ function extractAgentTopic(text) {
   const cleaned = String(text ?? '')
     .replace(/\bB0[A-Z0-9]{8}\b/gi, ' ')
     .replace(
-      /(?:请|帮我|帮忙|查一下|看一下|看看|分析一下|分析下|查查|排查|检查|对比一下|对比|搜一下|找一下|关于|一下|这个|这款|有没有|能不能进|的|类目|市场|走势|趋势|关键词|搜索量|长尾词|专利|侵权|合规|雷区|风险|海外|买家|吐槽|痛点|偏好|跨国|美国站|英国站|德国站|日本站|新加坡站|亚马逊|amazon|reddit|quora)/gi,
+      /(?:请|帮我|帮忙|查一下|看一下|看看|分析一下|分析下|查查|排查|检查|对比一下|对比|搜一下|找一下|关于|一下|这个|这款|有没有|能不能进|的|类目|市场|走势|趋势|关键词|搜索量|长尾词|专利|侵权|合规|雷区|风险|海外|买家|吐槽|痛点|偏好|跨国|跨平台|美国站|英国站|德国站|日本站|加拿大站|法国站|意大利站|西班牙站|墨西哥站|澳洲站|澳大利亚站|印度站|巴西站|阿联酋站|沙特站|新加坡站|马来站|马来西亚站|泰国站|越南站|菲律宾站|印尼站|台湾站|欧洲站|美国|英国|德国|日本|加拿大|法国|意大利|西班牙|墨西哥|澳洲|澳大利亚|印度|巴西|阿联酋|沙特|新加坡|马来|马来西亚|泰国|越南|菲律宾|印尼|台湾|欧洲|亚马逊|虾皮|沃尔玛|amazon|tiktok|temu|shopee|walmart|reddit|quora)/gi,
       ' ',
     )
     .replace(/[，。？！、；;:：,.?!]/g, ' ')
@@ -164,11 +215,86 @@ function extractAgentTopic(text) {
   return cleaned.length >= 2 && cleaned.length <= 48 ? cleaned : null;
 }
 
-function defaultPresetForPlatform(platform) {
-  for (const [key, p] of Object.entries(SELECT_PRESETS)) {
-    if (String(p?.platform ?? 'amazon').toLowerCase() === platform) return key;
+function extractCrossPlatformTopic(text) {
+  const hinted = extractTermHint(text);
+  if (hinted) return hinted;
+  const raw = extractAgentTopic(text);
+  if (!raw) return null;
+  const cleaned = raw
+    .replace(
+      /(?:选品|蓝海|达人|视频|趋势|爆品|爆款|新品|低价带|低价|低评|快扫|筛选|热词榜|热词|周榜|小而美|精品|品牌|快周转|低门槛|轻小件|找品|其余站点|同款|相似|带货|寻源|体检|站)/gi,
+      ' ',
+    )
+    .replace(/\b(?:US|GB|UK|DE|JP|CA|FR|IT|ES|MX|AU|IN|BR|AE|SA|SG|MY|TH|VN|PH|ID|TW|EU)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length >= 2 && cleaned.length <= 48 ? cleaned : null;
+}
+
+function pickCrossPlatformPreset(platform, text, topic) {
+  const s = String(text ?? '');
+  if (platform === 'tiktok') {
+    if (/达人|蓝海/.test(s)) return 'tiktok-blue-ocean-creator';
+    if (/视频/.test(s)) return 'tiktok-video-selection';
+    if (/同款|相似/.test(s) && topic) return 'tiktok-similar-product';
+    return 'selection-tiktok-trend';
   }
-  return 'hidden-profit-index';
+  if (platform === 'temu') {
+    if (/低价|5美|便宜/.test(s)) return 'temu-low-price-check';
+    if (/快扫|低评|筛选/.test(s)) return 'temu-filter-scan';
+    if (/蓝海/.test(s)) return 'temu-blue-ocean';
+    return 'temu-trend-selection';
+  }
+  if (platform === 'shopee') {
+    if (/蓝海/.test(s)) return 'shopee-blue-ocean';
+    return 'shopee-trend-selection';
+  }
+  if (platform === 'walmart') {
+    if (/热词|周榜/.test(s)) return 'walmart-hot-keyword-scan';
+    if (/蓝海/.test(s)) return 'walmart-blue-ocean';
+    return 'walmart-trend-selection';
+  }
+  if (/精品|品牌/.test(s)) return 'selection-brand';
+  if (/快周转|爆款/.test(s)) return 'selection-fast-turnover';
+  if (/低门槛|轻小件/.test(s)) return 'selection-low-barrier';
+  return 'selection-blue-ocean';
+}
+
+function buildCrossPlatformLaunch({runner, platform, explicitSite, text, topic, subtitleOverride = null}) {
+  const safePlat = PLATFORMS[platform] && PLATFORMS[platform].saleable !== false ? platform : 'tiktok';
+  const meta = PLATFORMS[safePlat];
+  let targetSite = explicitSite;
+  if (!targetSite) {
+    targetSite = safePlat === 'amazon' ? 'JP' : meta.defaultSite || 'US';
+  }
+  const resolved = resolveSite({platform: safePlat, site: targetSite});
+  const finalSite = resolved.ok ? resolved.site : safePlat === 'amazon' ? 'JP' : meta.defaultSite || 'US';
+  const preset = pickCrossPlatformPreset(safePlat, text, topic);
+  const presetName = SELECT_PRESETS[preset]?.name ?? '跨平台选品';
+  /** @type {Record<string, string>} */
+  const flags = {platform: safePlat, site: finalSite, preset};
+  if (topic) flags.term = topic;
+  const platLabel = PLATFORM_LABELS[safePlat] ?? meta.label;
+  const siteLabel = SITE_MAP[finalSite] ?? finalSite;
+  const preview = safePreview(runner, {command: 'select', flags});
+  if (!preview) return null;
+  const pills = [platLabel, siteLabel, presetName];
+  if (topic) pills.push(topic);
+  return {
+    title: `${platLabel} ${siteLabel} · ${presetName}`,
+    subtitle:
+      subtitleOverride ||
+      (safePlat === 'amazon'
+        ? '非美/英/德站点自动走畅销榜并清除美元硬线，确认后按需调用 Sorftime 接口'
+        : '走该平台真实畅销榜/热词榜与可用内容证据，确认后按需调用 Sorftime 接口'),
+    spec: {command: 'select', flags},
+    paid: preview.paid,
+    estNote: preview.estNote,
+    cliPreview: preview.cliPreview,
+    pills,
+    estimate: null,
+    launcherTab: 'crossplatform',
+  };
 }
 
 function pickProductsFromLibrary(products, query, forceAny = false) {
@@ -264,7 +390,23 @@ function buildSuggestions({agentId, cards, asin, topic}) {
   const refAsin = asin || prod?.asin || null;
   const refTopic = topic || (prod?.market ? String(prod.market).slice(0, 28) : null);
 
-  if (agentId === 'category' && refTopic) {
+  if (agentId === 'crossplatform') {
+    out.push({
+      label: '换日本站 Amazon 蓝海 →',
+      prompt: '日本站亚马逊小而美蓝海选品',
+      targetAgent: 'crossplatform',
+    });
+    if (refTopic) {
+      out.push({label: '转交 专利排雷 Agent 查风险 →', prompt: refTopic, targetAgent: 'patent'});
+    } else {
+      out.push({label: '试试 Shopee 新加坡蓝海 →', prompt: 'Shopee 新加坡站蓝海选品', targetAgent: 'crossplatform'});
+    }
+    out.push({
+      label: '转交 蓝海掘金 Agent 看美英德 →',
+      prompt: '预算10万帮我选美国站3个蓝海品',
+      targetAgent: 'blueocean',
+    });
+  } else if (agentId === 'category' && refTopic) {
     out.push({label: '转交 关键词 Agent 挖词 →', prompt: refTopic, targetAgent: 'keyword'});
     out.push({label: '转交 专利排雷 Agent 查风险 →', prompt: refTopic, targetAgent: 'patent'});
     out.push({label: '转交 买家洞察 Agent 看吐槽 →', prompt: refTopic, targetAgent: 'insight'});
@@ -294,7 +436,7 @@ function buildSuggestions({agentId, cards, asin, topic}) {
     });
   } else if (agentId === 'blueocean' || cards.launch?.spec?.command === 'blueocean') {
     out.push({label: '换成德国站 5 个', prompt: '换成德国站 5 个'});
-    out.push({label: '看库里已有高毛利品', prompt: '看看库里毛利最高的 3 个商品', targetAgent: 'orchestrator'});
+    out.push({label: '跨平台看 TikTok / 日本站 →', prompt: 'TikTok 美国站蓝海达人选品', targetAgent: 'crossplatform'});
     out.push({label: '查一下当前积分余额', prompt: '查一下当前积分余额'});
   } else if (refAsin) {
     out.push({label: `转交 单品深挖 Agent 核算 ${refAsin} →`, prompt: `帮我深挖 ${refAsin}`, targetAgent: 'dive'});
@@ -533,8 +675,10 @@ export async function runAgentChat({
   const products = scanProducts({outRoot, limit: 120});
   const asinMatch = cleanMsg.match(/\b(B0[A-Z0-9]{8})\b/i);
   const asin = asinMatch ? asinMatch[1].toUpperCase() : null;
-  const site = parseSite(effectiveText, 'US');
+  const explicitSite = parseSite(effectiveText, null);
+  const site = explicitSite || 'US';
   const topic = extractAgentTopic(effectiveText);
+  const crossTopic = extractCrossPlatformTopic(effectiveText);
 
   // 0 积分全局基础查询
   const isPureUtil = /^(查一下|查看|查询|看看)?.*(余额|积分|系统状态|配置|实盘|记分牌|心跳)/.test(cleanMsg);
@@ -583,13 +727,15 @@ export async function runAgentChat({
   if (asin) {
     const found = products.filter((p) => p.asin === asin);
     if (found.length) cards.products = found;
-    const itemSite = found[0]?.site || site;
+    const itemPlat = parsePlatform(effectiveText, 'amazon');
+    const resolvedDiveSite = resolveSite({platform: itemPlat, site: found[0]?.site || explicitSite || null});
+    const itemSite = resolvedDiveSite.ok ? resolvedDiveSite.site : PLATFORMS[itemPlat]?.defaultSite || 'US';
     const patentFocus = agent.id === 'patent' || /专利|侵权/.test(cleanMsg);
     const launch = buildLaunchCard({
       runner,
       spec: {
         command: 'dive',
-        flags: {platform: 'amazon', site: itemSite, id: asin, ...(patentFocus ? {'no-reviews': true} : {})},
+        flags: {platform: itemPlat, site: itemSite, id: asin, ...(patentFocus ? {'no-reviews': true} : {})},
       },
       title: patentFocus ? `单品专利排雷 · ${asin}` : `全自动单品深挖 · ${asin}`,
       subtitle: patentFocus
@@ -655,27 +801,59 @@ export async function runAgentChat({
       });
       if (launch) cards.launch = launch;
       trace.push({label: wantsPref ? '跨站偏好编排' : '海外社媒编排', kind: 'tool'});
-    } else if (agent.id === 'blueocean') {
-      const boSite = ['US', 'GB', 'DE'].includes(site) ? site : 'US';
-      const want = parseWant(effectiveText, 3);
-      const mode = parseMode(effectiveText);
-      const budgetCny = parseBudgetCny(effectiveText);
-      /** @type {Record<string, string>} */
-      const flags = {site: boSite, want: String(want)};
-      if (budgetCny) flags['budget-cny'] = String(budgetCny);
-      if (mode) flags.mode = mode;
-      if (topic && !/^(美国|英国|德国|\d)/.test(topic)) flags.directions = topic;
-      const estimate = estimateWantCredits({REPO: root, site: boSite, want});
-      const launch = buildLaunchCard({
+    } else if (agent.id === 'crossplatform') {
+      const explicitNonAmzPlat = parsePlatform(effectiveText, null);
+      const isNonCoreAmzSite = Boolean(explicitSite && !['US', 'GB', 'DE'].includes(explicitSite));
+      const cpPlat = explicitNonAmzPlat || (isNonCoreAmzSite ? 'amazon' : 'tiktok');
+      const launch = buildCrossPlatformLaunch({
         runner,
-        spec: {command: 'blueocean', flags},
-        title: `${SITE_MAP[boSite] ?? boSite}全自动蓝海流水线 · ${want} 款`,
-        subtitle: '自动跑完隐赚榜反推、1688 核价与专利初筛，未填封顶自动留 500 积分保底',
-        launcherTab: 'blueocean',
-        estimate,
+        platform: cpPlat,
+        explicitSite,
+        text: effectiveText,
+        topic: crossTopic,
       });
-      if (launch) cards.launch = launch;
-      trace.push({label: estimate?.expectedCredits ? '历史积分已精算' : '蓝海流水线已编排', kind: 'tool'});
+      if (launch) {
+        cards.launch = launch;
+        trace.push({label: '跨平台流水线已编排', kind: 'tool'});
+      }
+    } else if (agent.id === 'blueocean') {
+      const reqPlatform = parsePlatform(effectiveText, 'amazon');
+      const isNonCoreSite = Boolean(explicitSite && !['US', 'GB', 'DE'].includes(explicitSite));
+      if (reqPlatform !== 'amazon' || isNonCoreSite) {
+        const launch = buildCrossPlatformLaunch({
+          runner,
+          platform: reqPlatform,
+          explicitSite,
+          text: effectiveText,
+          topic: crossTopic,
+          subtitleOverride: '隐赚榜仅覆盖美/英/德，已自动切换为对应站点/平台畅销榜选品',
+        });
+        if (launch) {
+          cards.launch = launch;
+          trace.push({label: '切换跨平台引擎', kind: 'agent'});
+        }
+      } else {
+        const boSite = ['US', 'GB', 'DE'].includes(site) ? site : 'US';
+        const want = parseWant(effectiveText, 3);
+        const mode = parseMode(effectiveText);
+        const budgetCny = parseBudgetCny(effectiveText);
+        /** @type {Record<string, string>} */
+        const flags = {site: boSite, want: String(want)};
+        if (budgetCny) flags['budget-cny'] = String(budgetCny);
+        if (mode) flags.mode = mode;
+        if (topic && !/^(美国|英国|德国|\d)/.test(topic)) flags.directions = topic;
+        const estimate = estimateWantCredits({REPO: root, site: boSite, want});
+        const launch = buildLaunchCard({
+          runner,
+          spec: {command: 'blueocean', flags},
+          title: `${SITE_MAP[boSite] ?? boSite}全自动蓝海流水线 · ${want} 款`,
+          subtitle: '自动跑完隐赚榜反推、1688 核价与专利初筛，未填封顶自动留 500 积分保底',
+          launcherTab: 'blueocean',
+          estimate,
+        });
+        if (launch) cards.launch = launch;
+        trace.push({label: estimate?.expectedCredits ? '历史积分已精算' : '蓝海流水线已编排', kind: 'tool'});
+      }
     } else if (agent.id === 'dive' && !asin) {
       const picked = pickProductsFromLibrary(products, cleanMsg, true);
       if (picked.length) {
@@ -702,7 +880,7 @@ export async function runAgentChat({
       /^(看看|查一下|查看|查询)/.test(cleanMsg) &&
       (cards.products || cards.balance || cards.setup || cards.scoreboard)
     ) &&
-    /选品|蓝海|预算|找品|市场|类目|竞品|合规|侵权|专利|偏好|吐槽|关键词|tiktok|temu|shopee|walmart|美国站|英国站|德国站|换成|改成/i.test(
+    /选品|蓝海|预算|找品|市场|类目|竞品|合规|侵权|专利|偏好|吐槽|关键词|tiktok|temu|shopee|walmart|美国站|英国站|德国站|日本|加拿大|法国|意大利|西班牙|墨西哥|澳洲|澳大利亚|新加坡|马来|泰国|越南|菲律宾|印尼|台湾|巴西|阿联酋|沙特|欧洲|虾皮|沃尔玛|跨平台|其余站点|换成|改成/i.test(
       cleanMsg,
     );
 
@@ -719,7 +897,28 @@ export async function runAgentChat({
     const firstStep = planned?.steps?.[0];
     const prog = firstStep?.stage?.program;
 
-    if (platform === 'amazon' && ['US', 'GB', 'DE'].includes(site) && /蓝海|选品|找品|预算/.test(effectiveText)) {
+    if (
+      platform === 'amazon' &&
+      explicitSite &&
+      !['US', 'GB', 'DE'].includes(explicitSite) &&
+      /选品|蓝海|找品|趋势|爆品|爆款|低价|热词|跨平台|其余站点/.test(effectiveText)
+    ) {
+      const launch = buildCrossPlatformLaunch({
+        runner,
+        platform: 'amazon',
+        explicitSite,
+        text: effectiveText,
+        topic: crossTopic,
+      });
+      if (launch) {
+        cards.launch = launch;
+        trace.push({label: '调度 跨平台选品 Agent', kind: 'agent'});
+      }
+    } else if (
+      platform === 'amazon' &&
+      ['US', 'GB', 'DE'].includes(site) &&
+      /蓝海|选品|找品|预算/.test(effectiveText)
+    ) {
       /** @type {Record<string, string>} */
       const flags = {site, want: String(want)};
       if (budgetCny) flags['budget-cny'] = String(budgetCny);
@@ -774,20 +973,16 @@ export async function runAgentChat({
         trace.push({label: `调度 ${label}`, kind: 'tool'});
       }
     } else if (prog === 'select' || platform !== 'amazon') {
-      const preset = firstStep?.args?.preset || defaultPresetForPlatform(platform);
-      /** @type {Record<string, string>} */
-      const flags = {platform, site: platform === 'shopee' && site === 'US' ? 'SG' : site, preset};
-      if (term) flags.term = term;
-      const launch = buildLaunchCard({
+      const launch = buildCrossPlatformLaunch({
         runner,
-        spec: {command: 'select', flags},
-        title: `${platform} 跨平台自动化选品`,
-        subtitle: '总控已匹配对应平台策略，确认后开始拉取候选线索',
-        launcherTab: 'blueocean',
+        platform,
+        explicitSite,
+        text: effectiveText,
+        topic: crossTopic,
       });
       if (launch) {
         cards.launch = launch;
-        trace.push({label: '跨平台编排', kind: 'tool'});
+        trace.push({label: '调度 跨平台选品 Agent', kind: 'agent'});
       }
     }
   }

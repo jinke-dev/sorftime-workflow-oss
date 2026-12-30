@@ -19,11 +19,10 @@
 }
 
 .hero-kicker {
-  font-size: 10.5px;
+  font-size: 11px;
   font-family: var(--font-mono);
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   color: var(--text-muted);
-  text-transform: uppercase;
 }
 
 .hero-display {
@@ -111,7 +110,7 @@
 
 [data-theme='light'] .btn-aurora .cta-chev {
   color: #0a4b7a;
-  border-color: rgba(6, 78, 59, 0.42);
+  border-color: rgba(10, 75, 122, 0.36);
 }
 
 .ask-compact {

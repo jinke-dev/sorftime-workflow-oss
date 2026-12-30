@@ -1,4 +1,4 @@
-// views-agent.js — Sorftime 多专属 AI Agent 团队编排台（7 位专属 Agent + 独立对话线程 + 跨 Agent 一键交接）
+// views-agent.js — Sorftime 多专属 AI Agent 团队编排台（8 位专属 Agent + 独立对话线程 + 跨 Agent 一键交接）
 
 const escHtml = (s) =>
   String(s ?? '')
@@ -25,6 +25,8 @@ const gradeCls = (g) => (g === 'A' ? 'badge-ok' : g === 'B' ? 'badge-info' : 'ba
 const ICONS = {
   star: '<path d="M12 2.5C13 8 16 11 21.5 12C16 13 13 16 12 21.5C11 16 8 13 2.5 12C8 11 11 8 12 2.5Z" fill="currentColor"/>',
   cube: '<path d="M12 3.5 19 7.5v9L12 20.5 5 16.5v-9L12 3.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M12 12 19 7.5M12 12v8.5M12 12 5 7.5" stroke="currentColor" stroke-width="1.35" opacity="0.72"/>',
+  globe:
+    '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12h17M12 3.5c2.6 2.7 3.8 5.5 3.8 8.5s-1.2 5.8-3.8 8.5M12 3.5C9.4 6.2 8.2 9 8.2 12s1.2 5.8 3.8 8.5" stroke="currentColor" stroke-width="1.4" opacity="0.8"/>',
   search:
     '<circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.65"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>',
   chart:
@@ -66,9 +68,25 @@ export const AGENTS = [
     welcomeDesc: '传统专业版做不到的端到端编排：隐赚榜反推 → 1688 核价 → 专利初筛 → 实图画廊',
     starters: [
       ['🇺🇸', '美国站稳健 3 款', '预算 10 万 · 全能力覆盖', '预算10万帮我选美国站3个蓝海品'],
-      ['🇬🇧', '英国站轻试水 3 款', '预算 5 万 · 跳过美国专利', '预算5万帮我选英国站3个蓝海品'],
+      ['🇬🇧', '英国站轻试水 3 款', '预算 5 万 · 无美国专利', '预算5万帮我选英国站3个蓝海品'],
       ['🇩🇪', '德国站精品 5 款', '预算 20 万 · 多选对比', '预算20万帮我选德国站5个精品蓝海品'],
       ['🐾', '宠物方向专项挖掘', '按方向词反推细分机会', '美国站 3 个 "pet supplies"'],
+    ],
+  },
+  {
+    id: 'crossplatform',
+    name: '跨平台选品 Agent',
+    tag: '5 平台 · 33 站点全覆盖',
+    icon: 'globe',
+    placeholder: '说平台、站点或产品词，例如：TikTok 美国蓝海达人、Shopee 新加坡、日本亚马逊…',
+    welcomeTitle: '5 大平台 · 33 站点',
+    welcomeAccent: '全自动跨站选品',
+    welcomeDesc: '覆盖 TikTok Shop / Temu / Shopee / Walmart 与 Amazon 日本/加/欧/澳等全部 11 个其余站点',
+    starters: [
+      ['🎵', 'TikTok 美国站蓝海达人', '畅销榜 + 达人视频证据', 'TikTok 美国站蓝海达人选品'],
+      ['🛍️', 'Temu 美国站低评蓝海', '畅销榜高销低评初筛', 'Temu 美国站蓝海选品'],
+      ['🧡', 'Shopee 新加坡趋势新品', '东南亚主力站快扫', 'Shopee 新加坡站蓝海选品'],
+      ['🇯🇵', 'Amazon 日本站小而美', '非美英德自动切畅销榜', '日本站亚马逊小而美蓝海选品'],
     ],
   },
   {

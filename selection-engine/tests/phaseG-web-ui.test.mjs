@@ -344,6 +344,45 @@ test('AI Agent chat: 静态资源、CSRF 防护、本地查库、蓝海/深挖�
       assert.equal(insRes.cards.launch.spec.view, 'social');
       assert.equal(insRes.cards.launch.spec.flags.term, 'laundry basket');
 
+      // Cross-platform agent & all-sites routing (no false-positive IN from lowercase "in")
+      const cpTikTok = await (await postChat({agentId: 'crossplatform', message: 'TikTok 美国站蓝海达人选品'})).json();
+      assert.equal(cpTikTok.agentId, 'crossplatform');
+      assert.equal(cpTikTok.cards.launch.spec.command, 'select');
+      assert.equal(cpTikTok.cards.launch.spec.flags.platform, 'tiktok');
+      assert.equal(cpTikTok.cards.launch.spec.flags.site, 'US');
+      assert.equal(cpTikTok.cards.launch.spec.flags.preset, 'tiktok-blue-ocean-creator');
+      assert.equal(cpTikTok.cards.launch.launcherTab, 'crossplatform');
+
+      const cpShopee = await (await postChat({agentId: 'crossplatform', message: 'Shopee 蓝海选品'})).json();
+      assert.equal(cpShopee.cards.launch.spec.flags.platform, 'shopee');
+      assert.equal(cpShopee.cards.launch.spec.flags.site, 'SG');
+      assert.equal(cpShopee.cards.launch.spec.flags.preset, 'shopee-blue-ocean');
+
+      const cpAmzJp = await (await postChat({agentId: 'crossplatform', message: '日本站亚马逊小而美蓝海选品'})).json();
+      assert.equal(cpAmzJp.cards.launch.spec.flags.platform, 'amazon');
+      assert.equal(cpAmzJp.cards.launch.spec.flags.site, 'JP');
+      assert.equal(cpAmzJp.cards.launch.spec.flags.preset, 'selection-blue-ocean');
+
+      const cpTemuEu = await (await postChat({agentId: 'crossplatform', message: 'Temu 欧洲站低价带'})).json();
+      assert.equal(cpTemuEu.cards.launch.spec.flags.platform, 'temu');
+      assert.equal(cpTemuEu.cards.launch.spec.flags.site, 'EU');
+      assert.equal(cpTemuEu.cards.launch.spec.flags.preset, 'temu-low-price-check');
+
+      const cpWalmart = await (await postChat({agentId: 'crossplatform', message: 'Walmart 热词榜选品'})).json();
+      assert.equal(cpWalmart.cards.launch.spec.flags.platform, 'walmart');
+      assert.equal(cpWalmart.cards.launch.spec.flags.site, 'US');
+      assert.equal(cpWalmart.cards.launch.spec.flags.preset, 'walmart-hot-keyword-scan');
+
+      const noFalseIn = await (
+        await postChat({agentId: 'insight', message: 'best laundry basket in the kitchen'})
+      ).json();
+      assert.notEqual(noFalseIn.cards.launch.spec.flags.site, 'IN');
+
+      const orchJp = await (await postChat({agentId: 'orchestrator', message: '帮我选日本亚马逊蓝海品'})).json();
+      assert.equal(orchJp.cards.launch.spec.command, 'select');
+      assert.equal(orchJp.cards.launch.spec.flags.platform, 'amazon');
+      assert.equal(orchJp.cards.launch.spec.flags.site, 'JP');
+
       const jobsAfterAgents = await (await fetch(`${base}/api/jobs`)).json();
       assert.equal(jobsAfterAgents.jobs.length, 0);
 

@@ -269,8 +269,8 @@ function renderOverview(root) {
   syncStatusBarDom();
 
   const mapCanvas = root.querySelector('#world-map-canvas');
-  drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'CN']});
-  bindWorldMapHover(mapCanvas, root.querySelector('#map-tooltip'), ['US', 'GB', 'DE', 'CN']);
+  drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'JP', 'SG', 'MX', 'CN']});
+  bindWorldMapHover(mapCanvas, root.querySelector('#map-tooltip'), ['US', 'GB', 'DE', 'JP', 'SG', 'MX', 'CN']);
 
   root.querySelector('#btn-play-demo').addEventListener('click', startDemoStream);
   root.querySelector('#card-balance-check').addEventListener('click', () => actions.refreshBalance());
@@ -582,7 +582,7 @@ document.getElementById('btn-theme').addEventListener('click', () => {
   document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   window.__sorftimeRedrawFx?.();
   const mapCanvas = document.getElementById('world-map-canvas');
-  if (mapCanvas) drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'CN']});
+  if (mapCanvas) drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'JP', 'SG', 'MX', 'CN']});
 });
 document.getElementById('btn-motion').addEventListener('click', (e) => {
   const next = document.documentElement.dataset.motion === 'reduced' ? 'full' : 'reduced';
@@ -631,7 +631,7 @@ window.addEventListener(
   'resize',
   () => {
     const mapCanvas = document.getElementById('world-map-canvas');
-    if (mapCanvas) drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'CN']});
+    if (mapCanvas) drawWorldDotMap(mapCanvas, {activeSites: ['US', 'GB', 'DE', 'JP', 'SG', 'MX', 'CN']});
   },
   {passive: true},
 );
