@@ -15,6 +15,19 @@
 
 ---
 
+## 界面实拍（0 积分开箱即见）
+
+![指挥台：2×2 动态联动分析图与严选 A/B/C 商品表](docs/assets/cockpit-home.png)
+
+| 6 页签分栏交互商业报告 | 50/50 专利附图与 FTO 核验抽屉 | 对话式 AI 配置助手 |
+| :---: | :---: | :---: |
+| ![6 页签分栏交互商业报告](docs/assets/cockpit-report.png) | ![50/50 专利附图与 FTO 核验抽屉](docs/assets/cockpit-patent-drawer.png) | ![对话式 AI 配置助手](docs/assets/cockpit-setup-ai.png) |
+| 单品 KPI、交互式成本饼图与表格双向联动，可下载离线 HTML | 官方专利证件卡、AI 视觉判级与 Google Patents 一键直链 | 粘贴官网一键配置指令即配，支持硬件探测与 Harness 直连 |
+
+> 以上截图均截取自全新空目录环境（0 积分、未配置任何密钥、内置 11 款脱敏官方实测样本），本地运行 `npm ci && npm run ui` 所见即所得。
+
+---
+
 ## 一、能力边界总览（做什么 / 明确不做什么）
 
 | 维度 | 真实具备的能力 | 明确没有 / 不做的事 |
