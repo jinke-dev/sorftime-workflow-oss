@@ -179,8 +179,8 @@ function renderCashflowSection(card) {
       ? `静态约 ${Math.round(Number(cf.paybackMonthsStatic) * 30)} 天（含生产/头程假设见右）`
       : '缺广告费实测 · 回本周期待核（拖动 ACOS 滑块切入假设推演）';
   return `
-  <section class="sec">
-    <div class="sec-hd"><span class="sec-no">05</span><h3>现金流与动态回款周期推演</h3></div>
+  <section class="sec sec-pane" data-sec="payback" hidden>
+    <div class="sec-hd"><span class="sec-no">02</span><h3>现金流与动态回款周期推演</h3></div>
     <div class="panel cf-sim" data-cf="${esc(JSON.stringify(payload))}">
       <div class="p-hd">
         <strong>DD+7 + 14 天双周结算（典型 ${esc(settleDays)} 天 · 保守 ${esc(num(cf?.settlementConservativeDays) ?? 26)} 天）</strong>
@@ -304,7 +304,18 @@ function renderCardHtml(card, idx) {
       </div>
     </section>
 
-    <section class="sec">
+    <nav class="sec-nav" role="tablist" aria-label="报告章节导航">
+      <div class="sec-nav-tabs">
+        <button type="button" role="tab" class="sec-tab active" data-sec-tab="profit">利润与资金</button>
+        <button type="button" role="tab" class="sec-tab" data-sec-tab="payback">回款周期</button>
+        <button type="button" role="tab" class="sec-tab" data-sec-tab="market">市场趋势</button>
+        <button type="button" role="tab" class="sec-tab" data-sec-tab="keywords">流量与广告</button>
+        <button type="button" role="tab" class="sec-tab" data-sec-tab="patent">专利与货源</button>
+      </div>
+      <button type="button" class="sec-all" data-sec-all="1">展开全部</button>
+    </nav>
+
+    <section class="sec sec-pane" data-sec="profit">
       <div class="sec-hd"><span class="sec-no">01</span><h3>利润模型与首单资金测算</h3></div>
       <div class="grid-2">
         <div class="panel">${buildDonutSvg(card)}</div>
@@ -330,8 +341,10 @@ function renderCardHtml(card, idx) {
       </div>
     </section>
 
-    <section class="sec">
-      <div class="sec-hd"><span class="sec-no">02</span><h3>细分市场趋势与竞争格局</h3></div>
+    ${renderCashflowSection(card)}
+
+    <section class="sec sec-pane" data-sec="market" hidden>
+      <div class="sec-hd"><span class="sec-no">03</span><h3>细分市场趋势与竞争格局</h3></div>
       <div class="grid-2">
         <div class="panel">
           <div class="p-hd">
@@ -357,8 +370,8 @@ function renderCardHtml(card, idx) {
       </div>
     </section>
 
-    <section class="sec">
-      <div class="sec-hd"><span class="sec-no">03</span><h3>流量词结构与广告成本</h3></div>
+    <section class="sec sec-pane" data-sec="keywords" hidden>
+      <div class="sec-hd"><span class="sec-no">04</span><h3>流量词结构与广告成本</h3></div>
       <div class="panel">
         ${mk?.keyword ? `<div class="mk-bar">主力词：<strong>${esc(mk.keyword)}</strong> · 前 3 点击份额 <span class="mono">${esc(fmtPct(mk.top3ClickSharePct))}</span> · 前 3 转化份额 <span class="mono">${esc(fmtPct(mk.top3ConversionSharePct))}</span></div>` : ''}
         ${
@@ -378,8 +391,8 @@ function renderCardHtml(card, idx) {
       </div>
     </section>
 
-    <section class="sec">
-      <div class="sec-hd"><span class="sec-no">04</span><h3>1688 货源对比与知识产权 FTO 核查</h3></div>
+    <section class="sec sec-pane" data-sec="patent" hidden>
+      <div class="sec-hd"><span class="sec-no">05</span><h3>1688 货源对比与知识产权 FTO 核查</h3></div>
       <div class="grid-2">
         <div class="panel">
           <div class="p-hd"><strong>1688 参考报价${q.grade ? ` · ${esc(q.grade)} 级` : ''}</strong>${qUrl ? `<a class="lnk" href="${esc(qUrl)}" target="_blank" rel="noopener noreferrer">查看原链接 ↗</a>` : ''}</div>
@@ -394,8 +407,6 @@ function renderCardHtml(card, idx) {
         <div class="panel">${renderPatentBlock(card)}</div>
       </div>
     </section>
-
-    ${renderCashflowSection(card)}
   </article>`;
 }
 
@@ -438,7 +449,17 @@ const STYLE = `
   .k-cell strong.accent { color: var(--brand); }
   .k-cell strong.ok { color: var(--ok); }
   .k-cell em { font-style: normal; font-size: 11px; color: var(--muted); }
-  .sec { margin-top: 26px; }
+  .sec { margin-top: 20px; }
+  .sec-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); margin-top: 16px; }
+  .sec-nav-tabs { display: flex; gap: 20px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .sec-nav-tabs::-webkit-scrollbar { display: none; }
+  .sec-tab { position: relative; padding: 10px 2px; border: none; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+  .sec-tab:hover { color: var(--ink); }
+  .sec-tab.active { color: var(--ink); font-weight: 600; }
+  .sec-tab.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ink); }
+  .sec-all { border: none; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+  .sec-all:hover, .sec-all.active { background: var(--sub); color: var(--ink); }
+  .sec-pane[hidden] { display: none !important; }
   .sec-hd { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
   .sec-no { font-family: ui-monospace, monospace; font-size: 12px; color: var(--brand); font-weight: 600; }
   .sec-hd h3 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -504,7 +525,7 @@ const STYLE = `
   details.appendix { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
   details.appendix summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); }
   .foot { margin-top: 20px; font-size: 11.5px; color: var(--dim); }
-  @media print { .tb-actions { display: none; } body { background: #fff; } .sheet { border-color: #d1d5db; break-inside: avoid; } }
+  @media print { .tb-actions, .sec-nav { display: none; } .sec-pane[hidden] { display: block !important; } body { background: #fff; } .sheet { border-color: #d1d5db; break-inside: avoid; } }
   @media (max-width: 860px) { .cover, .grid-2, .donut-wrap, .cf-sliders { grid-template-columns: 1fr; } .cap-strip, .cf-kpis { grid-template-columns: repeat(2, 1fr); } }
 `;
 
@@ -515,6 +536,17 @@ const INLINE_JS = `
   var p=document.getElementById('sf-print');
   if(p)p.addEventListener('click',function(){window.print();});
   document.querySelectorAll('.sheet').forEach(function(sheet){
+    var secTabs=sheet.querySelectorAll('[data-sec-tab]'),secPanes=sheet.querySelectorAll('.sec-pane[data-sec]'),allBtn=sheet.querySelector('[data-sec-all]');
+    if(secTabs.length){
+      var curSec='profit',showAll=false;
+      var syncSec=function(){
+        secTabs.forEach(function(b){b.classList.toggle('active',!showAll&&b.dataset.secTab===curSec);});
+        secPanes.forEach(function(p){p.hidden=!showAll&&p.dataset.sec!==curSec;});
+        if(allBtn){allBtn.classList.toggle('active',showAll);allBtn.textContent=showAll?'分栏查看':'展开全部';}
+      };
+      secTabs.forEach(function(b){b.addEventListener('click',function(){curSec=b.dataset.secTab;showAll=false;syncSec();});});
+      if(allBtn)allBtn.addEventListener('click',function(){showAll=!showAll;syncSec();});
+    }
     var wrap=sheet.querySelector('.donut-wrap');
     if(wrap){
       var dk=wrap.querySelector('.d-k'),dv=wrap.querySelector('.d-v');

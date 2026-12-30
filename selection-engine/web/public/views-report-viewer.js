@@ -133,7 +133,11 @@ function renderLedgerRows(card, esc) {
   );
 }
 
-function renderCommercialSheet(card, esc) {
+function renderCommercialSheet(
+  card,
+  esc,
+  {appendixTabs = [], activeTab = null, activeSec = 'profit', showAll = false} = {},
+) {
   const sym = card.currencySymbol || '$';
   const cb = card.costBreakdown || {};
   const mm = card.marketMetrics || {};
@@ -142,6 +146,8 @@ function renderCommercialSheet(card, esc) {
   const q = card.quote || {};
   const kws = Array.isArray(card.adKeywords) ? card.adKeywords : [];
   const mk = card.mainKeyword || null;
+  const cf = card.cashflowModel || null;
+  const pd = card.patentDossier || null;
   const gradeCls = card.grade === 'A' ? 'badge-ok' : card.grade === 'B' ? 'badge-info' : 'badge-warn';
   const listingUrl = resolveListingUrl(card);
   const qUrl = safeHref(q.url || card.supplierUrl);
@@ -151,6 +157,38 @@ function renderCommercialSheet(card, esc) {
     pr && num(pr.max) > num(pr.min)
       ? Math.max(4, Math.min(96, ((Number(pr.mid) - Number(pr.min)) / (Number(pr.max) - Number(pr.min))) * 100))
       : 50;
+  const pbPill =
+    cf?.hasMeasuredNet && num(cf?.paybackMonthsStatic) !== null
+      ? {text: `约 ${Math.round(Number(cf.paybackMonthsStatic) * 30)} 天`, cls: ''}
+      : {text: '待核', cls: ''};
+  const mktPill =
+    mm.yoy != null
+      ? {
+          text: `${Number(mm.yoy) >= 0 ? '+' : ''}${Number(mm.yoy).toFixed(1)}%`,
+          cls: Number(mm.yoy) >= 0 ? 'is-ok' : '',
+        }
+      : null;
+  const patPill =
+    pd?.ftoLevel === 'RED'
+      ? {text: 'RED', cls: 'is-red'}
+      : pd?.usPatentAvailable === false
+        ? {text: '待核', cls: ''}
+        : Number(pd?.design?.blockingCount) > 0
+          ? {text: `${pd.design.blockingCount} 件在权`, cls: ''}
+          : card.patentStatus === 'cleared'
+            ? {text: '已清', cls: 'is-ok'}
+            : {text: '待核', cls: ''};
+  const secTabs = [
+    {key: 'profit', label: '利润与资金', pill: null},
+    {key: 'payback', label: '回款周期', pill: pbPill},
+    {key: 'market', label: '市场趋势', pill: mktPill},
+    {key: 'keywords', label: '流量与广告', pill: {text: String(kws.length), cls: ''}},
+    {key: 'patent', label: '专利与货源', pill: patPill},
+    ...(appendixTabs.length
+      ? [{key: 'appendix', label: '原始附录', pill: {text: String(appendixTabs.length), cls: ''}}]
+      : []),
+  ];
+  const paneHidden = (key) => (!showAll && activeSec !== key ? ' hidden' : '');
   const gauge = (label, valStr, pct, color = '#3b66b3') =>
     `<div><div class="rv-bm-head"><span>${esc(label)}</span><strong class="mono">${esc(valStr)}</strong></div><div class="rv-bm-track"><span style="width:${Math.max(2, Math.min(100, Number(pct) || 0)).toFixed(1)}%;background:${color}"></span></div></div>`;
 
@@ -183,7 +221,19 @@ function renderCommercialSheet(card, esc) {
       </div>
     </section>
 
-    <section class="rv-sec">
+    <nav class="rv-subnav" role="tablist" aria-label="报告章节导航">
+      <div class="rv-subnav-tabs">
+        ${secTabs
+          .map(
+            (t) =>
+              `<button type="button" role="tab" aria-selected="${!showAll && activeSec === t.key}" class="rv-subnav-btn${!showAll && activeSec === t.key ? ' active' : ''}" data-rv-sec="${t.key}">${esc(t.label)}${t.pill ? `<span class="rv-subnav-pill${t.pill.cls ? ` ${t.pill.cls}` : ''}">${esc(t.pill.text)}</span>` : ''}</button>`,
+          )
+          .join('')}
+      </div>
+      <button type="button" class="rv-all-toggle${showAll ? ' active' : ''}" data-rv-all="1">${showAll ? '分栏查看' : '展开全部'}</button>
+    </nav>
+
+    <section class="rv-sec rv-sec-pane" data-rv-pane="profit"${paneHidden('profit')}>
       <div class="rv-sec-hd"><div class="rv-sec-title"><span class="rv-sec-no">01</span><h2>利润模型与首单资金测算</h2></div><span class="rv-sec-hint" id="rv-sim-flag">悬浮/点击饼图与表格双向联动</span></div>
       <div class="rv-grid-2">
         <div class="rv-panel" id="rv-donut-panel">${renderInteractiveDonut(card, esc)}</div>
@@ -194,12 +244,12 @@ function renderCommercialSheet(card, esc) {
       </div>
     </section>
 
-    <section class="rv-sec">
-      <div class="rv-sec-hd"><div class="rv-sec-title"><span class="rv-sec-no">02</span><h2>动态回款周期与现金流预测</h2></div><span class="rv-sec-hint">拖动滑块同步更新第 01 节单件利润</span></div>
+    <section class="rv-sec rv-sec-pane" data-rv-pane="payback"${paneHidden('payback')}>
+      <div class="rv-sec-hd"><div class="rv-sec-title"><span class="rv-sec-no">02</span><h2>动态回款周期与现金流预测</h2></div><span class="rv-sec-hint">拖动滑块同步更新封面指标与「利润与资金」单件成本</span></div>
       <div class="rv-panel" id="rv-payback-host"><div class="empty-state">正在加载现金流推演模型…</div></div>
     </section>
 
-    <section class="rv-sec">
+    <section class="rv-sec rv-sec-pane" data-rv-pane="market"${paneHidden('market')}>
       <div class="rv-sec-hd"><div class="rv-sec-title"><span class="rv-sec-no">03</span><h2>细分市场趋势与竞争格局</h2></div></div>
       <div class="rv-grid-2">
         <div class="rv-panel">
@@ -227,7 +277,7 @@ function renderCommercialSheet(card, esc) {
       </div>
     </section>
 
-    <section class="rv-sec">
+    <section class="rv-sec rv-sec-pane" data-rv-pane="keywords"${paneHidden('keywords')}>
       <div class="rv-sec-hd"><div class="rv-sec-title"><span class="rv-sec-no">04</span><h2>流量词结构与广告成本</h2></div><span class="rv-sec-hint">点击表头可升降序排列</span></div>
       <div class="rv-panel">
         ${mk?.keyword ? `<div class="rv-mk-strip"><span>主力词：<strong>${esc(mk.keyword)}</strong></span><span>前 3 点击份额 <strong class="mono">${esc(fmtPct(mk.top3ClickSharePct))}</strong></span><span>前 3 转化份额 <strong class="mono">${esc(fmtPct(mk.top3ConversionSharePct))}</strong></span></div>` : ''}
@@ -245,7 +295,7 @@ function renderCommercialSheet(card, esc) {
       </div>
     </section>
 
-    <section class="rv-sec">
+    <section class="rv-sec rv-sec-pane" data-rv-pane="patent"${paneHidden('patent')}>
       <div class="rv-sec-hd"><div class="rv-sec-title"><span class="rv-sec-no">05</span><h2>专利附图、FTO 证据与 1688 货源区间</h2></div></div>
       <div id="rv-patent-host"></div>
       <div class="rv-panel">
@@ -257,6 +307,18 @@ function renderCommercialSheet(card, esc) {
         ${q.caveats?.length ? `<p class="rv-muted-sm">${esc(q.caveats[0])}</p>` : ''}
       </div>
     </section>
+
+    ${
+      appendixTabs.length
+        ? `<section class="rv-sec rv-sec-pane" data-rv-pane="appendix"${paneHidden('appendix')}>
+            <div class="rv-sec-hd"><div class="rv-sec-title"><span class="rv-sec-no">06</span><h2>原始排查记录与数据口径</h2></div></div>
+            <div class="rv-panel">
+              <div class="rv-tabs" style="margin-bottom:12px">${appendixTabs.map((t) => `<button type="button" class="chip ${t.key === activeTab?.key ? 'active' : ''}" data-rv-tab="${esc(t.key)}">${esc(t.label)}</button>`).join('')}</div>
+              <div id="rv-table-host"></div>
+            </div>
+          </section>`
+        : ''
+    }
   </article>`;
 }
 
@@ -378,6 +440,11 @@ export function renderReportViewer(root, state, actions) {
     root.querySelector('#rv-back-empty')?.addEventListener('click', () => actions.switchTab('reports'));
     return;
   }
+  if (state.lastReportId !== r.id) {
+    state.lastReportId = r.id;
+    state.reportSection = 'profit';
+    state.reportShowAll = false;
+  }
   const renderSeq = ++viewerRenderSeq;
   const pickCards = Array.isArray(r.pickCards) ? r.pickCards : [];
   const activeIdx = Math.min(Math.max(0, Number(state.reportPickIdx) || 0), Math.max(0, pickCards.length - 1));
@@ -385,6 +452,9 @@ export function renderReportViewer(root, state, actions) {
   const tabs = buildAppendixTabs(r.model);
   const activeTabKey = tabs.some((t) => t.key === state.reportTabKey) ? state.reportTabKey : tabs[0]?.key;
   const activeTab = tabs.find((t) => t.key === activeTabKey) || tabs[0];
+  const validSecs = ['profit', 'payback', 'market', 'keywords', 'patent', ...(tabs.length ? ['appendix'] : [])];
+  const activeSec = validSecs.includes(state.reportSection) ? state.reportSection : 'profit';
+  const showAll = Boolean(state.reportShowAll);
 
   root.innerHTML = `<div class="rv-shell">
     <div class="rv-topbar">
@@ -400,8 +470,8 @@ export function renderReportViewer(root, state, actions) {
       </div>
     </div>
     ${pickCards.length > 1 ? `<div class="rv-switcher">${pickCards.map((c, i) => `<button type="button" class="rv-switch-btn ${i === activeIdx ? 'active' : ''}" data-rv-pick="${i}"><span class="mono">${esc(c.grade || '可做')}</span><span>${esc(c.asin)}</span><span style="color:var(--text-dim)">${esc((c.market || '').slice(0, 18))}</span></button>`).join('')}</div>` : ''}
-    ${activeCard ? renderCommercialSheet(activeCard, esc) : renderMarketBrief(r, esc)}
-    ${tabs.length ? `<details class="rv-appendix"><summary>附录：原始排查记录与数据口径（${tabs.length} 项）</summary><div class="rv-appendix-body"><div class="rv-tabs">${tabs.map((t) => `<button type="button" class="chip ${t.key === activeTab?.key ? 'active' : ''}" data-rv-tab="${esc(t.key)}">${esc(t.label)}</button>`).join('')}</div><div id="rv-table-host"></div></div></details>` : ''}
+    ${activeCard ? renderCommercialSheet(activeCard, esc, {appendixTabs: tabs, activeTab, activeSec, showAll}) : renderMarketBrief(r, esc)}
+    ${!activeCard && tabs.length ? `<details class="rv-appendix"><summary>附录：原始排查记录与数据口径（${tabs.length} 项）</summary><div class="rv-appendix-body"><div class="rv-tabs">${tabs.map((t) => `<button type="button" class="chip ${t.key === activeTab?.key ? 'active' : ''}" data-rv-tab="${esc(t.key)}">${esc(t.label)}</button>`).join('')}</div><div id="rv-table-host"></div></div></details>` : ''}
     <footer class="rv-foot">数据基于 Sorftime 实时接口整理，仅供参考，不承诺盈利；采购与开模前请复核 1688 实盘报价、头程运费、关税归类与正式 FTO。</footer>
   </div>`;
 
@@ -409,6 +479,33 @@ export function renderReportViewer(root, state, actions) {
   if (activeCard) {
     bindReportInteractions(root, activeCard, esc);
     mountWorkbenches(root, activeCard, esc, actions, renderSeq);
+    const applySecView = () => {
+      const isAll = Boolean(state.reportShowAll);
+      root.querySelectorAll('[data-rv-sec]').forEach((b) => {
+        const hit = !isAll && b.dataset.rvSec === state.reportSection;
+        b.classList.toggle('active', hit);
+        b.setAttribute('aria-selected', String(hit));
+      });
+      root.querySelectorAll('.rv-sec-pane[data-rv-pane]').forEach((p) => {
+        p.hidden = !isAll && p.dataset.rvPane !== state.reportSection;
+      });
+      const allBtn = root.querySelector('[data-rv-all]');
+      if (allBtn) {
+        allBtn.classList.toggle('active', isAll);
+        allBtn.textContent = isAll ? '分栏查看' : '展开全部';
+      }
+    };
+    root.querySelectorAll('[data-rv-sec]').forEach((b) =>
+      b.addEventListener('click', () => {
+        state.reportSection = b.dataset.rvSec;
+        state.reportShowAll = false;
+        applySecView();
+      }),
+    );
+    root.querySelector('[data-rv-all]')?.addEventListener('click', () => {
+      state.reportShowAll = !state.reportShowAll;
+      applySecView();
+    });
   }
   const tableHost = root.querySelector('#rv-table-host');
   if (tableHost && activeTab) renderAppendixTable(tableHost, activeTab, esc);

@@ -1043,6 +1043,8 @@ test('dossier-builders: buildListingUrl、三层专利附图降级、过期检�
     assert.match(html, /patents\.google\.com\/patent\/USD100001S\/en/);
     assert.match(html, /不构成正式法律意见/);
     assert.match(html, /class="panel cf-sim"/);
+    assert.match(html, /class="sec-nav"/);
+    assert.match(html, /data-sec="patent"/);
     assert.match(html, /data-k="goodsCny"/);
 
     // 6. Seed bundle on disk: zero secrets/paths + full sanitized dossiers & 8 scalars
